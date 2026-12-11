@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DISCLOSURE } from '../../domain/disclosure';
+import { live } from '../../data';
+import { signInWithKakao } from '../../data/supabase';
 
 // TODO(auth): 카카오 로그인 또는 문자 인증으로 교체. 지금은 화면 흐름만.
 export default function Start() {
   const nav = useNavigate();
+  if (live) return <KakaoStart />;
   const [phone, setPhone] = useState('');
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
@@ -70,6 +73,31 @@ export default function Start() {
           사장님이세요? 일손 구하러 가기
         </Link>
       </form>
+    </div>
+  );
+}
+
+function KakaoStart() {
+  const [err, setErr] = useState('');
+  return (
+    <div className="phone" style={{ background: 'var(--yolk)' }}>
+      <div className="top" style={{ paddingTop: 48 }}>
+        <div style={{ font: '28px Jua, sans-serif' }}>감자일손</div>
+        <h1 style={{ fontSize: 40 }}>
+          집 근처에서,
+          <br />
+          원하는 시간만큼
+        </h1>
+        <p style={{ margin: 0 }}>카카오톡 계정으로 바로 시작해요.</p>
+      </div>
+      <div className="body" style={{ marginTop: 'auto', flex: 'none', background: 'var(--paper)', borderRadius: '28px 28px 0 0', padding: '28px 24px 36px', gap: 16 }}>
+        <button type="button" className="big" style={{ background: '#FEE500', color: 'rgba(0,0,0,.85)' }} onClick={() => signInWithKakao().catch((e: Error) => setErr(e.message))}>
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style={{ marginRight: 10 }}><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1 1 .1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" /></svg>
+          카카오로 시작하기
+        </button>
+        {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
+        <p className="muted center small" style={{ margin: 0 }}>처음이시면 이름·동네·하고 싶은 일만 골라 주시면 돼요 (1분)</p>
+      </div>
     </div>
   );
 }

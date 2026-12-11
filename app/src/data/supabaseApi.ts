@@ -1,0 +1,164 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { HireProposal } from '../domain/conversion';
+import { disclose, type OwnerPlan } from '../domain/disclosure';
+import { dailyContract } from '../domain/documents';
+import { storeRecordLine, summarize, type SeniorRecord } from '../domain/reputation';
+import type { Application, ApplicationStatus, Job, Rating, Store } from '../domain/types';
+import { getPayout } from '../payment';
+import type { Api, ApplicantView, JobView, MyShift } from './api';
+
+// DB 행 → 앱 모델
+type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status'] };
+type StoreRow = { id: string; name: string; category: string; address: string; lat: number; lng: number; plan: OwnerPlan };
+const hm = (t: string) => t.slice(0, 5);
+const toJob = (r: JobRow): Job => ({ id: r.id, storeId: r.store_id, task: r.task, date: r.date, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, status: r.status });
+const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat, lng: r.lng });
+
+export function createSupabaseApi(db: SupabaseClient): Api {
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((fn) => fn());
+  const must = <T>(res: { data: T | null; error: { message: string } | null }): T => {
+    if (res.error) throw new Error(res.error.message);
+    return res.data as T;
+  };
+  const rpc = async <T = unknown>(fn: string, args: Record<string, unknown> = {}) => must<T>(await db.rpc(fn, args));
+  const mutate = async (fn: string, args: Record<string, unknown>) => {
+    await rpc(fn, args);
+    changed();
+  };
+  const me = async () => (await db.auth.getUser()).data.user?.id ?? '';
+
+  async function storeLine(storeId: string) {
+    const [r] = await rpc<{ total: number; goods: number; good_pct: number | null }[]>('store_rating', { p_store: storeId });
+    const s = summarize([]);
+    return storeRecordLine({ completedShifts: 0, rating: { ...s, count: r?.total ?? 0, good: r?.goods ?? 0, goodPercent: r?.good_pct ?? undefined } });
+  }
+
+  async function jobView(row: JobRow & { stores: StoreRow }, ownerPhone?: string): Promise<JobView> {
+    return { job: toJob(row), store: toStore(row.stores), distanceLabel: '', ownerPhone, storeLine: await storeLine(row.store_id) };
+  }
+
+  async function getAppRow(id: string): Promise<Application> {
+    const r = must(await db.from('applications').select('*').eq('id', id).single()) as Record<string, string>;
+    return { id: r.id, jobId: r.job_id, seniorId: r.senior_id, status: r.status as ApplicationStatus, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined };
+  }
+
+  async function shiftOf(a: Application, ownerPhone?: string): Promise<MyShift> {
+    const row = must(await db.from('jobs').select('*, stores(*)').eq('id', a.jobId).single()) as JobRow & { stores: StoreRow };
+    return { application: a, view: await jobView(row, ownerPhone) };
+  }
+
+  return {
+    async listJobs(_seniorId, from, to) {
+      const rows = must(await db.from('jobs').select('*, stores(*)').eq('status', 'open').gte('date', from).lte('date', to).order('date').order('start_time')) as (JobRow & { stores: StoreRow })[];
+      return Promise.all(rows.map((r) => jobView(r)));
+    },
+    async getJob(_s, jobId) {
+      const r = (await db.from('jobs').select('*, stores(*)').eq('id', jobId).maybeSingle()).data as (JobRow & { stores: StoreRow }) | null;
+      return r ? jobView(r) : undefined;
+    },
+    async apply(_s, jobId) {
+      const r = must(await db.from('applications').insert({ job_id: jobId, senior_id: await me() }).select('id').single()) as { id: string };
+      changed();
+      return getAppRow(r.id);
+    },
+    async myShifts() {
+      const rows = await rpc<{ application_id: string; status: ApplicationStatus; check_in_at: string | null; check_out_at: string | null; check_in_method: string | null; contract_agreed_at: string | null; job_id: string; owner_phone: string | null }[]>('my_shifts');
+      const uid = await me();
+      return Promise.all(rows.map((r) => shiftOf({ id: r.application_id, jobId: r.job_id, seniorId: uid, status: r.status, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined }, r.owner_phone ?? undefined)));
+    },
+    async checkIn(id, method) {
+      // 위치 확인은 서버에서 다시 함. QR은 가게 비밀값이 필요 (TODO: 카메라 스캔)
+      if (method === 'qr') throw new Error('QR 출근은 아직 준비 중이에요');
+      const pos = await new Promise<GeolocationPosition>((ok, fail) => navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 10_000 }));
+      await mutate('check_in', { p_app: id, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude });
+      return getAppRow(id);
+    },
+    async undoCheckIn(id) { await mutate('undo_check_in', { p_app: id }); return getAppRow(id); },
+    async checkOut(id) { await mutate('check_out', { p_app: id }); return getAppRow(id); },
+    async createJob(storeId, i) {
+      const r = must(await db.from('jobs').insert({ store_id: storeId, task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note }).select('*').single()) as JobRow;
+      changed();
+      return toJob(r);
+    },
+    async ownerJobs(storeId) {
+      return (must(await db.from('jobs').select('*').eq('store_id', storeId).order('date')) as JobRow[]).map(toJob);
+    },
+    async ownerPlan(storeId) {
+      return ((must(await db.from('stores').select('plan').eq('id', storeId).single()) as { plan: OwnerPlan }).plan);
+    },
+    async setOwnerPlan() {
+      throw new Error('요금제는 결제 후 서버에서 바뀌어요');
+    },
+    async applicants(jobId) {
+      type Row = { application_id: string; status: ApplicationStatus; senior_id: string; name: string; age_band: string; experience: string; phone: string | null; worked: number; good_pct: number | null; attendance_pct: number | null; no_show: number | null; late: number | null };
+      const rows = await rpc<Row[]>('applicants_for_job', { p_job: jobId });
+      const plan = rows.length && rows[0].attendance_pct !== undefined && rows[0].no_show !== null ? 'plus' : 'basic';
+      return rows.map((r): ApplicantView => {
+        const rec: SeniorRecord = { confirmed: 0, worked: r.worked, noShow: r.no_show ?? 0, late: r.late ?? 0, attendancePercent: r.attendance_pct ?? undefined, rating: { count: 0, good: 0, goodPercent: r.good_pct ?? undefined }, byTask: [], regularStores: 0 };
+        return {
+          application: { id: r.application_id, jobId, seniorId: r.senior_id, status: r.status },
+          senior: { id: r.senior_id, name: r.name, ageBand: r.age_band, district: '', experience: r.experience, phone: r.phone ?? undefined },
+          record: disclose(rec, plan),
+        };
+      });
+    },
+    async confirm(id) { await mutate('confirm_application', { p_app: id }); return getAppRow(id); },
+    async unconfirm(id) { await mutate('unconfirm_application', { p_app: id }); return getAppRow(id); },
+    async todayShifts(storeId, date) {
+      type Row = { application_id: string; job_id: string; status: ApplicationStatus; check_in_at: string | null; check_out_at: string | null; check_in_method: string | null; senior_id: string; name: string; age_band: string; phone: string };
+      const rows = await rpc<Row[]>('store_shifts', { p_store: storeId, p_date: date });
+      return rows.map((r) => ({
+        application: { id: r.application_id, jobId: r.job_id, seniorId: r.senior_id, status: r.status, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined },
+        senior: { id: r.senior_id, name: r.name, ageBand: r.age_band, district: '', experience: '', phone: r.phone },
+        record: disclose({ confirmed: 0, worked: 0, noShow: 0, late: 0, rating: { count: 0, good: 0 }, byTask: [], regularStores: 0 }, 'basic'),
+      }));
+    },
+    async complete(id) { await mutate('complete_application', { p_app: id, p_method: getPayout().method }); return getAppRow(id); },
+    async markNoShow(id) { await mutate('mark_no_show', { p_app: id }); return getAppRow(id); },
+    async proposeHire(storeId, seniorId, monthlyWage) {
+      const r = must(await db.from('hire_proposals').insert({ store_id: storeId, senior_id: seniorId, monthly_wage: monthlyWage }).select('*').single()) as Record<string, string>;
+      return { id: r.id, storeId, seniorId, monthlyWage, status: 'proposed', createdAt: r.created_at } satisfies HireProposal;
+    },
+    async hireProposals(storeId) {
+      const rows = must(await db.from('hire_proposals').select('*').eq('store_id', storeId)) as Record<string, string & number>[];
+      return rows.map((r) => ({ id: r.id, storeId, seniorId: r.senior_id, monthlyWage: r.monthly_wage, status: r.status as HireProposal['status'], createdAt: r.created_at }));
+    },
+    async contract(id) {
+      const s = await shiftOf(await getAppRow(id));
+      const name = ((await db.from('profiles').select('name').eq('id', s.application.seniorId).maybeSingle()).data as { name: string } | null)?.name ?? '';
+      return dailyContract(s.view.job, s.view.store, { name });
+    },
+    async agreeContract(id) { await mutate('agree_contract', { p_app: id }); return getAppRow(id); },
+    async wageStatement(storeId, month) {
+      const rows = await rpc<{ senior_name: string; work_days: number; total_wage: number; income_tax: number; local_tax: number }[]>('wage_statement', { p_store: storeId, p_month: `${month}-01` });
+      return rows.map((r) => ({ seniorName: r.senior_name, workDays: r.work_days, totalWage: r.total_wage, incomeTax: r.income_tax, localTax: r.local_tax }));
+    },
+    async getApplication(id) {
+      try {
+        return await shiftOf(await getAppRow(id));
+      } catch {
+        return undefined;
+      }
+    },
+    async rate(id, from, rating) {
+      must(await db.from('reviews').upsert({ application_id: id, from_role: from, author_id: await me(), rating }));
+      changed();
+    },
+    async myRating(id, from) {
+      return ((await db.from('reviews').select('rating').eq('application_id', id).eq('from_role', from).maybeSingle()).data as { rating: Rating } | null)?.rating;
+    },
+    async myRecord() {
+      const [r] = await rpc<{ worked: number; no_show: number; late: number; attendance_pct: number | null; rating_total: number; good_pct: number | null }[]>('my_record');
+      return { confirmed: 0, worked: r?.worked ?? 0, noShow: r?.no_show ?? 0, late: r?.late ?? 0, attendancePercent: r?.attendance_pct ?? undefined, rating: { count: r?.rating_total ?? 0, good: 0, goodPercent: r?.good_pct ?? undefined }, byTask: [], regularStores: 0 };
+    },
+    async myEarnings(_s, month) {
+      const [r] = await rpc<{ cnt: number; total: number }[]>('my_earnings', { p_month: `${month}-01` });
+      return { count: r?.cnt ?? 0, total: r?.total ?? 0 };
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}

@@ -1,4 +1,7 @@
-import { HashRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { HashRouter, MemoryRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { live, loadSession, session } from './data';
+import Onboard from './screens/Onboard';
 import Start from './screens/senior/Start';
 import Jobs from './screens/senior/Jobs';
 import Detail from './screens/senior/Detail';
@@ -20,7 +23,9 @@ const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : HashRou
 export default function App() {
   return (
     <Router>
+      {live && <SessionGate />}
       <Routes>
+        <Route path="/onboard" element={<Onboard />} />
         <Route path="/" element={<Start />} />
         <Route path="/s/jobs" element={<Jobs />} />
         <Route path="/s/jobs/:id" element={<Detail />} />
@@ -38,4 +43,20 @@ export default function App() {
       </Routes>
     </Router>
   );
+}
+
+/** 실제 모드: 로그인 상태에 따라 첫 화면을 정해요 */
+function SessionGate() {
+  const nav = useNavigate();
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) return;
+    loadSession().then((s) => {
+      setDone(true);
+      if (s === 'none') nav('/', { replace: true });
+      else if (s === 'onboard') nav('/onboard', { replace: true });
+      else if (location.hash === '' || location.hash === '#/') nav(session.role === 'owner' ? '/o/today' : '/s/jobs', { replace: true });
+    });
+  }, [done, nav]);
+  return null;
 }
