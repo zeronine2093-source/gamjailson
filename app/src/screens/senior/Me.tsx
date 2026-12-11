@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { api, session } from '../../data';
 import { resetMock } from '../../data/mockApi';
 import { won } from '../../domain/fees';
@@ -24,6 +25,7 @@ export default function Me() {
             <div className="small muted">누가 어떤 평가를 남겼는지는 보이지 않아요.</div>
           </div>
         )}
+        <Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>사장님 화면으로 바꿔 보기 (시험용)</Link>
         <button className="link" type="button" onClick={() => { resetMock(); location.reload(); }}>
           예시 데이터 처음으로 되돌리기 (시험용)
         </button>

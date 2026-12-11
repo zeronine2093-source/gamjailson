@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Start from './screens/senior/Start';
 import Jobs from './screens/senior/Jobs';
 import Detail from './screens/senior/Detail';
@@ -14,9 +14,12 @@ import Review from './screens/owner/Review';
 import Docs from './screens/owner/Docs';
 
 // HashRouter: 무료 정적 호스팅(GitHub Pages 등)에서 새로고침해도 404가 안 나요.
+// VITE_ROUTER=memory: 주소를 못 바꾸는 미리보기(샌드박스) 환경용.
+const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : HashRouter;
+
 export default function App() {
   return (
-    <HashRouter>
+    <Router>
       <Routes>
         <Route path="/" element={<Start />} />
         <Route path="/s/jobs" element={<Jobs />} />
@@ -33,6 +36,6 @@ export default function App() {
         <Route path="/o/docs" element={<Docs />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </HashRouter>
+    </Router>
   );
 }
