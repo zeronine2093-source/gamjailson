@@ -181,7 +181,14 @@ footer a{color:inherit}
 <select id="age"><option value="">골라 주세요</option><option>55~59세</option><option>60~64세</option><option>65~69세</option><option>70세 이상</option><option>55세 미만</option></select><p class="err">나이대를 골라 주세요.</p></div>
 
 <div class="f" data-k="biz" data-only="owner" hidden><label for="biz">업종 <span class="req">(필수)</span></label>
-<select id="biz"><option value="">골라 주세요</option><option>한식·일반 식당</option><option>분식·카페</option><option>급식소·구내식당</option><option>요양·복지시설 주방</option><option>기타</option></select><p class="err">업종을 골라 주세요.</p></div>
+<select id="biz"><option value="">골라 주세요</option>
+<optgroup label="음식"><option>한식·일반 식당</option><option>분식·패스트푸드</option><option>카페·베이커리</option><option>급식소·구내식당</option><option>반찬가게·도시락</option></optgroup>
+<optgroup label="판매"><option>편의점</option><option>마트·슈퍼</option><option>전통시장·소매점</option></optgroup>
+<optgroup label="생활 서비스"><option>세탁소</option><option>미용실</option><option>숙박(모텔·게스트하우스)</option><option>청소·시설관리 업체</option></optgroup>
+<optgroup label="그 밖에"><option>물류·창고</option><option>요양·복지시설</option><option>학원·어린이집</option><option>사무실(사무 보조)</option><option>농장·화훼</option><option>주차장</option></optgroup>
+<option value="기타">기타 (직접 적기)</option></select><p class="err">업종을 골라 주세요.</p>
+<div id="bizEtcBox" hidden style="margin-top:10px"><label for="bizEtc" class="lb" style="font-weight:700;display:block;margin-bottom:6px">어떤 업종인지 적어 주세요</label>
+<input type="text" id="bizEtc" maxlength="40" placeholder="예: 꽃집, 인쇄소"><p class="err" id="bizEtcErr">업종을 적어 주세요.</p></div></div>
 
 <div class="f" data-k="area"><label for="area" id="l-area">사시는 구 <span class="req">(필수)</span></label>
 <select id="area"><option value="">골라 주세요</option></select><p class="err">구를 골라 주세요.</p></div>
@@ -251,7 +258,7 @@ const CONFIG = {
 
 const GU = ["강남구","강동구","강북구","강서구","관악구","광진구","구로구","금천구","노원구","도봉구","동대문구","동작구","마포구","서대문구","서초구","성동구","성북구","송파구","양천구","영등포구","용산구","은평구","종로구","중구","중랑구","서울 밖 (경기·인천 등)"];
 const WORK = {senior:["주방 보조","설거지","급식 배식","홀 서빙","재료 손질","식자재 운반·입고","주차 안내","매장 오픈·마감 정리","청소·분리수거","간단한 시설 수리","물류 상하차 보조","운전·배송 보조","경비·출입 안내"],
-              owner:["주방 보조","설거지","급식 배식","홀 서빙","재료 손질","식자재 운반·입고","주차 안내","매장 오픈·마감 정리","청소·분리수거","간단한 시설 수리","운전·배송 보조"]};
+              owner:["주방 보조","설거지","급식 배식","홀 서빙","재료 손질","계산·손님 응대","진열·재고 정리","포장·택배 정리","식자재 운반·입고","주차 안내","매장 오픈·마감 정리","청소·분리수거","간단한 시설 수리","운전·배송 보조","사무 보조"]};
 const TIME = {senior:["아침 (6~10시)","점심 (10~14시)","오후 (14~17시)","저녁 (17~21시)","주말"],
               owner:["아침","점심 피크","오후","저녁 피크","주말"]};
 const $ = s => document.querySelector(s);
@@ -285,6 +292,7 @@ $("#phone").addEventListener("input", e => {
   e.target.value = d.length < 4 ? d : d.length < 8 ? d.slice(0,3)+"-"+d.slice(3) : d.slice(0,3)+"-"+d.slice(3,7)+"-"+d.slice(7);
 });
 
+$("#biz").addEventListener("change", () => { const on = $("#biz").value === "기타"; $("#bizEtcBox").hidden = !on; if (on) $("#bizEtc").focus(); });
 const ready = CONFIG.formAction.startsWith("https://docs.google.com/forms/");
 $("#mode").textContent = ready ? "적어 주신 내용은 안전하게 보관하고, 목적 외에는 쓰지 않아요." : "미리보기 화면이에요. 아직 신청 내용이 저장되지 않아요.";
 if (CONFIG.contact) $("#contact").textContent = "개인정보 문의·삭제 요청: " + CONFIG.contact;
@@ -294,7 +302,8 @@ function check(){
   const mark = (k, ok) => { const el = document.querySelector(`[data-k="${k}"]`); el.classList.toggle("bad", !ok); if (!ok && !first) first = el; };
   mark("name", $("#name").value.trim().length >= 2);
   mark("phone", /^01[016789]-?\d{3,4}-?\d{4}$/.test($("#phone").value.trim()));
-  if (kind === "senior") mark("age", !!$("#age").value); else { mark("store", $("#store").value.trim().length >= 1); mark("biz", !!$("#biz").value); }
+  if (kind === "senior") mark("age", !!$("#age").value); else { mark("store", $("#store").value.trim().length >= 1); mark("biz", !!$("#biz").value);
+    if ($("#biz").value === "기타") { const ok = $("#bizEtc").value.trim().length > 0; $("#bizEtcBox").classList.toggle("bad", !ok); if (!ok && !first) first = $("#bizEtcBox"); } }
   mark("area", !!$("#area").value);
   const ag = $("#agree").checked; $("#agreeErr").style.display = ag ? "none" : "block"; if (!ag && !first) first = $("#agree");
   if (first) { first.scrollIntoView({block:"center"}); (first.querySelector?.("input,select") || first).focus({preventScroll:true}); }
@@ -307,7 +316,7 @@ form.addEventListener("submit", async e => {
   if (!check()) return;
   const v = {kind: kind === "owner" ? "사장님" : "시니어", name:$("#name").value.trim(), phone:$("#phone").value.trim(),
     store: kind === "owner" ? $("#store").value.trim() : "", age: kind === "senior" ? $("#age").value : "",
-    biz: kind === "owner" ? $("#biz").value : "", area:$("#area").value, work:picked("#work"), time:picked("#time"), agree:"동의함"};
+    biz: kind === "owner" ? ($("#biz").value === "기타" ? "기타: " + $("#bizEtc").value.trim() : $("#biz").value) : "", area:$("#area").value, work:picked("#work"), time:picked("#time"), agree:"동의함"};
   const btn = $("#go"); btn.disabled = true; btn.textContent = "보내는 중…";
   try {
     if (ready) {
@@ -324,7 +333,7 @@ form.addEventListener("submit", async e => {
   } finally { btn.disabled = false; btn.textContent = kind === "owner" ? "사장님 신청하기" : "신청하기"; }
 });
 
-function showForm(){ form.reset(); $("#formArea").hidden = false; $("#done").hidden = true; $("#shareMsg").textContent = ""; }
+function showForm(){ form.reset(); $("#bizEtcBox").hidden = true; $("#formArea").hidden = false; $("#done").hidden = true; $("#shareMsg").textContent = ""; }
 $("#again").addEventListener("click", () => { showForm(); setKind(kind); $("#apply").scrollIntoView(); });
 $("#share").addEventListener("click", async () => {
   const url = location.href.split("#")[0];
