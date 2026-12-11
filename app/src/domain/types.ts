@@ -1,0 +1,63 @@
+// 감자일손 MVP 도메인 모델. DB(supabase/migrations)와 같은 이름을 씁니다.
+
+export type Role = 'senior' | 'owner';
+
+export interface Store {
+  id: string;
+  name: string;
+  category: string; // 업종 (한식·일반 식당, 급식소·구내식당 …)
+  address: string;
+  lat: number;
+  lng: number;
+}
+
+export type JobStatus = 'open' | 'filled' | 'closed';
+
+export interface Job {
+  id: string;
+  storeId: string;
+  task: string; // 주방 보조, 설거지, 급식 배식 …
+  date: string; // YYYY-MM-DD
+  start: string; // HH:MM
+  end: string; // HH:MM
+  headcount: number;
+  hourlyWage: number; // 원
+  note: string;
+  status: JobStatus;
+}
+
+export type ApplicationStatus =
+  | 'applied' // 신청함, 사장님 확정 기다림
+  | 'confirmed' // 확정됨 (이때부터 서로 연락처 공개)
+  | 'checked_in' // 출근
+  | 'checked_out' // 퇴근, 사장님 확인 기다림
+  | 'completed' // 사장님이 근무 시간 확인
+  | 'cancelled'
+  | 'no_show';
+
+export interface Application {
+  id: string;
+  jobId: string;
+  seniorId: string;
+  status: ApplicationStatus;
+  checkInAt?: string; // ISO
+  checkOutAt?: string; // ISO
+  checkInMethod?: 'location' | 'qr';
+}
+
+export interface SeniorProfile {
+  id: string;
+  name: string; // 표시용: 김○자
+  ageBand: string; // 60~64세
+  district: string;
+  experience: string;
+  phone: string; // 확정 전에는 사장님께 보내지 않음
+}
+
+export type Rating = 'good' | 'ok' | 'bad';
+
+export interface Review {
+  applicationId: string;
+  from: Role;
+  rating: Rating;
+}

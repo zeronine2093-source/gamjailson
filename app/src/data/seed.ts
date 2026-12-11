@@ -1,0 +1,67 @@
+import type { ReviewRow } from '../domain/reputation';
+import type { Application, Job, Rating, SeniorProfile, Store } from '../domain/types';
+
+// 화면 시안과 같은 예시 데이터 (실제 가게·인물 아님)
+export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+export const today = () => isoDate(new Date());
+const daysAgo = (n: number) => isoDate(new Date(Date.now() - n * 86_400_000));
+
+export function seed() {
+  const d = today();
+  const stores: Store[] = [
+    { id: 'store-1', name: '망원 국수집', category: '한식·일반 식당', address: '서울 마포구 망원동', lat: 37.556, lng: 126.905 },
+    { id: 'store-2', name: '성산동 어린이집 급식실', category: '급식소·구내식당', address: '서울 마포구 성산동', lat: 37.566, lng: 126.91 },
+    { id: 'store-3', name: '합정 한식당', category: '한식·일반 식당', address: '서울 마포구 합정동', lat: 37.549, lng: 126.914 },
+  ];
+  const jobs: Job[] = [
+    { id: 'job-1', storeId: 'store-1', task: '주방 보조', date: d, start: '11:00', end: '14:00', headcount: 1, hourlyWage: 11000, note: '편한 신발만 신고 오세요. 앞치마는 가게에 있어요.', status: 'open' },
+    { id: 'job-2', storeId: 'store-2', task: '급식 배식·정리', date: d, start: '11:30', end: '13:30', headcount: 1, hourlyWage: 10800, note: '위생모와 장갑은 드려요.', status: 'open' },
+    { id: 'job-3', storeId: 'store-3', task: '설거지', date: d, start: '17:00', end: '21:00', headcount: 1, hourlyWage: 11500, note: '저녁 식사 드려요.', status: 'open' },
+  ];
+  const seniors: SeniorProfile[] = [
+    { id: 'sen-1', name: '김○자', ageBand: '60~64세', district: '마포구', experience: '식당 주방 10년, 단체 급식 경험', phone: '010-2345-6789' },
+    { id: 'sen-2', name: '박○수', ageBand: '60~64세', district: '마포구', experience: '회사 구내식당 조리 5년', phone: '010-3456-7890' },
+    { id: 'sen-3', name: '이○희', ageBand: '65~69세', district: '마포구', experience: '분식집 운영 8년', phone: '010-4567-8901' },
+    { id: 'sen-9', name: '정○호', ageBand: '55~59세', district: '마포구', experience: '물류 창고 6년', phone: '010-5678-9012' },
+  ];
+  const applications: Application[] = [
+    { id: 'app-b', jobId: 'job-1', seniorId: 'sen-2', status: 'applied' },
+    { id: 'app-c', jobId: 'job-1', seniorId: 'sen-3', status: 'applied' },
+  ];
+  const reviews: ReviewRow[] = [];
+
+  // 지난 기록: 출근·지각·노쇼와 서로 남긴 평가 (블라인드, 집계로만 보임)
+  type Past = { senior: string; store: string; late?: boolean; noShow?: boolean; ownerSays?: Rating; seniorSays?: Rating };
+  const past: Past[] = [
+    ...Array.from({ length: 12 }, (_, i): Past => ({ senior: 'sen-1', store: i % 2 ? 'store-2' : 'store-3', late: i === 4, ownerSays: i === 7 ? 'ok' : 'good', seniorSays: 'good' })),
+    ...Array.from({ length: 15 }, (_, i): Past => ({ senior: i % 2 ? 'sen-3' : 'sen-9', store: 'store-1', ownerSays: 'good', seniorSays: i < 13 ? 'good' : 'ok' })),
+    ...Array.from({ length: 4 }, (_, i): Past => ({ senior: 'sen-3', store: 'store-2', late: i === 1, noShow: i === 3, ownerSays: i === 3 ? undefined : 'good', seniorSays: 'good' })),
+  ];
+  past.forEach((p, i) => {
+    const jobId = `past-job-${i}`;
+    const date = daysAgo(3 + i);
+    jobs.push({ id: jobId, storeId: p.store, task: '주방 보조', date, start: '11:00', end: '14:00', headcount: 1, hourlyWage: 11000, note: '', status: 'closed' });
+    const id = `past-app-${i}`;
+    applications.push(
+      p.noShow
+        ? { id, jobId, seniorId: p.senior, status: 'no_show' }
+        : { id, jobId, seniorId: p.senior, status: 'completed', checkInAt: `${date}T11:${p.late ? '25' : '00'}:00`, checkOutAt: `${date}T14:00:00`, checkInMethod: 'location' },
+    );
+    if (p.ownerSays) reviews.push({ applicationId: id, from: 'owner', rating: p.ownerSays });
+    if (p.seniorSays && !p.noShow) reviews.push({ applicationId: id, from: 'senior', rating: p.seniorSays });
+  });
+
+  return { stores, jobs, seniors, applications, reviews };
+}
+
+export const ownerPhones: Record<string, string> = {
+  'store-1': '02-333-1234',
+  'store-2': '02-333-5678',
+  'store-3': '02-333-9012',
+};
+
+export const distanceLabels: Record<string, string> = {
+  'store-1': '걸어서 8분',
+  'store-2': '걸어서 12분',
+  'store-3': '버스 15분',
+};

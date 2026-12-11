@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api, session } from '../../data';
+import { recordLines } from '../../domain/disclosure';
+import { Back, dayLabel, timeRange, useData } from '../../components/ui';
+
+export default function Applicants() {
+  const { id = '' } = useParams();
+  const jobs = useData(() => api.ownerJobs(session.storeId), []);
+  const list = useData(() => api.applicants(id), [id]);
+  const [err, setErr] = useState('');
+  const job = jobs?.find((j) => j.id === id);
+  if (!job || !list) return <div className="phone owner"><div className="body">불러오는 중…</div></div>;
+  const confirmed = list.filter((x) => x.application.status !== 'applied').length;
+  const full = confirmed >= job.headcount;
+  const basic = list[0]?.record.plan === 'basic';
+
+  return (
+    <div className="phone owner">
+      <div className="top brown">
+        <Back to="/o/jobs">내 공고</Back>
+        <h1 style={{ fontSize: 26 }}>{dayLabel(job.date)} {job.task}</h1>
+        <div style={{ opacity: 0.92 }}>{timeRange(job.start, job.end)} · {job.headcount}명 구함 · 지원 {list.length}명</div>
+      </div>
+      <div className="body">
+        {list.length === 0 && <p className="muted">아직 지원한 분이 없어요. 지원이 오면 문자로 알려 드려요.</p>}
+        {list.map(({ application: a, senior, record }) => {
+          const on = a.status !== 'applied';
+          return (
+            <div key={a.id} className={`card${on ? ' on' : ''}`} style={full && !on ? { opacity: 0.55 } : undefined}>
+              <div className="row" style={{ alignItems: 'baseline' }}>
+                <h2 style={{ fontSize: 23 }}>{senior.name} 님</h2>
+                <span className="small muted" style={{ fontWeight: 700 }}>{senior.ageBand}</span>
+              </div>
+              <div className="small">{senior.experience}</div>
+              {recordLines(record).map((l) => <div key={l} className="small muted">{l}</div>)}
+              {on ? (
+                <div className="row" style={{ background: 'var(--leaf-tint)', borderRadius: 12, padding: '8px 12px', color: 'var(--leaf)', fontWeight: 700 }}>
+                  <span>확정했어요 · {senior.phone && <a href={`tel:${senior.phone}`}>{senior.phone}</a>}</span>
+                  {a.status === 'confirmed' && <button className="link" type="button" onClick={() => api.unconfirm(a.id)}>취소</button>}
+                </div>
+              ) : (
+                !full && (
+                  <button className="ghost" type="button" style={{ borderColor: 'var(--owner)', color: 'var(--owner)', font: '20px Jua, sans-serif' }}
+                    onClick={() => api.confirm(a.id).catch((e: Error) => setErr(e.message))}>
+                    이분으로 확정
+                  </button>
+                )
+              )}
+            </div>
+          );
+        })}
+        {err && <p className="err">{err}</p>}
+        <p className="small muted" style={{ margin: 0 }}>연락처는 확정한 분만 보여요. 평가는 누가 남겼는지 모르게 모아서 보여 드려요.</p>
+        {basic && <p className="small" style={{ margin: 0 }}><Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>플러스 구독</Link>하면 출근율·지각·업무별 평가도 볼 수 있어요.</p>}
+      </div>
+      <div className="foot">
+        <Link className="big brown" to="/o/today" style={{ minHeight: 60, fontSize: 24 }}>오늘 근무 보기</Link>
+      </div>
+    </div>
+  );
+}

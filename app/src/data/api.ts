@@ -1,0 +1,71 @@
+import type { HireProposal } from '../domain/conversion';
+import type { DisclosedRecord, OwnerPlan } from '../domain/disclosure';
+import type { SeniorRecord } from '../domain/reputation';
+import type { Application, Job, Rating, Role, SeniorProfile, Store } from '../domain/types';
+
+export interface JobView {
+  job: Job;
+  store: Store;
+  distanceLabel: string; // 걸어서 8분
+  ownerPhone?: string; // 확정된 신청자에게만
+  storeLine: string; // 어르신들이 남긴 가게 평가 집계 (개별 평가는 비공개)
+}
+
+export interface MyShift {
+  application: Application;
+  view: JobView;
+}
+
+export interface ApplicantView {
+  application: Application;
+  senior: Omit<SeniorProfile, 'phone'> & { phone?: string }; // 확정 전엔 phone 없음
+  /** 사장님 요금제에 맞춰 서버가 잘라서 보낸 기록 (집계만) */
+  record: DisclosedRecord;
+}
+
+export interface NewJobInput {
+  task: string;
+  date: string;
+  start: string;
+  end: string;
+  headcount: number;
+  hourlyWage: number;
+  note: string;
+}
+
+/** 화면이 쓰는 데이터 창구. 지금은 mockApi, 나중에 supabaseApi 로 교체. */
+export interface Api {
+  // 어르신
+  listJobs(seniorId: string, from: string, to: string): Promise<JobView[]>;
+  getJob(seniorId: string, jobId: string): Promise<JobView | undefined>;
+  apply(seniorId: string, jobId: string): Promise<Application>;
+  myShifts(seniorId: string): Promise<MyShift[]>;
+  checkIn(applicationId: string, method: 'location' | 'qr'): Promise<Application>;
+  undoCheckIn(applicationId: string): Promise<Application>;
+  checkOut(applicationId: string): Promise<Application>;
+  // 사장님
+  createJob(storeId: string, input: NewJobInput): Promise<Job>;
+  ownerJobs(storeId: string): Promise<Job[]>;
+  ownerPlan(storeId: string): Promise<OwnerPlan>;
+  setOwnerPlan(storeId: string, plan: OwnerPlan): Promise<void>; // 데모용, 실제로는 결제 후 서버가 바꿈
+  applicants(jobId: string): Promise<ApplicantView[]>;
+  confirm(applicationId: string): Promise<Application>;
+  unconfirm(applicationId: string): Promise<Application>;
+  todayShifts(storeId: string, date: string): Promise<ApplicantView[]>;
+  complete(applicationId: string): Promise<Application>;
+  markNoShow(applicationId: string): Promise<Application>;
+  /** 정식 채용 제안 (앱 안에서 전환) */
+  proposeHire(storeId: string, seniorId: string, monthlyWage: number): Promise<HireProposal>;
+  hireProposals(storeId: string): Promise<HireProposal[]>;
+  // 공통
+  getApplication(applicationId: string): Promise<MyShift | undefined>;
+  /** 블라인드 평가: 남길 수만 있고, 상대가 나에게 남긴 개별 평가를 읽는 API는 일부러 없어요. */
+  rate(applicationId: string, from: Role, rating: Rating): Promise<void>;
+  /** 내가 남긴 평가만 다시 볼 수 있어요 (수정용). */
+  myRating(applicationId: string, from: Role): Promise<Rating | undefined>;
+  /** 어르신 본인 기록 (집계만) */
+  myRecord(seniorId: string): Promise<SeniorRecord>;
+  /** month = YYYY-MM, 완료(사장님 확인)된 일 기준 */
+  myEarnings(seniorId: string, month: string): Promise<{ count: number; total: number }>;
+  subscribe(fn: () => void): () => void;
+}

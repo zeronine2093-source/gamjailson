@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { platformFee, wageFor, minutesBetween } from '../src/domain/fees';
+import { summarize, seniorRecord, storeRecordLine, storeRecord, isLate } from '../src/domain/reputation';
+import { disclose, recordLines } from '../src/domain/disclosure';
+import { conversionFee } from '../src/domain/conversion';
+import { getPayout } from '../src/payment';
+import { seed } from '../src/data/seed';
+
+describe('이용료', () => {
+  it('급여의 10%, 10원 단위 버림', () => expect(platformFee(33_000)).toBe(3_300));
+  it('최대 5,000원', () => expect(platformFee(92_000)).toBe(5_000));
+  it('급여 계산', () => expect(wageFor(11_000, minutesBetween('11:00', '14:00'))).toBe(33_000));
+});
+
+describe('급여 지급 방식 교체', () => {
+  it('direct: 앱은 이용료만 결제', () => expect(getPayout('direct').quote(33_000).ownerChargedByApp).toBe(3_300));
+  it('escrow: 급여+이용료 선결제', () => expect(getPayout('escrow').quote(33_000).ownerChargedByApp).toBe(36_300));
+  it('escrow 정산은 PG 연결 전이라 막혀 있음', async () => {
+    await expect(getPayout('escrow').settle({ applicationId: 'x', wage: 1, fee: 0, seniorAccountLabel: '' })).rejects.toThrow();
+  });
+});
+
+describe('블라인드 평가', () => {
+  it('3건 미만이면 비율을 숨김', () => {
+    expect(summarize(['good', 'good']).goodPercent).toBeUndefined();
+    expect(summarize(['good', 'good', 'bad']).goodPercent).toBe(67);
+  });
+  it('가게 평가는 집계 문장만', () => {
+    const s = seed();
+    expect(storeRecordLine(storeRecord('store-1', s.applications, s.jobs, s.reviews))).toBe('일해 본 분 15명 중 13명이 "좋았어요"');
+  });
+});
+
+describe('출근 기록과 요금제별 공개', () => {
+  const s = seed();
+  const rec = seniorRecord('sen-3', s.applications, s.jobs, s.reviews);
+  it('출근율·노쇼·지각 집계', () => {
+    expect(rec.noShow).toBe(1);
+    expect(rec.late).toBe(1);
+    expect(rec.attendancePercent).toBe(Math.round((rec.worked / (rec.worked + 1)) * 100));
+  });
+  it('기본 요금제는 출근율·업무별 평가를 받지 않음', () => {
+    const d = disclose(rec, 'basic');
+    expect(d.attendancePercent).toBeUndefined();
+    expect(d.byTask).toBeUndefined();
+    expect(recordLines(d)).toHaveLength(1);
+  });
+  it('플러스는 출근율·지각까지', () => {
+    const lines = recordLines(disclose(rec, 'plus'));
+    expect(lines.join(' ')).toMatch(/출근율/);
+    expect(lines.join(' ')).toMatch(/지각 1번/);
+  });
+  it('지각 판정: 10분 넘으면 지각', () => {
+    const job = { id: 'j', storeId: 's', task: '', date: '2027-01-05', start: '11:00', end: '14:00', headcount: 1, hourlyWage: 11000, note: '', status: 'closed' as const };
+    expect(isLate({ id: 'a', jobId: 'j', seniorId: 'x', status: 'completed', checkInAt: '2027-01-05T11:09:00' }, job)).toBe(false);
+    expect(isLate({ id: 'a', jobId: 'j', seniorId: 'x', status: 'completed', checkInAt: '2027-01-05T11:11:00' }, job)).toBe(true);
+  });
+});
+
+describe('정식 채용 전환 수수료', () => {
+  it('요율 미정이면 undefined', () => expect(conversionFee(2_000_000)).toBeUndefined());
+  it('법정 상한(3개월 임금의 30%)을 넘지 않음', () => expect(conversionFee(2_000_000, 0.5)).toBe(1_800_000));
+});

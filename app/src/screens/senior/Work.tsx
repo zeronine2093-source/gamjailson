@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { api } from '../../data';
+import { CHECKIN_RADIUS_M, distanceMeters } from '../../domain/geo';
+import { Back, clock, hoursLabel, timeRange, useData } from '../../components/ui';
+
+function here(): Promise<{ lat: number; lng: number }> {
+  return new Promise((ok, fail) => {
+    if (!navigator.geolocation) return fail(new Error('no-geo'));
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), fail, { enableHighAccuracy: true, timeout: 10_000 });
+  });
+}
+
+export default function Work() {
+  const { id = '' } = useParams();
+  const nav = useNavigate();
+  const s = useData(() => api.getApplication(id), [id]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!s) return <div className="phone"><div className="body">불러오는 중…</div></div>;
+  const { application: a, view: { job, store } } = s;
+
+  async function byLocation() {
+    setBusy(true);
+    setMsg('');
+    try {
+      const pos = await here();
+      const d = distanceMeters(pos, store);
+      if (d > CHECKIN_RADIUS_M) setMsg(`가게와 ${Math.round(d)}m 떨어져 있어요. 가게에 도착하시면 다시 눌러 주시거나, 가게 QR을 찍어 주세요.`);
+      else await api.checkIn(a.id, 'location');
+    } catch {
+      setMsg('위치를 찾지 못했어요. 가게 입구의 QR을 찍어 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // TODO(qr): 카메라로 가게 QR(가게 코드 + 서명) 읽기. 지금은 버튼만.
+  const byQr = () => api.checkIn(a.id, 'qr');
+
+  const worked = a.checkInAt ? Math.max(0, Math.round((Date.now() - new Date(a.checkInAt).getTime()) / 60_000)) : 0;
+
+  return (
+    <div className="phone">
+      <div className="top white">
+        <Back to="/s/shifts">내 일정</Back>
+        <h1 style={{ fontSize: 30 }}>{store.name} · {job.task}</h1>
+        <div className="muted">{timeRange(job.start, job.end)}</div>
+      </div>
+      {a.status === 'confirmed' && (
+        <div className="body center" style={{ gap: 20 }}>
+          <h2 style={{ fontSize: 30, marginTop: 12 }}>가게에 도착하셨나요?</h2>
+          <p className="muted" style={{ margin: 0 }}>가게 근처에 계시면 아래 버튼만 누르시면 돼요</p>
+          <button className="round" type="button" onClick={byLocation} disabled={busy}>{busy ? '확인 중' : '출근'}</button>
+          {msg && <p className="err" style={{ margin: 0 }} role="alert">{msg}</p>}
+          <button className="ghost" type="button" onClick={byQr} style={{ padding: '0 20px' }}>안 되면 가게 QR 찍기</button>
+        </div>
+      )}
+      {a.status === 'checked_in' && (
+        <div className="body center" style={{ gap: 18 }}>
+          <span className="pill lgreen" style={{ alignSelf: 'center', marginTop: 12 }}>{clock(a.checkInAt)} 출근했어요</span>
+          <h2 style={{ fontSize: 30 }}>수고 많으세요!</h2>
+          <div className="card" style={{ width: '100%', border: 'none' }}>
+            <div className="muted">지금까지 일한 시간</div>
+            <div style={{ font: '52px Jua, sans-serif', color: 'var(--leaf)' }}>{hoursLabel(worked)}</div>
+            <div className="small muted">{job.end}에 퇴근 시간 알림을 드려요</div>
+          </div>
+          <button className="big brown" type="button" onClick={async () => { await api.checkOut(a.id); nav(`/s/done/${a.id}`); }} style={{ minHeight: 72, fontSize: 28 }}>
+            일 끝났어요, 퇴근하기
+          </button>
+          <button className="link" type="button" onClick={() => api.undoCheckIn(a.id)}>잘못 눌렀어요</button>
+        </div>
+      )}
+      {a.status !== 'confirmed' && a.status !== 'checked_in' && (
+        <div className="body"><p>이 일은 지금 출근할 수 없어요.</p></div>
+      )}
+    </div>
+  );
+}

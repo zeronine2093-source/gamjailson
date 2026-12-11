@@ -1,0 +1,197 @@
+import { minutesBetween, wageFor } from '../domain/fees';
+import type { HireProposal } from '../domain/conversion';
+import { disclose, type OwnerPlan } from '../domain/disclosure';
+import { seniorRecord, storeRecord, storeRecordLine } from '../domain/reputation';
+import type { Application, ApplicationStatus, Job } from '../domain/types';
+import type { Api, ApplicantView, JobView, MyShift, NewJobInput } from './api';
+import { distanceLabels, ownerPhones, seed, today } from './seed';
+
+type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[] };
+
+const KEY = 'gamjailson-mock-v3';
+/** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
+const CONTACT_VISIBLE: ApplicationStatus[] = ['confirmed', 'checked_in', 'checked_out', 'completed'];
+
+export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | null = globalThis.localStorage ?? null): Api {
+  let state: State = load();
+  const listeners = new Set<() => void>();
+
+  function load(): State {
+    try {
+      const raw = storage?.getItem(KEY);
+      if (raw) return JSON.parse(raw) as State;
+    } catch {
+      /* 손상된 데이터는 새로 시작 */
+    }
+    return seed();
+  }
+  function save() {
+    storage?.setItem(KEY, JSON.stringify(state));
+    listeners.forEach((fn) => fn());
+  }
+  let seq = Date.now();
+  const id = (p: string) => `${p}-${(seq++).toString(36)}`;
+
+  const store = (sid: string) => state.stores.find((s) => s.id === sid)!;
+  const job = (jid: string) => state.jobs.find((j) => j.id === jid);
+  const app = (aid: string) => {
+    const a = state.applications.find((x) => x.id === aid);
+    if (!a) throw new Error('신청을 찾을 수 없어요');
+    return a;
+  };
+
+  function view(j: Job, a?: Application): JobView {
+    return {
+      job: j,
+      store: store(j.storeId),
+      distanceLabel: distanceLabels[j.storeId] ?? '',
+      ownerPhone: a && CONTACT_VISIBLE.includes(a.status) ? ownerPhones[j.storeId] : undefined,
+      storeLine: storeRecordLine(storeRecord(j.storeId, state.applications, state.jobs, state.reviews)),
+    };
+  }
+
+  function applicantView(a: Application): ApplicantView {
+    const s = state.seniors.find((x) => x.id === a.seniorId)!;
+    const stats = seniorRecord(s.id, state.applications, state.jobs, state.reviews);
+    const { phone, ...rest } = s;
+    return {
+      application: a,
+      senior: CONTACT_VISIBLE.includes(a.status) ? { ...rest, phone } : rest,
+      record: disclose(stats, planOf(store(job(a.jobId)!.storeId).id)),
+    };
+  }
+
+  function planOf(storeId: string): OwnerPlan {
+    return state.plans?.[storeId] ?? 'basic';
+  }
+
+  function setStatus(aid: string, status: ApplicationStatus, extra: Partial<Application> = {}) {
+    const a = app(aid);
+    Object.assign(a, { status }, extra);
+    save();
+    return { ...a };
+  }
+
+  return {
+    async listJobs(seniorId, from, to) {
+      return state.jobs
+        .filter((j) => j.date >= from && j.date <= to && j.status === 'open')
+        .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+        .map((j) => view(j, state.applications.find((a) => a.jobId === j.id && a.seniorId === seniorId)));
+    },
+    async getJob(seniorId, jobId) {
+      const j = job(jobId);
+      return j && view(j, state.applications.find((a) => a.jobId === j.id && a.seniorId === seniorId));
+    },
+    async apply(seniorId, jobId) {
+      const existing = state.applications.find((a) => a.jobId === jobId && a.seniorId === seniorId && a.status !== 'cancelled');
+      if (existing) return existing;
+      const a: Application = { id: id('app'), jobId, seniorId, status: 'applied' };
+      state.applications.push(a);
+      save();
+      return a;
+    },
+    async myShifts(seniorId) {
+      return state.applications
+        .filter((a) => a.seniorId === seniorId && a.status !== 'cancelled' && job(a.jobId)!.date >= today())
+        .map((a) => ({ application: a, view: view(job(a.jobId)!, a) }));
+    },
+    async checkIn(aid, method) {
+      if (app(aid).status !== 'confirmed') throw new Error('확정된 일만 출근할 수 있어요');
+      return setStatus(aid, 'checked_in', { checkInAt: new Date().toISOString(), checkInMethod: method });
+    },
+    async undoCheckIn(aid) {
+      return setStatus(aid, 'confirmed', { checkInAt: undefined, checkInMethod: undefined });
+    },
+    async checkOut(aid) {
+      return setStatus(aid, 'checked_out', { checkOutAt: new Date().toISOString() });
+    },
+    async createJob(storeId, input: NewJobInput) {
+      const j: Job = { id: id('job'), storeId, status: 'open', ...input };
+      state.jobs.push(j);
+      save();
+      return j;
+    },
+    async ownerJobs(storeId) {
+      return state.jobs.filter((j) => j.storeId === storeId);
+    },
+    async ownerPlan(storeId) {
+      return planOf(storeId);
+    },
+    async setOwnerPlan(storeId, plan) {
+      state.plans = { ...(state.plans ?? {}), [storeId]: plan };
+      save();
+    },
+    async applicants(jobId) {
+      return state.applications.filter((a) => a.jobId === jobId && a.status !== 'cancelled').map(applicantView);
+    },
+    async confirm(aid) {
+      const a = app(aid);
+      const j = job(a.jobId)!;
+      const taken = state.applications.filter((x) => x.jobId === j.id && CONTACT_VISIBLE.includes(x.status)).length;
+      if (taken >= j.headcount) throw new Error('이미 필요한 인원을 모두 확정했어요');
+      const res = setStatus(aid, 'confirmed');
+      if (taken + 1 >= j.headcount) {
+        j.status = 'filled';
+        save();
+      }
+      return res;
+    },
+    async unconfirm(aid) {
+      const a = app(aid);
+      const j = job(a.jobId)!;
+      j.status = 'open';
+      return setStatus(aid, 'applied');
+    },
+    async todayShifts(storeId, date) {
+      const ids = new Set(state.jobs.filter((j) => j.storeId === storeId && j.date === date).map((j) => j.id));
+      return state.applications.filter((a) => ids.has(a.jobId) && CONTACT_VISIBLE.includes(a.status)).map(applicantView);
+    },
+    async complete(aid) {
+      return setStatus(aid, 'completed');
+    },
+    async markNoShow(aid) {
+      return setStatus(aid, 'no_show');
+    },
+    async proposeHire(storeId, seniorId, monthlyWage) {
+      const h: HireProposal = { id: id('hire'), storeId, seniorId, monthlyWage, status: 'proposed', createdAt: new Date().toISOString() };
+      state.hires = [...(state.hires ?? []), h];
+      save();
+      return h;
+    },
+    async hireProposals(storeId) {
+      return (state.hires ?? []).filter((h) => h.storeId === storeId);
+    },
+    async getApplication(aid) {
+      const a = state.applications.find((x) => x.id === aid);
+      return a && ({ application: a, view: view(job(a.jobId)!, a) } satisfies MyShift);
+    },
+    async rate(aid, from, rating) {
+      state.reviews = state.reviews.filter((r) => !(r.applicationId === aid && r.from === from));
+      state.reviews.push({ applicationId: aid, from, rating });
+      save();
+    },
+    async myRating(aid, from) {
+      return state.reviews.find((r) => r.applicationId === aid && r.from === from)?.rating;
+    },
+    async myEarnings(seniorId, month) {
+      const done = state.applications.filter((a) => a.seniorId === seniorId && a.status === 'completed' && job(a.jobId)!.date.startsWith(month));
+      const total = done.reduce((sum, a) => {
+        const j = job(a.jobId)!;
+        return sum + wageFor(j.hourlyWage, minutesBetween(j.start, j.end));
+      }, 0);
+      return { count: done.length, total };
+    },
+    async myRecord(seniorId) {
+      return seniorRecord(seniorId, state.applications, state.jobs, state.reviews);
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}
+
+export function resetMock(storage: Pick<Storage, 'removeItem'> = localStorage) {
+  storage.removeItem(KEY);
+}
