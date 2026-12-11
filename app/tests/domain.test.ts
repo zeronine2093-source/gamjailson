@@ -61,3 +61,19 @@ describe('정식 채용 전환 수수료', () => {
   it('요율 미정이면 undefined', () => expect(conversionFee(2_000_000)).toBeUndefined());
   it('법정 상한(3개월 임금의 30%)을 넘지 않음', () => expect(conversionFee(2_000_000, 0.5)).toBe(1_800_000));
 });
+
+import { detectDropoffs } from '../src/domain/dropoff';
+describe('직거래 의심 신호', () => {
+  const job = (id: string, storeId: string, date: string) => ({ id, storeId, task: '주방 보조', date, start: '11:00', end: '14:00', headcount: 1, hourlyWage: 11000, note: '', status: 'closed' as const });
+  const now = new Date('2027-05-31T12:00:00');
+  const jobs = [job('a', 's1', '2027-04-20'), job('b', 's1', '2027-04-25'), job('c', 's1', '2027-05-01'), job('d', 's1', '2027-05-28')];
+  const apps = ['a', 'b', 'c'].map((j) => ({ id: j, jobId: j, seniorId: 'x', status: 'completed' as const }));
+  it('자주 일하던 짝이 끊기고 가게는 계속 공고 → 표시', () => {
+    const s = detectDropoffs(apps, jobs, now);
+    expect(s).toHaveLength(1);
+    expect(s[0].storeStillPosting).toBe(true);
+  });
+  it('최근에도 함께 일하면 표시 안 함', () => {
+    expect(detectDropoffs([...apps, { id: 'd', jobId: 'd', seniorId: 'x', status: 'completed' as const }], jobs, now)).toHaveLength(0);
+  });
+});

@@ -26,9 +26,11 @@ npm run build    # dist/ 에 정적 파일
 - `src/payment/` 급여 지급 방식. `direct`(사장님 직접 지급, 지금 기본) / `escrow`(선결제 후 지급대행, PG 연결 전). `VITE_PAYOUT_METHOD` 로 교체
 - `src/domain/reputation.ts` 블라인드 상호평가·출근 기록. 개별 평가는 아무에게도 안 보이고 집계만, 3건 미만이면 숨김
 - `src/domain/disclosure.ts` 사장님 요금제(기본/플러스)별 지원자 기록 공개 범위
-- `src/domain/conversion.ts` 정식 채용 전환 (수수료율 미정, 법정 상한 안에서)
+- `src/domain/conversion.ts` 정식 채용 전환 (계약서·지원금 도움·기록 연속 혜택, 수수료율 미정, 법정 상한 안에서)
+- `src/domain/dropoff.ts` 직거래 의심 신호 (운영자용, 자주 함께 일하던 짝이 끊기면 표시)
 - `supabase/migrations/0001_init.sql` DB와 권한 규칙. 연락처·평가·요금제 제한을 **서버에서** 막아요
 
 ## 다음 할 일
 - Supabase 프로젝트 만들고 `supabaseApi` 연결 (지금 `mockApi` 와 같은 `Api` 인터페이스)
-- 카카오 로그인, 가게 QR 인쇄·스캔, 알림(문자/카카오), 관리자 화면
+- 카카오 로그인, 가게 QR 인쇄·스캔, 알림(문자/카카오), 관리자 화면(직거래 신호 포함)
+- 사장님 서류 대행: 근로계약서, 일용근로소득 지급명세서(매월), 지원금 자격 체크

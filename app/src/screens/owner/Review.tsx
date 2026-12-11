@@ -74,12 +74,15 @@ export default function Review() {
           <div className="small muted">어르신은 누가 어떤 평가를 남겼는지 볼 수 없어요.</div>
         </div>
         <div className="card" style={{ border: '2px dashed var(--line)' }}>
-          <b>계속 함께하고 싶으세요?</b>
-          <div className="small muted">
-            앱에서 정식 채용을 제안하면 근로계약서와 기록이 이어져요. 전환 수수료: {convFee === undefined ? '별도 안내 (법정 상한 안에서)' : won(convFee)}
-          </div>
+          <b>계속 함께하고 싶으세요? 앱에서 정식 채용하면</b>
+          <ul className="small" style={{ margin: 0, paddingLeft: '1.1em' }}>
+            <li>근로계약서를 바로 만들어 드려요</li>
+            <li>고령자 고용 지원금 받을 수 있는지 확인하고 신청을 도와 드려요</li>
+            <li>어르신의 출근·평가 기록이 끊기지 않고 이어져요</li>
+          </ul>
+          <div className="small muted">전환 수수료: {convFee === undefined ? '별도 안내 (받는 혜택보다 작게, 법정 상한 안에서)' : won(convFee)}</div>
           <button className="ghost" type="button" disabled={hireSent} onClick={async () => { await api.proposeHire(session.storeId, a.seniorId, monthly); setHireSent(true); }}>
-            {hireSent ? '제안을 보냈어요' : '정식 채용 제안하기'}
+            {hireSent ? '어르신께 제안을 보냈어요' : '정식 채용 제안하기'}
           </button>
         </div>
       </div>
