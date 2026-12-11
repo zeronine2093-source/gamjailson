@@ -70,6 +70,7 @@ input[type=text],input[type=tel],select{width:100%;font:20px "Noto Sans KR",sans
 .hint{font-size:16px;color:var(--soft);margin:6px 0 0}
 .err{color:var(--err);font-weight:700;font-size:17px;margin:6px 0 0;display:none}
 .bad .err{display:block}.bad input,.bad select{border-color:var(--err)}
+.etc{margin-top:12px}.etc label{display:block;font-weight:700;margin-bottom:6px}
 .pay{border:3px dashed var(--line);border-radius:18px;padding:16px 20px 2px;margin:8px 0 0}
 .pay legend{font:24px Jua,sans-serif;padding:0 8px}
 .chip input[type=radio]{accent-color:var(--owner)}
@@ -197,7 +198,8 @@ footer a{color:inherit}
 <select id="area"><option value="">골라 주세요</option></select><p class="err">구를 골라 주세요.</p></div>
 
 <div class="f"><span class="lb" id="l-work">해 보고 싶은 일 <span class="opt">(여러 개 골라도 돼요)</span></span>
-<div class="chips" id="work" role="group" aria-labelledby="l-work"></div></div>
+<div class="chips" id="work" role="group" aria-labelledby="l-work"></div>
+<div class="etc" id="workEtcBox" hidden><label for="workEtc">어떤 일인지 적어 주세요</label><input type="text" id="workEtc" maxlength="60" placeholder="예: 화분 옮기기, 전단지 배포"><p class="err">어떤 일인지 적어 주세요.</p></div></div>
 
 <div class="f"><span class="lb" id="l-time">되는 시간 <span class="opt">(선택)</span></span>
 <div class="chips" id="time" role="group" aria-labelledby="l-time"></div></div>
@@ -205,7 +207,8 @@ footer a{color:inherit}
 <fieldset class="pay" data-only="owner" hidden>
 <legend>이용료에 대해 여쭤볼게요 <span class="opt">(선택, 솔직하게 답해 주시면 요금을 정하는 데 큰 도움이 돼요)</span></legend>
 <div class="f"><span class="lb" id="l-freq">한 달에 단기 일손이 필요한 날은?</span><div class="chips" id="freq" role="radiogroup" aria-labelledby="l-freq"></div></div>
-<div class="f"><span class="lb" id="l-hire">지금은 일손을 어떻게 구하세요? <span class="opt">(여러 개 가능)</span></span><div class="chips" id="hire" role="group" aria-labelledby="l-hire"></div></div>
+<div class="f"><span class="lb" id="l-hire">지금은 일손을 어떻게 구하세요? <span class="opt">(여러 개 가능)</span></span><div class="chips" id="hire" role="group" aria-labelledby="l-hire"></div>
+<div class="etc" id="hireEtcBox" hidden><label for="hireEtc">어떻게 구하시는지 적어 주세요</label><input type="text" id="hireEtc" maxlength="60"><p class="err">내용을 적어 주세요.</p></div></div>
 <div class="f"><span class="lb" id="l-per">사람 1명을 하루 연결받을 때, 이용료로 얼마까지 괜찮으세요? <span class="opt">(일한 분 급여는 따로)</span></span><div class="chips" id="per" role="radiogroup" aria-labelledby="l-per"></div></div>
 <div class="f"><span class="lb" id="l-model">어떤 방식이 가장 편하세요?</span><div class="chips" id="model" role="radiogroup" aria-labelledby="l-model"></div></div>
 <div class="f"><span class="lb" id="l-month">월 정액이라면 한 달에 얼마까지 괜찮으세요?</span><div class="chips" id="month" role="radiogroup" aria-labelledby="l-month"></div></div>
@@ -270,8 +273,8 @@ const CONFIG = {
 };
 
 const GU = ["강남구","강동구","강북구","강서구","관악구","광진구","구로구","금천구","노원구","도봉구","동대문구","동작구","마포구","서대문구","서초구","성동구","성북구","송파구","양천구","영등포구","용산구","은평구","종로구","중구","중랑구","서울 밖 (경기·인천 등)"];
-const WORK = {senior:["주방 보조","설거지","급식 배식","홀 서빙","재료 손질","식자재 운반·입고","주차 안내","매장 오픈·마감 정리","청소·분리수거","간단한 시설 수리","물류 상하차 보조","운전·배송 보조","경비·출입 안내"],
-              owner:["주방 보조","설거지","급식 배식","홀 서빙","재료 손질","계산·손님 응대","진열·재고 정리","포장·택배 정리","식자재 운반·입고","주차 안내","매장 오픈·마감 정리","청소·분리수거","간단한 시설 수리","운전·배송 보조","사무 보조"]};
+const WORK = {senior:["주방 보조","설거지","급식 배식","홀 서빙","재료 손질","식자재 운반·입고","주차 안내","매장 오픈·마감 정리","청소·분리수거","간단한 시설 수리","물류 상하차 보조","운전·배송 보조","경비·출입 안내","기타"],
+              owner:["주방 보조","설거지","급식 배식","홀 서빙","재료 손질","계산·손님 응대","진열·재고 정리","포장·택배 정리","식자재 운반·입고","주차 안내","매장 오픈·마감 정리","청소·분리수거","간단한 시설 수리","운전·배송 보조","사무 보조","기타"]};
 const TIME = {senior:["아침 (6~10시)","점심 (10~14시)","오후 (14~17시)","저녁 (17~21시)","주말"],
               owner:["아침","점심 피크","오후","저녁 피크","주말"]};
 const PAY = {
@@ -302,7 +305,7 @@ function setKind(k){
                                 : "성함, 휴대폰 번호, 나이대, 사는 구, 희망 업무·시간";
   $("#go").classList.toggle("o", o);
   $("#go").textContent = o ? "사장님 신청하기" : "신청하기";
-  chips("#work", WORK[k]); chips("#time", TIME[k]);
+  chips("#work", WORK[k]); chips("#time", TIME[k]); $("#workEtcBox").hidden = true; $("#workEtc").value = "";
   document.querySelectorAll(".bad").forEach(e => e.classList.remove("bad"));
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setKind(t.dataset.kind)));
@@ -314,6 +317,10 @@ $("#phone").addEventListener("input", e => {
 });
 
 $("#biz").addEventListener("change", () => { const on = $("#biz").value === "기타"; $("#bizEtcBox").hidden = !on; if (on) $("#bizEtc").focus(); });
+for (const k of ["work","hire"]) $("#" + k).addEventListener("change", e => {
+  if (e.target.value !== "기타") return;
+  $("#" + k + "EtcBox").hidden = !e.target.checked; if (e.target.checked) $("#" + k + "Etc").focus();
+});
 const ready = CONFIG.formAction.startsWith("https://docs.google.com/forms/");
 $("#mode").textContent = ready ? "적어 주신 내용은 안전하게 보관하고, 목적 외에는 쓰지 않아요." : "미리보기 화면이에요. 아직 신청 내용이 저장되지 않아요.";
 if (CONFIG.contact) $("#contact").textContent = "개인정보 문의·삭제 요청: " + CONFIG.contact;
@@ -326,11 +333,17 @@ function check(){
   if (kind === "senior") mark("age", !!$("#age").value); else { mark("store", $("#store").value.trim().length >= 1); mark("biz", !!$("#biz").value);
     if ($("#biz").value === "기타") { const ok = $("#bizEtc").value.trim().length > 0; $("#bizEtcBox").classList.toggle("bad", !ok); if (!ok && !first) first = $("#bizEtcBox"); } }
   mark("area", !!$("#area").value);
+  for (const k of ["work","hire"]) { const box = $("#" + k + "EtcBox");
+    const need = !box.hidden && !box.closest("[data-only][hidden]"); const ok = !need || $("#" + k + "Etc").value.trim().length > 0;
+    box.classList.toggle("bad", !ok); if (!ok && !first) first = box; }
   const ag = $("#agree").checked; $("#agreeErr").style.display = ag ? "none" : "block"; if (!ag && !first) first = $("#agree");
   if (first) { first.scrollIntoView({block:"center"}); (first.querySelector?.("input,select") || first).focus({preventScroll:true}); }
   return !first;
 }
-const picked = id => [...document.querySelectorAll(id + " input:checked")].map(i => i.value).join(", ");
+const picked = id => [...document.querySelectorAll(id + " input:checked")].map(i => {
+  const t = document.querySelector(id + "Etc");
+  return i.value === "기타" && t && t.value.trim() ? "기타: " + t.value.trim() : i.value;
+}).join(", ");
 
 form.addEventListener("submit", async e => {
   e.preventDefault();
@@ -355,7 +368,7 @@ form.addEventListener("submit", async e => {
   } finally { btn.disabled = false; btn.textContent = kind === "owner" ? "사장님 신청하기" : "신청하기"; }
 });
 
-function showForm(){ form.reset(); $("#bizEtcBox").hidden = true; $("#formArea").hidden = false; $("#done").hidden = true; $("#shareMsg").textContent = ""; }
+function showForm(){ form.reset(); $("#bizEtcBox").hidden = true; $("#workEtcBox").hidden = true; $("#hireEtcBox").hidden = true; $("#formArea").hidden = false; $("#done").hidden = true; $("#shareMsg").textContent = ""; }
 $("#again").addEventListener("click", () => { showForm(); setKind(kind); $("#apply").scrollIntoView(); });
 $("#share").addEventListener("click", async () => {
   const url = location.href.split("#")[0];
