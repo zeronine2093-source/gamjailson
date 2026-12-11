@@ -5,3 +5,7 @@
 - 페이지: `index.html` 한 파일 (GitHub Pages로 게시)
 - 신청 내용은 구글 폼으로 전송되어 폼의 "응답" 탭과 구글 시트에 쌓입니다.
 - 폼 주소·질문 번호는 `index.html` 아래쪽 `CONFIG`에 있습니다.
+
+## 앱 (개발 중)
+
+`app/` 폴더에 MVP 앱 코드가 있어요. 자세한 내용은 [app/README.md](app/README.md).
