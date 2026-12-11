@@ -70,6 +70,9 @@ input[type=text],input[type=tel],select{width:100%;font:20px "Noto Sans KR",sans
 .hint{font-size:16px;color:var(--soft);margin:6px 0 0}
 .err{color:var(--err);font-weight:700;font-size:17px;margin:6px 0 0;display:none}
 .bad .err{display:block}.bad input,.bad select{border-color:var(--err)}
+.pay{border:3px dashed var(--line);border-radius:18px;padding:16px 20px 2px;margin:8px 0 0}
+.pay legend{font:24px Jua,sans-serif;padding:0 8px}
+.chip input[type=radio]{accent-color:var(--owner)}
 .consent{border:3px solid var(--line);border-radius:18px;padding:18px 20px;background:var(--bg);margin:28px 0 22px}
 .consent h3{font-size:23px;margin-bottom:8px}
 .consent table{width:100%;border-collapse:collapse;font-size:17px;margin-bottom:14px}
@@ -199,6 +202,15 @@ footer a{color:inherit}
 <div class="f"><span class="lb" id="l-time">되는 시간 <span class="opt">(선택)</span></span>
 <div class="chips" id="time" role="group" aria-labelledby="l-time"></div></div>
 
+<fieldset class="pay" data-only="owner" hidden>
+<legend>이용료에 대해 여쭤볼게요 <span class="opt">(선택, 솔직하게 답해 주시면 요금을 정하는 데 큰 도움이 돼요)</span></legend>
+<div class="f"><span class="lb" id="l-freq">한 달에 단기 일손이 필요한 날은?</span><div class="chips" id="freq" role="radiogroup" aria-labelledby="l-freq"></div></div>
+<div class="f"><span class="lb" id="l-hire">지금은 일손을 어떻게 구하세요? <span class="opt">(여러 개 가능)</span></span><div class="chips" id="hire" role="group" aria-labelledby="l-hire"></div></div>
+<div class="f"><span class="lb" id="l-per">사람 1명을 하루 연결받을 때, 이용료로 얼마까지 괜찮으세요? <span class="opt">(일한 분 급여는 따로)</span></span><div class="chips" id="per" role="radiogroup" aria-labelledby="l-per"></div></div>
+<div class="f"><span class="lb" id="l-model">어떤 방식이 가장 편하세요?</span><div class="chips" id="model" role="radiogroup" aria-labelledby="l-model"></div></div>
+<div class="f"><span class="lb" id="l-month">월 정액이라면 한 달에 얼마까지 괜찮으세요?</span><div class="chips" id="month" role="radiogroup" aria-labelledby="l-month"></div></div>
+</fieldset>
+
 <div class="consent">
 <h3>개인정보 수집·이용 동의 <span class="req">(필수)</span></h3>
 <table>
@@ -251,7 +263,8 @@ const CONFIG = {
   formAction: "https://docs.google.com/forms/d/e/1FAIpQLSfc_XyXtWr5hIirOYPjG1bpNvTpsqCHgTgscGOKW5XuyfLdFw/formResponse",
   fields: {                  // 구글 폼 각 질문의 entry 번호
     kind:"262451677", name:"2130685992", phone:"1614278398", store:"1873066224", age:"676093520",
-    biz:"1942405668", area:"1924409917", work:"1981262509", time:"2020546428", agree:"1328027374"
+    biz:"1942405668", area:"1924409917", work:"1981262509", time:"2020546428", agree:"1328027374",
+    per:"345724845", model:"1319157076", month:"1658627316", freq:"1787294246", hire:"1544765877"
   },
   contact: ""                // 개인정보 문의처 (이메일 등). 비우면 표시 안 함
 };
@@ -261,12 +274,20 @@ const WORK = {senior:["주방 보조","설거지","급식 배식","홀 서빙","
               owner:["주방 보조","설거지","급식 배식","홀 서빙","재료 손질","계산·손님 응대","진열·재고 정리","포장·택배 정리","식자재 운반·입고","주차 안내","매장 오픈·마감 정리","청소·분리수거","간단한 시설 수리","운전·배송 보조","사무 보조"]};
 const TIME = {senior:["아침 (6~10시)","점심 (10~14시)","오후 (14~17시)","저녁 (17~21시)","주말"],
               owner:["아침","점심 피크","오후","저녁 피크","주말"]};
+const PAY = {
+  freq:["1~2번","3~5번","6~10번","11번 이상","아직 모름"],
+  hire:["가족·지인","알바 앱·구인 사이트","동네 앱(당근 등)","인력사무소","가게 앞 구인 공고","사장님이 직접 더 일함","기타"],
+  per:["무료일 때만 쓸게요","3천 원 이하","3천~5천 원","5천~1만 원","1만~2만 원","2만 원 이상","잘 모르겠어요"],
+  model:["부를 때마다 건당 정액","월 정액(정해진 금액)","급여의 일정 비율(예: 10%)","잘 모르겠어요"],
+  month:["월 정액은 안 쓸래요","3만 원 이하","3만~5만 원","5만~10만 원","10만 원 이상","잘 모르겠어요"]};
 const $ = s => document.querySelector(s);
 const form = $("#apform");
 let kind = "senior";
 
 $("#area").insertAdjacentHTML("beforeend", GU.map(g => `<option>${g}</option>`).join(""));
-const chips = (id, arr) => { $(id).innerHTML = arr.map(v => `<label class="chip"><input type="checkbox" value="${v}">${v}</label>`).join(""); };
+const chips = (id, arr, radio) => { $(id).innerHTML = arr.map(v => `<label class="chip"><input type="${radio ? "radio" : "checkbox"}" name="${id.slice(1)}" value="${v}">${v}</label>`).join(""); };
+for (const k of ["freq","per","model","month"]) chips("#" + k, PAY[k], true);
+chips("#hire", PAY.hire);
 
 function setKind(k){
   kind = k;
@@ -277,7 +298,7 @@ function setKind(k){
   $("#l-area").firstChild.textContent = o ? "가게가 있는 구 " : "사시는 구 ";
   $("#l-work").firstChild.textContent = o ? "필요한 일 " : "해 보고 싶은 일 ";
   $("#l-time").firstChild.textContent = o ? "사람이 필요한 시간 " : "되는 시간 ";
-  $("#c-items").textContent = o ? "가게 이름, 담당자 성함, 휴대폰 번호, 업종, 가게 위치(구), 필요한 일·시간"
+  $("#c-items").textContent = o ? "가게 이름, 담당자 성함, 휴대폰 번호, 업종, 가게 위치(구), 필요한 일·시간, 이용료 관련 의견(선택)"
                                 : "성함, 휴대폰 번호, 나이대, 사는 구, 희망 업무·시간";
   $("#go").classList.toggle("o", o);
   $("#go").textContent = o ? "사장님 신청하기" : "신청하기";
@@ -317,6 +338,7 @@ form.addEventListener("submit", async e => {
   const v = {kind: kind === "owner" ? "사장님" : "시니어", name:$("#name").value.trim(), phone:$("#phone").value.trim(),
     store: kind === "owner" ? $("#store").value.trim() : "", age: kind === "senior" ? $("#age").value : "",
     biz: kind === "owner" ? ($("#biz").value === "기타" ? "기타: " + $("#bizEtc").value.trim() : $("#biz").value) : "", area:$("#area").value, work:picked("#work"), time:picked("#time"), agree:"동의함"};
+  if (kind === "owner") for (const k of ["freq","hire","per","model","month"]) v[k] = picked("#" + k);
   const btn = $("#go"); btn.disabled = true; btn.textContent = "보내는 중…";
   try {
     if (ready) {
