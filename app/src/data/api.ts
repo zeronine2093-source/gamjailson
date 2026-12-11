@@ -1,4 +1,5 @@
 import type { HireProposal } from '../domain/conversion';
+import type { DailyContract, StatementRow } from '../domain/documents';
 import type { DisclosedRecord, OwnerPlan } from '../domain/disclosure';
 import type { SeniorRecord } from '../domain/reputation';
 import type { Application, Job, Rating, Role, SeniorProfile, Store } from '../domain/types';
@@ -57,6 +58,11 @@ export interface Api {
   /** 정식 채용 제안 (앱 안에서 전환) */
   proposeHire(storeId: string, seniorId: string, monthlyWage: number): Promise<HireProposal>;
   hireProposals(storeId: string): Promise<HireProposal[]>;
+  // 서류 대행
+  contract(applicationId: string): Promise<DailyContract>;
+  agreeContract(applicationId: string): Promise<Application>;
+  /** month = YYYY-MM, 완료된 근무 기준 */
+  wageStatement(storeId: string, month: string): Promise<StatementRow[]>;
   // 공통
   getApplication(applicationId: string): Promise<MyShift | undefined>;
   /** 블라인드 평가: 남길 수만 있고, 상대가 나에게 남긴 개별 평가를 읽는 API는 일부러 없어요. */

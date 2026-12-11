@@ -45,7 +45,7 @@ export function seed() {
     applications.push(
       p.noShow
         ? { id, jobId, seniorId: p.senior, status: 'no_show' }
-        : { id, jobId, seniorId: p.senior, status: 'completed', checkInAt: `${date}T11:${p.late ? '25' : '00'}:00`, checkOutAt: `${date}T14:00:00`, checkInMethod: 'location' },
+        : { id, jobId, seniorId: p.senior, status: 'completed', checkInAt: `${date}T11:${p.late ? '25' : '00'}:00`, checkOutAt: `${date}T14:00:00`, checkInMethod: 'location', contractAgreedAt: `${date}T09:00:00` },
     );
     if (p.ownerSays) reviews.push({ applicationId: id, from: 'owner', rating: p.ownerSays });
     if (p.seniorSays && !p.noShow) reviews.push({ applicationId: id, from: 'senior', rating: p.seniorSays });

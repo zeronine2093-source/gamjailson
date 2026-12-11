@@ -11,6 +11,7 @@ import JobList from './screens/owner/JobList';
 import Applicants from './screens/owner/Applicants';
 import Today from './screens/owner/Today';
 import Review from './screens/owner/Review';
+import Docs from './screens/owner/Docs';
 
 // HashRouter: 무료 정적 호스팅(GitHub Pages 등)에서 새로고침해도 404가 안 나요.
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/o/jobs/:id" element={<Applicants />} />
         <Route path="/o/today" element={<Today />} />
         <Route path="/o/review/:id" element={<Review />} />
+        <Route path="/o/docs" element={<Docs />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

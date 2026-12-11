@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data';
 import { CHECKIN_RADIUS_M, distanceMeters } from '../../domain/geo';
 import { Back, clock, hoursLabel, timeRange, useData } from '../../components/ui';
+import { ContractView } from '../../components/ContractView';
 
 function here(): Promise<{ lat: number; lng: number }> {
   return new Promise((ok, fail) => {
@@ -15,6 +16,7 @@ export default function Work() {
   const { id = '' } = useParams();
   const nav = useNavigate();
   const s = useData(() => api.getApplication(id), [id]);
+  const contract = useData(() => api.contract(id), [id]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [, tick] = useState(0);
@@ -52,7 +54,15 @@ export default function Work() {
         <h1 style={{ fontSize: 30 }}>{store.name} · {job.task}</h1>
         <div className="muted">{timeRange(job.start, job.end)}</div>
       </div>
-      {a.status === 'confirmed' && (
+      {a.status === 'confirmed' && !a.contractAgreedAt && contract && (
+        <div className="body">
+          <h2 style={{ fontSize: 26 }}>출근 전에 계약서를 확인해 주세요</h2>
+          <p className="muted" style={{ margin: 0 }}>오늘 하루 일하는 조건이에요. 앱에 보관돼서 언제든 다시 볼 수 있어요.</p>
+          <ContractView c={contract} />
+          <button className="big" type="button" onClick={() => api.agreeContract(a.id)}>내용 확인했어요, 동의합니다</button>
+        </div>
+      )}
+      {a.status === 'confirmed' && a.contractAgreedAt && (
         <div className="body center" style={{ gap: 20 }}>
           <h2 style={{ fontSize: 30, marginTop: 12 }}>가게에 도착하셨나요?</h2>
           <p className="muted" style={{ margin: 0 }}>가게 근처에 계시면 아래 버튼만 누르시면 돼요</p>

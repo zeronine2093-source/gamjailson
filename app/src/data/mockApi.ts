@@ -1,3 +1,4 @@
+import { dailyContract, monthlyStatement } from '../domain/documents';
 import { minutesBetween, wageFor } from '../domain/fees';
 import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
@@ -8,7 +9,7 @@ import { distanceLabels, ownerPhones, seed, today } from './seed';
 
 type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[] };
 
-const KEY = 'gamjailson-mock-v3';
+const KEY = 'gamjailson-mock-v4';
 /** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
 const CONTACT_VISIBLE: ApplicationStatus[] = ['confirmed', 'checked_in', 'checked_out', 'completed'];
 
@@ -98,6 +99,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async checkIn(aid, method) {
       if (app(aid).status !== 'confirmed') throw new Error('확정된 일만 출근할 수 있어요');
+      if (!app(aid).contractAgreedAt) throw new Error('근로계약서에 먼저 동의해 주세요');
       return setStatus(aid, 'checked_in', { checkInAt: new Date().toISOString(), checkInMethod: method });
     },
     async undoCheckIn(aid) {
@@ -161,6 +163,28 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async hireProposals(storeId) {
       return (state.hires ?? []).filter((h) => h.storeId === storeId);
+    },
+    async contract(aid) {
+      const a = app(aid);
+      const j = job(a.jobId)!;
+      const s = state.seniors.find((x) => x.id === a.seniorId)!;
+      return dailyContract(j, store(j.storeId), s);
+    },
+    async agreeContract(aid) {
+      if (!CONTACT_VISIBLE.includes(app(aid).status)) throw new Error('확정된 일만 계약할 수 있어요');
+      return setStatus(aid, app(aid).status, { contractAgreedAt: new Date().toISOString() });
+    },
+    async wageStatement(storeId, month) {
+      const shifts = state.applications
+        .filter((a) => a.status === 'completed')
+        .map((a) => ({ a, j: job(a.jobId)! }))
+        .filter(({ j }) => j.storeId === storeId && j.date.startsWith(month))
+        .map(({ a, j }) => ({
+          seniorId: a.seniorId,
+          seniorName: state.seniors.find((s) => s.id === a.seniorId)!.name,
+          dailyWage: wageFor(j.hourlyWage, minutesBetween(j.start, j.end)),
+        }));
+      return monthlyStatement(shifts);
     },
     async getApplication(aid) {
       const a = state.applications.find((x) => x.id === aid);

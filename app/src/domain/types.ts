@@ -43,6 +43,7 @@ export interface Application {
   checkInAt?: string; // ISO
   checkOutAt?: string; // ISO
   checkInMethod?: 'location' | 'qr';
+  contractAgreedAt?: string; // 어르신이 일일 근로계약서에 동의한 시각 (출근 전 필수)
 }
 
 export interface SeniorProfile {

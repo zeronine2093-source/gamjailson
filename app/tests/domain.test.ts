@@ -77,3 +77,20 @@ describe('직거래 의심 신호', () => {
     expect(detectDropoffs([...apps, { id: 'd', jobId: 'd', seniorId: 'x', status: 'completed' as const }], jobs, now)).toHaveLength(0);
   });
 });
+
+import { dailyWithholding, monthlyStatement, dailyContract } from '../src/domain/documents';
+describe('서류 대행', () => {
+  it('일당 15만 원 이하는 세금 없음', () => expect(dailyWithholding(46_000).incomeTax).toBe(0));
+  it('일당 20만 원: (20만-15만)×6%×45% = 1,350원, 지방세 135원', () => {
+    expect(dailyWithholding(200_000)).toEqual({ incomeTax: 1350, localTax: 135, net: 198_515 });
+  });
+  it('소액부징수: 1,000원 미만이면 0', () => expect(dailyWithholding(180_000).incomeTax).toBe(0));
+  it('월별 명세 합산', () => {
+    const rows = monthlyStatement([{ seniorId: 'a', seniorName: '김', dailyWage: 33000 }, { seniorId: 'a', seniorName: '김', dailyWage: 33000 }]);
+    expect(rows[0]).toMatchObject({ workDays: 2, totalWage: 66000 });
+  });
+  it('4시간 근무 계약서엔 휴게 30분 표기', () => {
+    const c = dailyContract({ id: 'j', storeId: 's', task: '설거지', date: '2027-01-05', start: '17:00', end: '21:00', headcount: 1, hourlyWage: 11500, note: '', status: 'open' }, { id: 's', name: '가게', category: '', address: '마포구', lat: 0, lng: 0 }, { name: '김○자' });
+    expect(c.rows.find((r) => r[0] === '근무 시간')![1]).toMatch(/휴게 30분/);
+  });
+});

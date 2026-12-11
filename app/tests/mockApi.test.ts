@@ -31,6 +31,8 @@ describe('연락처 공개와 흐름', () => {
     const api = createMockApi(mem());
     await expect(api.checkIn('app-b', 'qr')).rejects.toThrow();
     await api.confirm('app-b');
+    await expect(api.checkIn('app-b', 'qr')).rejects.toThrow(/근로계약서/);
+    await api.agreeContract('app-b');
     const a = await api.checkIn('app-b', 'qr');
     expect(a.status).toBe('checked_in');
   });
@@ -45,5 +47,19 @@ describe('연락처 공개와 흐름', () => {
   it('오늘 일 목록', async () => {
     const api = createMockApi(mem());
     expect((await api.listJobs('sen-1', today(), today())).length).toBe(3);
+  });
+});
+
+describe('서류함', () => {
+  it('완료된 근무가 그달 지급명세 자료로 모임', async () => {
+    const api = createMockApi(mem());
+    const month = today().slice(0, 7);
+    await api.confirm('app-b');
+    await api.agreeContract('app-b');
+    await api.checkIn('app-b', 'qr');
+    await api.checkOut('app-b');
+    await api.complete('app-b');
+    const rows = await api.wageStatement('store-1', month);
+    expect(rows.find((r) => r.seniorName === '박○수')).toMatchObject({ workDays: 1, totalWage: 33000, incomeTax: 0 });
   });
 });
