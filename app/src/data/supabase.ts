@@ -4,7 +4,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined; // 공개용(publishable) 키. 비밀키 아님
 
 /** 환경변수가 있으면 실제 DB, 없으면 예시 데이터로 동작 */
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true } }) : null;
+export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } }) : null;
 
 export async function signInWithKakao() {
   if (!supabase) throw new Error('Supabase가 연결되지 않았어요');

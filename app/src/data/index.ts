@@ -64,7 +64,8 @@ export function stopPreview(adminId: string) {
 
 export async function loadSession(): Promise<'none' | 'onboard' | 'ready' | 'admin'> {
   if (!supabase) return 'ready';
-  const user = (await supabase.auth.getUser()).data.user;
+  // 기기에 저장된 로그인부터 확인 (네트워크가 잠깐 느려도 로그아웃된 것처럼 보이지 않게)
+  const user = (await supabase.auth.getSession()).data.session?.user ?? null;
   if (!user) {
     session.guest = true;
     return 'none';

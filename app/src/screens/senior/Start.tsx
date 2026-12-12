@@ -91,8 +91,17 @@ function Hero() {
   );
 }
 
+/** 카카오톡·네이버·인스타 같은 앱 안 브라우저는 로그인 저장이 잘 지워져요 */
+function inAppBrowser(): 'kakao' | 'other' | null {
+  const ua = navigator.userAgent;
+  if (/KAKAOTALK/i.test(ua)) return 'kakao';
+  if (/NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua)) return 'other';
+  return null;
+}
+
 function KakaoStart() {
   const [err, setErr] = useState('');
+  const inApp = inAppBrowser();
   const next = peekNext();
   return (
     <div className="phone" style={{ background: 'var(--yolk)' }}>
@@ -105,6 +114,13 @@ function KakaoStart() {
         </button>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
         <p className="muted center small" style={{ margin: 0 }}>처음이시면 이름·동네만 적으면 돼요 (1분)</p>
+        {inApp && (
+          <div className="card" style={{ gap: 8, boxShadow: 'none', background: 'var(--leaf-tint)' }}>
+            <b>카톡 안에서 열면 로그인이 자주 풀려요</b>
+            <div className="small">{inApp === 'kakao' ? '아래 버튼으로 크롬·사파리에서 열면 한 번만 로그인하면 돼요.' : '오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.'}</div>
+            {inApp === 'kakao' && <a className="ghost" href={`kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`}>크롬·사파리로 열기</a>}
+          </div>
+        )}
       </div>
     </div>
   );
