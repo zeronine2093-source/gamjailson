@@ -2,6 +2,7 @@ import type { HireProposal } from '../domain/conversion';
 import type { DailyContract, StatementRow } from '../domain/documents';
 import type { DisclosedRecord, OwnerPlan } from '../domain/disclosure';
 import type { SeniorRecord } from '../domain/reputation';
+import type { ConfirmSettings } from '../domain/confirm';
 import type { Application, Job, Rating, Role, SeniorProfile, Store } from '../domain/types';
 
 export interface JobView {
@@ -39,7 +40,8 @@ export interface Api {
   // 어르신
   listJobs(seniorId: string, from: string, to: string): Promise<JobView[]>;
   getJob(seniorId: string, jobId: string): Promise<JobView | undefined>;
-  apply(seniorId: string, jobId: string): Promise<Application>;
+  /** 지원. 가게 설정에 따라 바로 확정될 수 있어요 (status 로 확인) */
+  apply(seniorId: string, jobId: string, message?: string): Promise<Application>;
   myShifts(seniorId: string): Promise<MyShift[]>;
   checkIn(applicationId: string, method: 'location' | 'qr'): Promise<Application>;
   undoCheckIn(applicationId: string): Promise<Application>;
@@ -49,6 +51,8 @@ export interface Api {
   ownerJobs(storeId: string): Promise<Job[]>;
   ownerPlan(storeId: string): Promise<OwnerPlan>;
   setOwnerPlan(storeId: string, plan: OwnerPlan): Promise<void>; // 데모용, 실제로는 결제 후 서버가 바꿈
+  confirmSettings(storeId: string): Promise<ConfirmSettings>;
+  setConfirmSettings(storeId: string, s: ConfirmSettings): Promise<void>;
   applicants(jobId: string): Promise<ApplicantView[]>;
   confirm(applicationId: string): Promise<Application>;
   unconfirm(applicationId: string): Promise<Application>;

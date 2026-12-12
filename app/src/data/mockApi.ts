@@ -1,3 +1,4 @@
+import { shouldAutoConfirm } from '../domain/confirm';
 import { dailyContract, monthlyStatement } from '../domain/documents';
 import { minutesBetween, wageFor } from '../domain/fees';
 import type { HireProposal } from '../domain/conversion';
@@ -84,13 +85,30 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       const j = job(jobId);
       return j && view(j, state.applications.find((a) => a.jobId === j.id && a.seniorId === seniorId));
     },
-    async apply(seniorId, jobId) {
+    async apply(seniorId, jobId, message) {
       const existing = state.applications.find((a) => a.jobId === jobId && a.seniorId === seniorId && a.status !== 'cancelled');
       if (existing) return existing;
-      const a: Application = { id: id('app'), jobId, seniorId, status: 'applied' };
+      const a: Application = { id: id('app'), jobId, seniorId, status: 'applied', message };
       state.applications.push(a);
+      const j = job(jobId)!;
+      const st = state.stores.find((x) => x.id === j.storeId)!;
+      const taken = state.applications.filter((x) => x.jobId === j.id && CONTACT_VISIBLE.includes(x.status)).length;
+      const completedHere = state.applications.filter((x) => x.seniorId === seniorId && x.status === 'completed' && job(x.jobId)?.storeId === st.id).length;
+      if (shouldAutoConfirm({ autoFirst: !!st.autoFirst, autoRegulars: !!st.autoRegulars }, { completedHere, taken, headcount: j.headcount })) {
+        a.status = 'confirmed';
+        if (taken + 1 >= j.headcount) j.status = 'filled';
+      }
       save();
       return a;
+    },
+    async confirmSettings(storeId) {
+      const st = state.stores.find((x) => x.id === storeId);
+      return { autoFirst: !!st?.autoFirst, autoRegulars: !!st?.autoRegulars };
+    },
+    async setConfirmSettings(storeId, cs) {
+      const st = state.stores.find((x) => x.id === storeId);
+      if (st) Object.assign(st, cs);
+      save();
     },
     async myShifts(seniorId) {
       return state.applications

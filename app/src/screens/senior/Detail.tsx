@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import type { Application } from '../../domain/types';
+import { toKorean } from '../../data/errors';
 import { api, needsLogin, session } from '../../data';
 import { minutesBetween, wageFor, won } from '../../domain/fees';
 import { getPayout } from '../../payment';
@@ -8,6 +11,12 @@ export default function Detail() {
   const { id = '' } = useParams();
   const nav = useNavigate();
   const v = useData(() => api.getJob(session.seniorId, id), [id]);
+  const [step, setStep] = useState<'view' | 'check' | 'done'>('view');
+  const [checks, setChecks] = useState([false, false, false]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [result, setResult] = useState<Application | null>(null);
   const mine = useData(() => (session.guest ? Promise.resolve([]) : api.myShifts(session.seniorId)), []);
   if (!v) return <div className="phone"><div className="body muted">불러오는 중…</div></div>;
   const { job, store, distanceLabel, storeLine } = v;
@@ -15,13 +24,83 @@ export default function Detail() {
   const applied = mine?.some((s) => s.application.jobId === job.id);
   const badges = jobBadges(job);
 
-  async function apply() {
+  const auto = store.autoFirst ? '선착순 바로 확정' : store.autoRegulars ? '단골은 바로 확정' : '';
+
+  function start() {
     if (needsLogin(`/s/jobs/${job.id}`)) {
       nav('/');
       return;
     }
-    await api.apply(session.seniorId, job.id);
-    nav('/s/shifts');
+    setStep('check');
+  }
+
+  async function submit() {
+    setBusy(true);
+    setErr('');
+    try {
+      setResult(await api.apply(session.seniorId, job.id, msg.trim() || undefined));
+      setStep('done');
+    } catch (e) {
+      setErr(toKorean(e as Error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (step === 'done' && result) {
+    const ok = result.status === 'confirmed';
+    return (
+      <div className="phone">
+        <div className="body">
+          <div className="celebrate">
+            <div className="big-emoji">{ok ? '🎉' : '📮'}</div>
+            <h1 style={{ fontSize: 28 }}>{ok ? '확정됐어요!' : '신청했어요'}</h1>
+            <div style={{ fontSize: 18 }}>{dayLabel(job.date)} {timeRange(job.start, job.end)}<br /><b>{store.name}</b> · {job.task}</div>
+            <div className="muted">{ok ? '사장님 연락처와 근로계약서는 내 일정에서 볼 수 있어요. 출근 전에 계약서에 동의해 주세요.' : '사장님이 지원자를 보고 고르면 바로 알려 드려요. 그동안 다른 일도 둘러보세요.'}</div>
+          </div>
+        </div>
+        <div className="foot">
+          <button className="big" type="button" onClick={() => nav('/s/shifts')}>내 일정 보기</button>
+          <button className="ghost" type="button" onClick={() => nav('/s/jobs')}>다른 일 더 보기</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 'check') {
+    const items = [
+      `${dayLabel(job.date)} ${timeRange(job.start, job.end)}에 갈 수 있어요`,
+      `일하는 곳(${store.address})을 확인했어요`,
+      `하는 일(${job.task})을 확인했어요`,
+    ];
+    const examples = ['시간 꼭 지킬게요', '비슷한 일 해 봤어요', '처음이지만 열심히 할게요', '집이 가까워요'];
+    return (
+      <div className="phone">
+        <div className="top white" style={{ paddingTop: 14, gap: 8 }}>
+          <button className="link" type="button" onClick={() => setStep('view')} style={{ alignSelf: 'flex-start' }}>‹ 공고로 돌아가기</button>
+          <h1 style={{ fontSize: 24 }}>신청 전에 확인해 주세요</h1>
+          <div className="muted">{store.name} · {job.task}</div>
+        </div>
+        <div className="body">
+          {items.map((t, i) => (
+            <label key={i} className={`check-row${checks[i] ? ' on' : ''}`}>
+              <input type="checkbox" checked={checks[i]} onChange={() => setChecks(checks.map((c, k) => (k === i ? !c : c)))} />
+              <span>{t}</span>
+            </label>
+          ))}
+          <div className="card" style={{ gap: 10 }}>
+            <h2 style={{ fontSize: 18 }}>사장님께 한마디 <span className="small muted">(안 써도 돼요)</span></h2>
+            <div className="pills">{examples.map((e) => <button key={e} type="button" className="cat" style={{ minHeight: 38, padding: '0 12px' }} aria-pressed={msg === e} onClick={() => setMsg(e)}>{e}</button>)}</div>
+            <textarea value={msg} maxLength={200} rows={3} placeholder="직접 써도 돼요" onChange={(e) => setMsg(e.target.value)} style={{ width: '100%', fontSize: 17, padding: 10, borderRadius: 12, border: '1.5px solid var(--line)', fontFamily: 'inherit', boxSizing: 'border-box' }} />
+          </div>
+          {err && <p className="err">{err}</p>}
+        </div>
+        <div className="foot">
+          <button className="big" type="button" disabled={busy || checks.includes(false)} onClick={submit}>{busy ? '보내는 중…' : '신청 마치기'}</button>
+          <p className="small muted center" style={{ margin: 0 }}>{checks.includes(false) ? '세 가지를 모두 확인하면 신청할 수 있어요' : auto ? `이 가게는 ${auto}이에요` : '사장님이 골라서 확정해요'}</p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -31,7 +110,7 @@ export default function Detail() {
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
           <TaskIcon task={job.task} size={72} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {badges.length > 0 && <div className="pills">{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+            {(badges.length > 0 || auto) && <div className="pills">{auto && <span className="pill green">{auto}</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
             <h1 style={{ fontSize: 26 }}>{job.task}</h1>
             <div className="muted" style={{ fontWeight: 600, fontSize: 16 }}>{store.name} · {store.category}</div>
           </div>
@@ -86,11 +165,11 @@ export default function Detail() {
         {applied ? (
           <button className="big" type="button" onClick={() => nav('/s/shifts')}>신청했어요 · 내 일정 보기</button>
         ) : (
-          <button className="big" type="button" onClick={apply}>
-            {session.guest ? '로그인하고 신청하기' : '이 일 신청하기'}
+          <button className="big" type="button" onClick={start}>
+            {session.guest ? '로그인하고 신청하기' : '이 일 할게요'}
           </button>
         )}
-        <p className="small muted center" style={{ margin: 0 }}>사장님이 확정하면 알려 드려요</p>
+        <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>
       </div>
     </div>
   );

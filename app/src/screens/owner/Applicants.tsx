@@ -34,6 +34,7 @@ export default function Applicants() {
                 <span className="small muted" style={{ fontWeight: 700 }}>{senior.ageBand}</span>
               </div>
               <div className="small">{senior.experience}</div>
+              {a.message && <div className="small" style={{ background: '#fff7df', borderRadius: 10, padding: '8px 10px', fontWeight: 600 }}>💬 “{a.message}”</div>}
               {recordLines(record).map((l) => <div key={l} className="small muted">{l}</div>)}
               {on ? (
                 <div className="row" style={{ background: 'var(--leaf-tint)', borderRadius: 12, padding: '8px 12px', color: 'var(--leaf)', fontWeight: 700 }}>

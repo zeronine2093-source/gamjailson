@@ -9,6 +9,9 @@ export interface Store {
   address: string;
   lat: number;
   lng: number;
+  /** 확정 방식 (없으면 사장님이 골라서 확정) */
+  autoFirst?: boolean;
+  autoRegulars?: boolean;
 }
 
 export type JobStatus = 'open' | 'filled' | 'closed';
@@ -44,6 +47,7 @@ export interface Application {
   checkOutAt?: string; // ISO
   checkInMethod?: 'location' | 'qr';
   contractAgreedAt?: string; // 어르신이 일일 근로계약서에 동의한 시각 (출근 전 필수)
+  message?: string; // 지원할 때 남긴 한마디
 }
 
 export interface SeniorProfile {
