@@ -97,7 +97,7 @@ export default function Detail() {
         </div>
         <div className="foot">
           <button className="big" type="button" disabled={busy || checks.includes(false)} onClick={submit}>{busy ? '보내는 중…' : '신청 마치기'}</button>
-          <p className="small muted center" style={{ margin: 0 }}>{checks.includes(false) ? '세 가지를 모두 확인하면 신청할 수 있어요' : auto ? `이 가게는 ${auto}이에요` : '사장님이 골라서 확정해요'}</p>
+          <p className="small muted center" style={{ margin: 0 }}>{checks.includes(false) ? '세 가지를 모두 확인하면 신청할 수 있어요' : auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정해요'}</p>
         </div>
       </div>
     );
