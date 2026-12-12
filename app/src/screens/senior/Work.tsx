@@ -49,9 +49,6 @@ export default function Work() {
     }
   }
 
-  // TODO(qr): 카메라로 가게 QR(가게 코드 + 서명) 읽기. 지금은 버튼만.
-  const byQr = () => api.checkIn(a.id, 'qr');
-
   const worked = a.checkInAt ? Math.max(0, Math.round((Date.now() - new Date(a.checkInAt).getTime()) / 60_000)) : 0;
 
   return (
@@ -75,7 +72,10 @@ export default function Work() {
           <p className="muted" style={{ margin: 0 }}>가게 근처에 계시면 아래 버튼만 누르시면 돼요</p>
           <button className="round" type="button" onClick={byLocation} disabled={busy}>{busy ? '확인 중' : '출근'}</button>
           {msg && <p className="err" style={{ margin: 0 }} role="alert">{msg}</p>}
-          <button className="ghost" type="button" onClick={byQr} style={{ padding: '0 20px' }}>안 되면 가게 QR 찍기</button>
+          <div className="card" style={{ width: '100%', flexDirection: 'row', gap: 12, alignItems: 'center', textAlign: 'left', boxShadow: 'none' }}>
+            <span style={{ fontSize: 30 }}>📷</span>
+            <div className="small">위치가 안 잡히면 <b>휴대폰 카메라</b>로 가게에 붙은 <b>감자일손 출근 QR</b>을 비추고, 뜨는 링크를 눌러 주세요.</div>
+          </div>
         </div>
       )}
       {a.status === 'checked_in' && (

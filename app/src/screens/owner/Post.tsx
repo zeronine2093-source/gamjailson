@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, needsLogin, session } from '../../data';
 import { today } from '../../data/seed';
-import { minutesBetween, wageFor, won } from '../../domain/fees';
+import { minutesBetween, payBreakdown, won } from '../../domain/fees';
+import { MAX_TODOS, todoOptions } from '../../domain/todos';
 import { MIN_HOURLY_WAGE } from '../../domain/wage';
 import { getPayout } from '../../payment';
-import { Icon, TabBar, TaskIcon, hoursLabel, ownerTabs } from '../../components/ui';
+import { Icon, TabBar, TaskIcon, dayLabel, hoursLabel, ownerTabs, timeRange, useData } from '../../components/ui';
 
 const TASKS = ['주방 보조', '설거지', '급식 배식', '홀 서빙', '재료 손질', '매장 보조(진열·포장)', '짐 운반·상하차', '현장 보조(인테리어·시공)', '청소·정리', '기타'];
 const DRAFT_KEY = 'gamjailson-post-draft';
 
-type Draft = { task: string; date: string; start: string; end: string; headcount: number; wage: number; note: string };
-const initial: Draft = { task: '주방 보조', date: today(), start: '11:00', end: '14:00', headcount: 1, wage: 11000, note: '편한 신발만 신고 오세요.' };
+type Draft = { task: string; date: string; start: string; end: string; headcount: number; wage: number; note: string; todos: string[] };
+const initial: Draft = { task: '주방 보조', date: today(), start: '11:00', end: '14:00', headcount: 1, wage: 11000, note: '편한 신발만 신고 오세요.', todos: ['채소·재료 손질', '주방 정리'] };
 
 export default function Post() {
   const nav = useNavigate();
@@ -26,9 +27,16 @@ export default function Post() {
   useEffect(() => sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)), [d]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD({ ...d, [k]: v });
 
+  const st = useData(() => (session.storeId && !session.guest ? api.storeInfo(session.storeId) : Promise.resolve(undefined)), []);
   const min = minutesBetween(d.start, d.end);
   const payout = getPayout();
-  const q = payout.quote(wageFor(d.wage, Math.max(0, min)));
+  const pay = payBreakdown(d.wage, d.start, d.end, !!st?.fivePlus);
+  const q = payout.quote(pay.total);
+  const options = todoOptions(d.task);
+  const toggleTodo = (t: string) => set('todos', d.todos.includes(t) ? d.todos.filter((x) => x !== t) : d.todos.length < MAX_TODOS ? [...d.todos, t] : d.todos);
+  const pickTask = (t: string) => setD({ ...d, task: t, todos: todoOptions(t).slice(0, 2) });
+  // 템플릿으로 만든 공고 문장 (AI 아님)
+  const sentence = `${dayLabel(d.date)} ${timeRange(d.start, d.end)}, ${st?.name ?? '우리 가게'}에서 ${d.task} ${d.headcount}명 구해요. 시급 ${won(d.wage)}, 이날 ${won(pay.total)} 받아요.${d.todos.length ? ` 할 일은 ${d.todos.join(', ')}이에요.` : ''}${d.note ? ` ${d.note}` : ''}`;
   const errors = [
     min <= 0 && '끝나는 시간이 시작보다 늦어야 해요.',
     d.wage < MIN_HOURLY_WAGE && `시급은 최저임금(${won(MIN_HOURLY_WAGE)}) 이상이어야 해요.`,
@@ -51,7 +59,7 @@ export default function Post() {
             nav('/');
             return;
           }
-          const j = await api.createJob(session.storeId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note });
+          const j = await api.createJob(session.storeId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos });
           sessionStorage.removeItem(DRAFT_KEY);
           nav(`/o/jobs/${j.id}`);
         }}
@@ -60,11 +68,20 @@ export default function Post() {
           <b>어떤 일인가요?</b>
           <div className="chips">
             {TASKS.map((t) => (
-              <button key={t} type="button" aria-pressed={d.task === t} onClick={() => set('task', t)}>
+              <button key={t} type="button" aria-pressed={d.task === t} onClick={() => pickTask(t)}>
                 <TaskIcon task={t} size={26} />{t}
               </button>
             ))}
           </div>
+        </div>
+        <div className="card" style={{ gap: 10 }}>
+          <b>어떤 일을 하나요? <span className="small muted" style={{ fontWeight: 400 }}>(최대 {MAX_TODOS}개)</span></b>
+          {options.map((t) => (
+            <label key={t} className={`check-row${d.todos.includes(t) ? ' on owner-on' : ''}`} style={{ padding: 10, fontSize: 16 }}>
+              <input type="checkbox" checked={d.todos.includes(t)} onChange={() => toggleTodo(t)} />
+              <span>{t}</span>
+            </label>
+          ))}
         </div>
         <div className="card" style={{ gap: 12 }}>
           <b>언제, 몇 명?</b>
@@ -83,9 +100,25 @@ export default function Post() {
           </label>
         </div>
         <div className="card" style={{ background: 'var(--owner-tint)', borderColor: '#f3d6bd', boxShadow: 'none' }}>
-          <div className="row small"><span>{payout.copy.ownerWageLine} {min > 0 ? `(${hoursLabel(min)})` : ''}</span><b>{won(q.wage)}</b></div>
+          <div className="row small"><span>{payout.copy.ownerWageLine} {min > 0 ? `(${hoursLabel(min)})` : ''}</span><b>{won(pay.base)}</b></div>
+          {pay.night > 0 && <div className="row small"><span>야간 가산 (22시~6시, 50%)</span><b>{won(pay.night)}</b></div>}
+          {pay.overtime > 0 && <div className="row small"><span>연장 가산 (8시간 넘는 부분, 50%)</span><b>{won(pay.overtime)}</b></div>}
+          {st?.fivePlus && pay.night + pay.overtime === 0 && <div className="small muted">5인 이상 가게예요. 밤이나 8시간 넘게 일하면 가산수당이 자동으로 붙어요.</div>}
           <div className="row small"><span>감자일손 이용료 (10%, 최대 5,000원)</span><b>{won(q.fee)}</b></div>
           <div className="row" style={{ borderTop: '1px dashed #e6c3a3', paddingTop: 8, marginTop: 4 }}><b>1명 기준 합계</b><b style={{ fontSize: 20, color: 'var(--owner)' }}>{won(q.wage + q.fee)}</b></div>
+        </div>
+        <div className="card" style={{ gap: 10 }}>
+          <div className="row"><b>이렇게 보여요</b><span className="small muted">올리기 전에 확인해 보세요</span></div>
+          <div className="card job" style={{ pointerEvents: 'none', boxShadow: 'none', border: '1.5px solid var(--line)' }}>
+            <TaskIcon task={d.task} />
+            <div className="meta">
+              <div className="title">{d.task}</div>
+              <div className="store">{st?.name ?? '우리 가게'}{st?.category ? ` · ${st.category}` : ''}</div>
+              <div className="when"><Icon name="clock" size={16} />{dayLabel(d.date)} {timeRange(d.start, d.end)}{min > 0 ? ` · ${hoursLabel(min)}` : ''}</div>
+              <div className="bottom"><div><div className="small muted">시급 {won(d.wage)}</div><div className="money">{won(pay.total)}</div></div></div>
+            </div>
+          </div>
+          <div className="small" style={{ background: 'var(--owner-tint)', borderRadius: 12, padding: '10px 12px', lineHeight: 1.6 }}>{sentence}</div>
         </div>
         {errors.map((m) => <p key={m} className="err" style={{ margin: 0 }}>{m}</p>)}
         <button className="big brown" type="submit" disabled={errors.length > 0}>

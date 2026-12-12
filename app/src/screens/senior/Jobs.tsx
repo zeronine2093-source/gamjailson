@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
 import { isoDate } from '../../data/seed';
-import { minutesBetween, wageFor, won } from '../../domain/fees';
+import { jobPay, minutesBetween, won } from '../../domain/fees';
 import { Icon, TASK_FILTERS, TabBar, TaskIcon, dayLabel, hoursLabel, jobBadges, seniorTabs, taskKind, timeRange, useData } from '../../components/ui';
 import type { JobView } from '../../data/api';
 
@@ -18,12 +18,12 @@ function JobCard({ v }: { v: JobView }) {
       <div className="meta">
         {badges.length > 0 && <div className="pills">{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
         <div className="title">{job.task}</div>
-        <div className="store">{store.name} · {store.category}</div>
+        <div className="store">{store.name} · {store.category}{store.bizStatus === 'verified' && <span style={{ color: 'var(--leaf)', fontWeight: 700 }}> · <Icon name="shield" size={14} /> 사업자 확인</span>}</div>
         <div className="when"><Icon name="clock" size={16} />{dayLabel(job.date)} {timeRange(job.start, job.end)} · {hoursLabel(min)}</div>
         <div className="bottom">
           <div>
             <div className="small muted">시급 {won(job.hourlyWage)}</div>
-            <div className="money">{won(wageFor(job.hourlyWage, min))}</div>
+            <div className="money">{won(jobPay(job))}</div>
           </div>
           <span className="pill lgreen"><Icon name="pin" size={14} />{distanceLabel}</span>
         </div>
@@ -63,13 +63,12 @@ export default function Jobs() {
             <div className="section-title"><h2><span style={{ color: '#e0541e' }}>●</span> 오늘 바로 일할 수 있어요</h2><span>{todays?.length}건</span></div>
             <div className="scroll-x">
               {hot.map(({ job, store, distanceLabel }) => {
-                const min = minutesBetween(job.start, job.end);
                 return (
                   <Link key={job.id} to={`/s/jobs/${job.id}`} className="hot">
                     <span className="pill" style={{ background: 'rgba(255,255,255,.22)', color: '#fff' }}><Icon name="bolt" size={13} />오늘 {job.start}</span>
                     <div className="t">{job.task}</div>
                     <div style={{ opacity: 0.9, fontSize: 15 }}>{store.name} · {distanceLabel}</div>
-                    <div className="m">{won(wageFor(job.hourlyWage, min))}</div>
+                    <div className="m">{won(jobPay(job))}</div>
                   </Link>
                 );
               })}

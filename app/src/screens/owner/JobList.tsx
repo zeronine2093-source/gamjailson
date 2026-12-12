@@ -3,6 +3,8 @@ import { api, session } from '../../data';
 import { PLAN_LABEL } from '../../domain/disclosure';
 import { REGULAR_MIN_SHIFTS, confirmModeLabel, type ConfirmSettings } from '../../domain/confirm';
 import { useEffect, useState } from 'react';
+import { BIZ_STATUS_LABEL } from '../../domain/bizno';
+import type { Store } from '../../domain/types';
 import { TabBar, dayLabel, ownerTabs, timeRange, useData } from '../../components/ui';
 
 export default function JobList() {
@@ -16,6 +18,14 @@ export default function JobList() {
     const next = { ...cs, [k]: !cs[k] };
     setCs(next);
     api.setConfirmSettings(session.storeId, next).catch(() => setCs(cs));
+  }
+  const [store, setStore] = useState<Store>();
+  useEffect(() => { api.storeInfo(session.storeId).then(setStore); }, []);
+  async function toggleFive() {
+    if (!store) return;
+    const v = !store.fivePlus;
+    setStore({ ...store, fivePlus: v });
+    await api.setFivePlus(session.storeId, v).catch(() => setStore(store));
   }
   const upcoming = jobs?.filter((j) => j.status !== 'closed').sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   return (
@@ -39,6 +49,14 @@ export default function JobList() {
           <label className="switch-row">
             <span><b>단골 일손 바로 확정</b><span className="small muted" style={{ display: 'block' }}>우리 가게에서 {REGULAR_MIN_SHIFTS}번 이상 일한 분은 바로 확정</span></span>
             <input type="checkbox" checked={!!cs?.autoRegulars} onChange={() => toggle('autoRegulars')} />
+          </label>
+        </div>
+        <div className="card" style={{ gap: 10 }}>
+          <div className="row"><h2 style={{ fontSize: 20 }}>가게 정보</h2>{store?.bizStatus && <span className={`pill ${store.bizStatus === 'verified' ? 'green' : store.bizStatus === 'rejected' ? 'rose' : 'yolk'}`}>{BIZ_STATUS_LABEL[store.bizStatus]}</span>}</div>
+          {store?.bizStatus === 'pending' && <div className="small muted">감자일손이 국세청 기준으로 사업자 상태를 확인하고 있어요. 확인되면 공고에 '사업자 확인' 표시가 붙어요.</div>}
+          <label className="switch-row">
+            <span><b>직원 5명 이상</b><span className="small muted" style={{ display: 'block' }}>켜면 새 공고부터 밤·8시간 넘는 근무에 50% 가산수당이 붙어요</span></span>
+            <input type="checkbox" checked={!!store?.fivePlus} onChange={toggleFive} />
           </label>
         </div>
         <div className="card" style={{ border: '2px dashed var(--line)' }}>

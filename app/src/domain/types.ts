@@ -12,6 +12,9 @@ export interface Store {
   /** 확정 방식 (없으면 사장님이 골라서 확정) */
   autoFirst?: boolean;
   autoRegulars?: boolean;
+  /** 상시근로자 5인 이상 (가산수당 적용) */
+  fivePlus?: boolean;
+  bizStatus?: 'pending' | 'verified' | 'rejected';
 }
 
 export type JobStatus = 'open' | 'filled' | 'closed';
@@ -27,6 +30,10 @@ export interface Job {
   hourlyWage: number; // 원
   note: string;
   status: JobStatus;
+  /** 등록 때 가게의 5인 이상 여부 (급여 계산 기준) */
+  fivePlus?: boolean;
+  /** 세부 할 일 */
+  todos?: string[];
 }
 
 export type ApplicationStatus =

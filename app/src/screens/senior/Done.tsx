@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
-import { minutesBetween, wageFor, won } from '../../domain/fees';
+import { jobPay, minutesBetween, won } from '../../domain/fees';
 import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
 import { clock, useData } from '../../components/ui';
@@ -24,7 +24,7 @@ export default function Done() {
   if (!s) return <div className="phone"><div className="body">불러오는 중…</div></div>;
   const { application: a, view: { job, store } } = s;
   const min = minutesBetween(job.start, job.end);
-  const wage = wageFor(job.hourlyWage, min);
+  const wage = jobPay(job);
 
   return (
     <div className="phone">

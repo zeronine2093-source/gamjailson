@@ -33,6 +33,7 @@ export interface NewJobInput {
   headcount: number;
   hourlyWage: number;
   note: string;
+  todos?: string[];
 }
 
 /** 화면이 쓰는 데이터 창구. 지금은 mockApi, 나중에 supabaseApi 로 교체. */
@@ -54,6 +55,15 @@ export interface Api {
   confirmSettings(storeId: string): Promise<ConfirmSettings>;
   setConfirmSettings(storeId: string, s: ConfirmSettings): Promise<void>;
   applicants(jobId: string): Promise<ApplicantView[]>;
+  /** 내 가게 정보 (5인 이상, 사업자 확인 상태 포함) */
+  storeInfo(storeId: string): Promise<Store>;
+  setFivePlus(storeId: string, fivePlus: boolean): Promise<void>;
+  /** 첫 화면 미션용: 올린 공고 수, 확정한 사람 수 */
+  ownerProgress(storeId: string): Promise<{ jobs: number; confirmed: number }>;
+  /** 출근 QR에 넣을 가게 비밀값 (사장님 본인만) */
+  storeQr(storeId: string): Promise<string>;
+  /** 휴대폰 카메라로 가게 QR을 찍으면 오늘 확정된 일에 출근. 신청 id를 돌려줘요 */
+  checkInByQr(seniorId: string, storeId: string, secret: string): Promise<string>;
   confirm(applicationId: string): Promise<Application>;
   unconfirm(applicationId: string): Promise<Application>;
   todayShifts(storeId: string, date: string): Promise<ApplicantView[]>;
