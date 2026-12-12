@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HashRouter, MemoryRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { live, loadSession, session } from './data';
+import { toKorean } from './data/errors';
 import Onboard from './screens/Onboard';
 import Start from './screens/senior/Start';
 import Jobs from './screens/senior/Jobs';
@@ -20,9 +21,32 @@ import Docs from './screens/owner/Docs';
 // VITE_ROUTER=memory: 주소를 못 바꾸는 미리보기(샌드박스) 환경용.
 const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : HashRouter;
 
+// 버튼에서 난 오류가 조용히 묻히지 않도록, 처리 안 된 오류를 한국어 알림으로 보여줘요.
+function ErrorToast() {
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    const onRejection = (ev: PromiseRejectionEvent) => {
+      ev.preventDefault();
+      setMsg(toKorean(ev.reason));
+    };
+    window.addEventListener('unhandledrejection', onRejection);
+    return () => window.removeEventListener('unhandledrejection', onRejection);
+  }, []);
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(''), 5000);
+    return () => clearTimeout(t);
+  }, [msg]);
+  if (!msg) return null;
+  return (
+    <div role="alert" className="toast" onClick={() => setMsg('')}>{msg}</div>
+  );
+}
+
 export default function App() {
   return (
     <Router>
+      <ErrorToast />
       {live && <SessionGate />}
       <Routes>
         <Route path="/onboard" element={<Onboard />} />

@@ -1,3 +1,4 @@
+import { toKorean } from '../data/errors';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadSession } from '../data';
@@ -36,7 +37,7 @@ export default function Onboard() {
       await loadSession();
       nav(role === 'senior' ? '/s/jobs' : '/o/post', { replace: true });
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(toKorean(e));
     }
   }
 
