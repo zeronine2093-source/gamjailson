@@ -60,6 +60,25 @@ export default function Admin() {
       </div>
       <div className="body">
         {err && <p className="err">{err}</p>}
+        <div className="section-title"><h2>홈 화면 보기</h2><span>예시 데이터</span></div>
+        <div className="grid2">
+          {([['/s/jobs', '일하는 분 홈 보기', 'worker', 'var(--leaf-tint)', 'var(--leaf)'], ['/o/today', '사장님 홈 보기', 'store', 'var(--owner-tint)', 'var(--owner)']] as const).map(([to, label, icon, bg, fg]) => (
+            <button key={to} type="button" className="card" style={{ cursor: 'pointer', alignItems: 'flex-start', textAlign: 'left', font: 'inherit' }} onClick={() => preview(to)}>
+              <span className="icon-tile" style={{ background: bg, color: fg, width: 44, height: 44, borderRadius: 12 }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">{ICON[icon]}</svg>
+              </span>
+              <b>{label}</b>
+              <span className="small muted">실제 회원 정보는 건드리지 않아요</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="grid2">
+          <button type="button" className="ghost" onClick={() => preview('/onboard')}>가입 화면 점검</button>
+          <button type="button" className="ghost" onClick={() => preview('/')}>첫 화면(로그인) 점검</button>
+        </div>
+        <p className="small muted" style={{ margin: '-4px 2px 0' }}>점검 중 입력한 내용은 저장되지 않아요.</p>
+
         <div className="grid3">
           {stats.map(([label, n]) => (
             <div key={label} className="stat"><b>{n ?? '…'}</b><span>{label}</span></div>
@@ -81,25 +100,6 @@ export default function Admin() {
             )}
           </div>
         ))}
-
-        <div className="section-title"><h2>화면 미리보기</h2><span>예시 데이터</span></div>
-        <div className="grid2">
-          {([['/s/jobs', '일하는 분 화면', 'worker', 'var(--leaf-tint)', 'var(--leaf)'], ['/o/today', '사장님 화면', 'store', 'var(--owner-tint)', 'var(--owner)']] as const).map(([to, label, icon, bg, fg]) => (
-            <button key={to} type="button" className="card" style={{ cursor: 'pointer', alignItems: 'flex-start', textAlign: 'left', font: 'inherit' }} onClick={() => preview(to)}>
-              <span className="icon-tile" style={{ background: bg, color: fg, width: 44, height: 44, borderRadius: 12 }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">{ICON[icon]}</svg>
-              </span>
-              <b>{label}</b>
-              <span className="small muted">실제 회원 정보는 건드리지 않아요</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="grid2">
-          <button type="button" className="ghost" onClick={() => preview('/onboard')}>가입 화면 점검</button>
-          <button type="button" className="ghost" onClick={() => preview('/')}>첫 화면(로그인) 점검</button>
-        </div>
-        <p className="small muted" style={{ margin: '-4px 2px 0' }}>점검 중 입력한 내용은 저장되지 않아요.</p>
 
         <div className="section-title"><h2>직거래 의심 신호</h2><span>{signals ? `${signals.length}건` : ''}</span></div>
         <div className="card">
