@@ -4,7 +4,10 @@ import { PLAN_LABEL } from '../../domain/disclosure';
 import { REGULAR_MIN_SHIFTS, confirmModeLabel, type ConfirmSettings } from '../../domain/confirm';
 import { useEffect, useState } from 'react';
 import { BIZ_STATUS_LABEL } from '../../domain/bizno';
-import type { Store } from '../../domain/types';
+import type { JobSeries, Store } from '../../domain/types';
+import { MARKETS } from '../../domain/markets';
+import { addDays, weekdaysLabel } from '../../domain/series';
+import { today } from '../../data/seed';
 import { TabBar, dayLabel, ownerTabs, timeRange, useData } from '../../components/ui';
 
 export default function JobList() {
@@ -21,24 +24,68 @@ export default function JobList() {
   }
   const [store, setStore] = useState<Store>();
   useEffect(() => { api.storeInfo(session.storeId).then(setStore); }, []);
+  const [series, setSeries] = useState<JobSeries[]>();
+  useEffect(() => { api.ownerSeries(session.storeId).then(setSeries); }, []);
+  async function stop(id: string) {
+    await api.stopSeries(id);
+    setSeries(await api.ownerSeries(session.storeId));
+  }
+  async function pickMarket(id: string) {
+    if (!store) return;
+    setStore({ ...store, marketId: id || undefined });
+    await api.setMarket(session.storeId, id || null);
+  }
   async function toggleFive() {
     if (!store) return;
     const v = !store.fivePlus;
     setStore({ ...store, fivePlus: v });
     await api.setFivePlus(session.storeId, v).catch(() => setStore(store));
   }
-  const upcoming = jobs?.filter((j) => j.status !== 'closed').sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const t0 = today();
+  const weekLater = addDays(t0, 7);
+  const upcoming = jobs?.filter((j) => j.status !== 'closed' && j.date >= t0 && !(j.seriesId && j.date > weekLater)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const past = jobs?.filter((j) => j.date < t0).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 5);
   return (
     <div className="phone owner">
       <div className="top brown"><h1 style={{ fontSize: 30 }}>내 공고</h1></div>
       <div className="body">
         {upcoming?.length === 0 && <p className="muted">올린 공고가 없어요.</p>}
+        {series && series.length > 0 && (
+          <div className="card" style={{ gap: 8 }}>
+            <h2 style={{ fontSize: 20 }}>매주 반복 공고</h2>
+            {series.map((sr) => (
+              <div key={sr.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+                <span><b>매주 {weekdaysLabel(sr.weekdays)} · {sr.task}</b><span className="small muted" style={{ display: 'block' }}>{timeRange(sr.start, sr.end)} · {sr.headcount}명 · {sr.until}까지</span></span>
+                <button className="link" type="button" onClick={() => stop(sr.id)}>멈추기</button>
+              </div>
+            ))}
+            <div className="small muted">멈춰도 이미 올라간 공고는 그대로 있어요.</div>
+          </div>
+        )}
         {upcoming?.map((j) => (
-          <Link key={j.id} to={`/o/jobs/${j.id}`} className="card">
-            <div className="row"><h2 style={{ fontSize: 22 }}>{j.task} {j.headcount}명</h2><span className={`pill ${j.status === 'filled' ? 'green' : 'orange'}`}>{j.status === 'filled' ? '확정 완료' : '모집 중'}</span></div>
-            <div>{dayLabel(j.date)} {timeRange(j.start, j.end)}</div>
-          </Link>
+          <div key={j.id} className="card" style={{ gap: 6 }}>
+            <Link to={`/o/jobs/${j.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div className="row"><h2 style={{ fontSize: 22 }}>{j.task} {j.headcount}명</h2><span className={`pill ${j.status === 'filled' ? 'green' : 'orange'}`}>{j.status === 'filled' ? '확정 완료' : '모집 중'}</span></div>
+              <div>{dayLabel(j.date)} {timeRange(j.start, j.end)}</div>
+              <div className="pills">
+                {j.seriesId && <span className="pill violet">매주 반복</span>}
+                {j.priorityUntil && j.priorityUntil > new Date().toISOString() && <span className="pill sky">단골 먼저 공개 중</span>}
+              </div>
+            </Link>
+            <Link to={`/o/post?copy=${j.id}`} className="small" style={{ color: 'var(--owner)', fontWeight: 700, alignSelf: 'flex-end' }}>복사해서 다시 올리기</Link>
+          </div>
         ))}
+        {past && past.length > 0 && (
+          <div className="card" style={{ gap: 6 }}>
+            <h2 style={{ fontSize: 20 }}>지난 공고</h2>
+            {past.map((j) => (
+              <div key={j.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+                <span><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{j.date} {timeRange(j.start, j.end)}</span></span>
+                <Link to={`/o/post?copy=${j.id}`} className="small" style={{ color: 'var(--owner)', fontWeight: 700 }}>복사해서 올리기</Link>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="card" style={{ gap: 10 }}>
           <div className="row"><h2 style={{ fontSize: 20 }}>확정 방식</h2><span className="pill sky">{cs ? confirmModeLabel(cs) : '…'}</span></div>
           <div className="small muted">기본은 사장님이 지원자를 보고 골라서 확정해요. 아래를 켜면 앱이 바로 확정해요.</div>
@@ -54,6 +101,12 @@ export default function JobList() {
         <div className="card" style={{ gap: 10 }}>
           <div className="row"><h2 style={{ fontSize: 20 }}>가게 정보</h2>{store?.bizStatus && <span className={`pill ${store.bizStatus === 'verified' ? 'green' : store.bizStatus === 'rejected' ? 'rose' : 'yolk'}`}>{BIZ_STATUS_LABEL[store.bizStatus]}</span>}</div>
           {store?.bizStatus === 'pending' && <div className="small muted">감자일손이 국세청 기준으로 사업자 상태를 확인하고 있어요. 확인되면 공고에 '사업자 확인' 표시가 붙어요.</div>}
+          <label className="field" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>속한 시장·상가 <span className="small muted" style={{ fontWeight: 400 }}>(같은 시장 일손을 함께 써요)</span>
+            <select value={store?.marketId ?? ''} onChange={(e) => pickMarket(e.target.value)}>
+              <option value="">없음</option>
+              {(['대구', '서울'] as const).map((c) => <optgroup key={c} label={c}>{MARKETS.filter((m) => m.city === c).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>)}
+            </select>
+          </label>
           <label className="switch-row">
             <span><b>직원 5명 이상</b><span className="small muted" style={{ display: 'block' }}>켜면 새 공고부터 밤·8시간 넘는 근무에 50% 가산수당이 붙어요</span></span>
             <input type="checkbox" checked={!!store?.fivePlus} onChange={toggleFive} />
