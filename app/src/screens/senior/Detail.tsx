@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import type { Application } from '../../domain/types';
 import { toKorean } from '../../data/errors';
+import { chainCandidates } from '../../domain/chain';
+import { marketName } from '../../domain/markets';
 import { api, needsLogin, session } from '../../data';
 import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { getPayout } from '../../payment';
@@ -17,6 +19,7 @@ export default function Detail() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [result, setResult] = useState<Application | null>(null);
+  const sameDay = useData(() => (v ? api.listJobs(session.seniorId, v.job.date, v.job.date) : Promise.resolve([])), [v?.job.id]);
   const mine = useData(() => (session.guest ? Promise.resolve([]) : api.myShifts(session.seniorId)), []);
   if (!v) return <div className="phone"><div className="body muted">불러오는 중…</div></div>;
   const { job, store, distanceLabel, storeLine } = v;
@@ -25,6 +28,20 @@ export default function Detail() {
   const badges = jobBadges(job);
   const pay = payBreakdown(job.hourlyWage, job.start, job.end, job.fivePlus);
 
+  const chain = sameDay ? chainCandidates(v, sameDay) : [];
+  const mkt = marketName(store.marketId);
+  const chainCard = chain.length > 0 && (
+    <div className="card" style={{ gap: 8, textAlign: 'left', width: '100%' }}>
+      <h2 style={{ fontSize: 18 }}>같은 날 {mkt}에서 이어서 일하기</h2>
+      <div className="small muted">끝나고 가까운 가게에서 한 탕 더 할 수 있어요.</div>
+      {chain.map((c) => (
+        <a key={c.job.id} href={`#/s/jobs/${c.job.id}`} onClick={() => setStep('view')} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+          <span><b>{timeRange(c.job.start, c.job.end)} · {c.job.task}</b><span className="small muted" style={{ display: 'block' }}>{c.store.name}</span></span>
+          <b style={{ color: 'var(--leaf)' }}>{won(jobPay(c.job))}</b>
+        </a>
+      ))}
+    </div>
+  );
   const auto = store.autoFirst ? '선착순 바로 확정' : store.autoRegulars ? '단골은 바로 확정' : '';
 
   function start() {
@@ -59,6 +76,7 @@ export default function Detail() {
             <div style={{ fontSize: 18 }}>{dayLabel(job.date)} {timeRange(job.start, job.end)}<br /><b>{store.name}</b> · {job.task}</div>
             <div className="muted">{ok ? '사장님 연락처와 근로계약서는 내 일정에서 볼 수 있어요. 출근 전에 계약서에 동의해 주세요.' : '사장님이 지원자를 보고 고르면 바로 알려 드려요. 그동안 다른 일도 둘러보세요.'}</div>
           </div>
+          {chainCard}
         </div>
         <div className="foot">
           <button className="big" type="button" onClick={() => nav('/s/shifts')}>내 일정 보기</button>
@@ -111,7 +129,7 @@ export default function Detail() {
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
           <TaskIcon task={job.task} size={72} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {(badges.length > 0 || auto || store.bizStatus === 'verified') && <div className="pills">{auto && <span className="pill green">{auto}</span>}{store.bizStatus === 'verified' && <span className="pill lgreen">사업자 확인</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+            {(badges.length > 0 || auto || store.bizStatus === 'verified' || mkt) && <div className="pills">{auto && <span className="pill green">{auto}</span>}{store.bizStatus === 'verified' && <span className="pill lgreen">사업자 확인</span>}{mkt && <span className="pill yolk">{mkt}</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
             <h1 style={{ fontSize: 26 }}>{job.task}</h1>
             <div className="muted" style={{ fontWeight: 600, fontSize: 16 }}>{store.name} · {store.category}</div>
           </div>
@@ -155,6 +173,7 @@ export default function Detail() {
           {pay.night + pay.overtime > 0 && <div className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>밤·연장 근무 가산 {won(pay.night + pay.overtime)} 포함된 금액이에요</div>}
         </div>
 
+        {chainCard}
         <div className="card">
           <div className="row"><h2 style={{ fontSize: 18 }}>이 가게에서 일해 본 분들</h2><span style={{ color: '#e0a100' }}><Icon name="star" size={20} /></span></div>
           <div>{storeLine}</div>

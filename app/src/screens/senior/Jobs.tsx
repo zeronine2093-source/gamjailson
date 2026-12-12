@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
 import { isoDate } from '../../data/seed';
+import { marketName } from '../../domain/markets';
 import { jobPay, minutesBetween, won } from '../../domain/fees';
 import { Icon, TASK_FILTERS, TabBar, TaskIcon, dayLabel, hoursLabel, jobBadges, seniorTabs, taskKind, timeRange, useData } from '../../components/ui';
 import type { JobView } from '../../data/api';
@@ -9,14 +10,15 @@ import type { JobView } from '../../data/api';
 const plus = (n: number) => isoDate(new Date(Date.now() + n * 86_400_000));
 
 function JobCard({ v }: { v: JobView }) {
-  const { job, store, distanceLabel } = v;
+  const { job, store, distanceLabel, workedHere } = v;
+  const mkt = marketName(store.marketId);
   const min = minutesBetween(job.start, job.end);
   const badges = jobBadges(job);
   return (
     <Link to={`/s/jobs/${job.id}`} className="card job">
       <TaskIcon task={job.task} />
       <div className="meta">
-        {badges.length > 0 && <div className="pills">{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+        {(badges.length > 0 || workedHere || mkt) && <div className="pills">{workedHere && <span className="pill green">일해 본 가게</span>}{mkt && <span className="pill yolk">{mkt}</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
         <div className="title">{job.task}</div>
         <div className="store">{store.name} · {store.category}{store.bizStatus === 'verified' && <span style={{ color: 'var(--leaf)', fontWeight: 700 }}> · <Icon name="shield" size={14} /> 사업자 확인</span>}</div>
         <div className="when"><Icon name="clock" size={16} />{dayLabel(job.date)} {timeRange(job.start, job.end)} · {hoursLabel(min)}</div>

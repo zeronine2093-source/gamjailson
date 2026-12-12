@@ -5,13 +5,14 @@ import { jobPay } from '../domain/fees';
 import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
 import { seniorRecord, storeRecord, storeRecordLine } from '../domain/reputation';
-import type { Application, ApplicationStatus, Job } from '../domain/types';
+import type { Application, ApplicationStatus, Job, JobSeries } from '../domain/types';
+import { seriesDates } from '../domain/series';
 import type { Api, ApplicantView, JobView, MyShift, NewJobInput } from './api';
 import { distanceLabels, ownerPhones, seed, today } from './seed';
 
-type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[] };
+type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[] };
 
-const KEY = 'gamjailson-mock-v5';
+const KEY = 'gamjailson-mock-v6';
 /** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
 const CONTACT_VISIBLE: ApplicationStatus[] = ['confirmed', 'checked_in', 'checked_out', 'completed'];
 
@@ -42,6 +43,20 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     if (!a) throw new Error('신청을 찾을 수 없어요');
     return a;
   };
+
+  const workedStores = (seniorId: string) => new Set(state.applications.filter((a) => a.seniorId === seniorId && a.status === 'completed').map((a) => job(a.jobId)?.storeId));
+  const shiftsBy = (seniorId: string, pred: (st: string) => boolean) =>
+    state.applications.filter((a) => a.seniorId === seniorId && a.status === 'completed' && pred(job(a.jobId)?.storeId ?? '')).length;
+
+  function ensureSeries() {
+    for (const sr of state.series ?? []) {
+      if (!sr.active) continue;
+      for (const d of seriesDates(sr.weekdays, today(), sr.until)) {
+        if (state.jobs.some((j) => j.seriesId === sr.id && j.date === d)) continue;
+        state.jobs.push({ id: id('job'), storeId: sr.storeId, seriesId: sr.id, task: sr.task, date: d, start: sr.start, end: sr.end, headcount: sr.headcount, hourlyWage: sr.hourlyWage, note: sr.note, todos: sr.todos, status: 'open', fivePlus: !!store(sr.storeId).fivePlus, priorityUntil: sr.priorityHours ? new Date(Date.now() + sr.priorityHours * 3_600_000).toISOString() : undefined });
+      }
+    }
+  }
 
   function view(j: Job, a?: Application): JobView {
     return {
@@ -77,10 +92,14 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
 
   return {
     async listJobs(seniorId, from, to) {
+      ensureSeries();
+      const worked = workedStores(seniorId);
+      const now = new Date().toISOString();
       return state.jobs
         .filter((j) => j.date >= from && j.date <= to && j.status === 'open')
+        .filter((j) => !j.priorityUntil || j.priorityUntil < now || worked.has(j.storeId))
         .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
-        .map((j) => view(j, state.applications.find((a) => a.jobId === j.id && a.seniorId === seniorId)));
+        .map((j) => ({ ...view(j, state.applications.find((a) => a.jobId === j.id && a.seniorId === seniorId)), workedHere: worked.has(j.storeId) }));
     },
     async getJob(seniorId, jobId) {
       const j = job(jobId);
@@ -161,10 +180,31 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       return setStatus(aid, 'checked_out', { checkOutAt: new Date().toISOString() });
     },
     async createJob(storeId, input: NewJobInput) {
-      const j: Job = { id: id('job'), storeId, status: 'open', ...input, fivePlus: !!store(storeId).fivePlus };
+      const { priorityHours, ...rest } = input;
+      const j: Job = { id: id('job'), storeId, status: 'open', ...rest, fivePlus: !!store(storeId).fivePlus, priorityUntil: priorityHours ? new Date(Date.now() + priorityHours * 3_600_000).toISOString() : undefined };
       state.jobs.push(j);
       save();
       return j;
+    },
+    async createSeries(storeId, input) {
+      const { weekdays, until, priorityHours, ...rest } = input;
+      const sr: JobSeries = { id: id('series'), storeId, weekdays, until, priorityHours: priorityHours ?? 0, active: true, todos: rest.todos ?? [], task: rest.task, start: rest.start, end: rest.end, headcount: rest.headcount, hourlyWage: rest.hourlyWage, note: rest.note };
+      state.series = [...(state.series ?? []), sr];
+      ensureSeries();
+      save();
+      return sr;
+    },
+    async ownerSeries(storeId) {
+      return (state.series ?? []).filter((x) => x.storeId === storeId && x.active);
+    },
+    async stopSeries(sid) {
+      const sr = state.series?.find((x) => x.id === sid);
+      if (sr) sr.active = false;
+      save();
+    },
+    async setMarket(storeId, marketId) {
+      store(storeId).marketId = marketId ?? undefined;
+      save();
     },
     async storeInfo(storeId) {
       return { ...store(storeId) };
@@ -200,7 +240,12 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       save();
     },
     async applicants(jobId) {
-      return state.applications.filter((a) => a.jobId === jobId && a.status !== 'cancelled').map(applicantView);
+      const st = store(job(jobId)!.storeId);
+      return state.applications.filter((a) => a.jobId === jobId && a.status !== 'cancelled').map((a) => ({
+        ...applicantView(a),
+        marketShifts: st.marketId ? shiftsBy(a.seniorId, (sid) => store(sid)?.marketId === st.marketId) : 0,
+        storeShifts: shiftsBy(a.seniorId, (sid) => sid === st.id),
+      }));
     },
     async confirm(aid) {
       const a = app(aid);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { WEEKDAY_LABEL, addDays, seriesDates, weekdaysLabel } from '../../domain/series';
 import { editBlockReason, isCoreChange } from '../../domain/jobEdit';
 import { toKorean } from '../../data/errors';
 import { api, needsLogin, session } from '../../data';
@@ -22,6 +23,16 @@ export default function Post() {
   const editing = useData(() => (editId ? api.ownerJobs(session.storeId).then((js) => js.find((j) => j.id === editId)) : Promise.resolve(undefined)), [editId]);
   const apps = useData(() => (editId ? api.applicants(editId) : Promise.resolve([])), [editId]);
   const [loadedEdit, setLoadedEdit] = useState(false);
+  const [params] = useSearchParams();
+  const copyId = params.get('copy');
+  const copying = useData(() => (copyId ? api.ownerJobs(session.storeId).then((js) => js.find((j) => j.id === copyId)) : Promise.resolve(undefined)), [copyId]);
+  type Mode = 'once' | 'multi' | 'weekly';
+  const [mode, setMode] = useState<Mode>('once');
+  const [dates, setDates] = useState<string[]>([]);
+  const [pickDate, setPickDate] = useState(today());
+  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [until, setUntil] = useState(addDays(today(), 56));
+  const [priority, setPriority] = useState(true);
   const [saveErr, setSaveErr] = useState('');
   // 로그인하러 갔다 오면 쓰던 내용을 그대로 되살려요
   const [d, setD] = useState<Draft>(() => {
@@ -37,6 +48,9 @@ export default function Post() {
       setLoadedEdit(true);
     }
   }, [editing, loadedEdit]);
+  useEffect(() => {
+    if (copying) setD({ task: copying.task, date: today(), start: copying.start, end: copying.end, headcount: copying.headcount, wage: copying.hourlyWage, note: copying.note, todos: copying.todos ?? [] });
+  }, [copying]);
   useEffect(() => { if (!editId) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }, [d, editId]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD({ ...d, [k]: v });
 
@@ -49,7 +63,9 @@ export default function Post() {
   const toggleTodo = (t: string) => set('todos', d.todos.includes(t) ? d.todos.filter((x) => x !== t) : d.todos.length < MAX_TODOS ? [...d.todos, t] : d.todos);
   const pickTask = (t: string) => setD({ ...d, task: t, todos: todoOptions(t).slice(0, 2) });
   // 템플릿으로 만든 공고 문장 (AI 아님)
-  const sentence = `${dayLabel(d.date)} ${timeRange(d.start, d.end)}, ${st?.name ?? '우리 가게'}에서 ${d.task} ${d.headcount}명 구해요. 시급 ${won(d.wage)}, 이날 ${won(pay.total)} 받아요.${d.todos.length ? ` 할 일은 ${d.todos.join(', ')}이에요.` : ''}${d.note ? ` ${d.note}` : ''}`;
+  const whenLabel = mode === 'weekly' ? (weekdays.length ? `매주 ${weekdaysLabel(weekdays)}` : '매주 (요일을 골라 주세요)') : mode === 'multi' ? (dates.length ? `${dates.map((x) => dayLabel(x)).join(', ')}` : '(날짜를 골라 주세요)') : dayLabel(d.date);
+  const weeklyPreview = mode === 'weekly' ? seriesDates(weekdays, today(), until) : [];
+  const sentence = `${whenLabel} ${timeRange(d.start, d.end)}, ${st?.name ?? '우리 가게'}에서 ${d.task} ${d.headcount}명 구해요. 시급 ${won(d.wage)}, 이날 ${won(pay.total)} 받아요.${d.todos.length ? ` 할 일은 ${d.todos.join(', ')}이에요.` : ''}${d.note ? ` ${d.note}` : ''}`;
   const counts = {
     active: apps?.filter((x) => x.application.status === 'applied' || x.application.status === 'confirmed').length ?? 0,
     confirmed: apps?.filter((x) => ['confirmed', 'checked_in', 'checked_out', 'completed'].includes(x.application.status)).length ?? 0,
@@ -59,6 +75,8 @@ export default function Post() {
   const core = !!editing && isCoreChange(editing, after);
   const errors = [
     editing && editBlockReason(editing, after, counts),
+    mode === 'multi' && dates.length === 0 && '날짜를 하나 이상 골라 주세요.',
+    mode === 'weekly' && weekdays.length === 0 && '반복할 요일을 골라 주세요.',
     min <= 0 && '끝나는 시간이 시작보다 늦어야 해요.',
     d.wage < MIN_HOURLY_WAGE && `시급은 최저임금(${won(MIN_HOURLY_WAGE)}) 이상이어야 해요.`,
     d.headcount < 1 && '1명 이상이어야 해요.',
@@ -97,9 +115,24 @@ export default function Post() {
             }
             return;
           }
-          const j = await api.createJob(session.storeId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos });
-          sessionStorage.removeItem(DRAFT_KEY);
-          nav(`/o/jobs/${j.id}`);
+          const base = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, priorityHours: priority ? 2 : 0 };
+          try {
+            if (mode === 'weekly') {
+              await api.createSeries(session.storeId, { ...base, weekdays, until });
+              sessionStorage.removeItem(DRAFT_KEY);
+              nav('/o/jobs');
+            } else if (mode === 'multi') {
+              for (const dt of [...dates].sort()) await api.createJob(session.storeId, { ...base, date: dt });
+              sessionStorage.removeItem(DRAFT_KEY);
+              nav('/o/jobs');
+            } else {
+              const j = await api.createJob(session.storeId, base);
+              sessionStorage.removeItem(DRAFT_KEY);
+              nav(`/o/jobs/${j.id}`);
+            }
+          } catch (er) {
+            setSaveErr(toKorean(er as Error));
+          }
         }}
       >
         <div className="card" style={{ gap: 12 }}>
@@ -123,8 +156,36 @@ export default function Post() {
         </div>
         <div className="card" style={{ gap: 12 }}>
           <b>언제, 몇 명?</b>
+          {!editId && (
+            <div className="seg3">
+              {([['once', '하루'], ['multi', '여러 날 (대목)'], ['weekly', '매주 반복']] as const).map(([m, t]) => (
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{t}</button>
+              ))}
+            </div>
+          )}
+          {mode === 'multi' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="small muted">명절·김장·이사철처럼 바쁜 날을 미리 한 번에 올려요.</div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input type="date" value={pickDate} min={today()} onChange={(e) => setPickDate(e.target.value)} style={{ flex: 1 }} />
+                <button type="button" className="ghost" style={{ width: 'auto', padding: '0 16px', borderColor: 'var(--owner)', color: 'var(--owner)' }} onClick={() => pickDate && !dates.includes(pickDate) && setDates([...dates, pickDate].sort())}>날짜 추가</button>
+              </div>
+              <div className="pills">{dates.map((x) => <button key={x} type="button" className="pill orange" style={{ border: 'none', cursor: 'pointer' }} onClick={() => setDates(dates.filter((y) => y !== x))}>{dayLabel(x)} ✕</button>)}</div>
+            </div>
+          )}
+          {mode === 'weekly' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="weekdays">
+                {WEEKDAY_LABEL.map((w, i) => (
+                  <button key={w} type="button" aria-pressed={weekdays.includes(i + 1)} onClick={() => setWeekdays(weekdays.includes(i + 1) ? weekdays.filter((x) => x !== i + 1) : [...weekdays, i + 1])}>{w}</button>
+                ))}
+              </div>
+              <label className="field">언제까지<input type="date" value={until} min={today()} onChange={(e) => setUntil(e.target.value)} /></label>
+              <div className="small muted">앞으로 4주치 공고를 미리 올려 두고, 날이 지나면 앱이 계속 채워요.{weeklyPreview.length ? ` 지금 ${weeklyPreview.length}건이 올라가요.` : ''} 언제든 '내 공고'에서 멈출 수 있어요.</div>
+            </div>
+          )}
           <div className="grid2">
-            <label className="field">날짜<input type="date" value={d.date} min={today()} onChange={(e) => set('date', e.target.value)} /></label>
+            {mode === 'once' && <label className="field">날짜<input type="date" value={d.date} min={today()} onChange={(e) => set('date', e.target.value)} /></label>}
             <label className="field">몇 명<input type="number" min={1} max={10} value={d.headcount} onChange={(e) => set('headcount', Number(e.target.value))} /></label>
             <label className="field">시작<input type="time" value={d.start} onChange={(e) => set('start', e.target.value)} /></label>
             <label className="field">끝<input type="time" value={d.end} onChange={(e) => set('end', e.target.value)} /></label>
@@ -143,7 +204,7 @@ export default function Post() {
           {pay.overtime > 0 && <div className="row small"><span>연장 가산 (8시간 넘는 부분, 50%)</span><b>{won(pay.overtime)}</b></div>}
           {st?.fivePlus && pay.night + pay.overtime === 0 && <div className="small muted">5인 이상 가게예요. 밤이나 8시간 넘게 일하면 가산수당이 자동으로 붙어요.</div>}
           <div className="row small"><span>감자일손 이용료 (10%, 최대 5,000원)</span><b>{won(q.fee)}</b></div>
-          <div className="row" style={{ borderTop: '1px dashed #e6c3a3', paddingTop: 8, marginTop: 4 }}><b>1명 기준 합계</b><b style={{ fontSize: 20, color: 'var(--owner)' }}>{won(q.wage + q.fee)}</b></div>
+          <div className="row" style={{ borderTop: '1px dashed #e6c3a3', paddingTop: 8, marginTop: 4 }}><b>1명{mode !== 'once' && !editId ? '·1회' : ''} 기준 합계</b><b style={{ fontSize: 20, color: 'var(--owner)' }}>{won(q.wage + q.fee)}</b></div>
         </div>
         <div className="card" style={{ gap: 10 }}>
           <div className="row"><b>이렇게 보여요</b><span className="small muted">올리기 전에 확인해 보세요</span></div>
@@ -152,12 +213,18 @@ export default function Post() {
             <div className="meta">
               <div className="title">{d.task}</div>
               <div className="store">{st?.name ?? '우리 가게'}{st?.category ? ` · ${st.category}` : ''}</div>
-              <div className="when"><Icon name="clock" size={16} />{dayLabel(d.date)} {timeRange(d.start, d.end)}{min > 0 ? ` · ${hoursLabel(min)}` : ''}</div>
+              <div className="when"><Icon name="clock" size={16} />{mode === "once" || editId ? dayLabel(d.date) : whenLabel} {timeRange(d.start, d.end)}{min > 0 ? ` · ${hoursLabel(min)}` : ''}</div>
               <div className="bottom"><div><div className="small muted">시급 {won(d.wage)}</div><div className="money">{won(pay.total)}</div></div></div>
             </div>
           </div>
           <div className="small" style={{ background: 'var(--owner-tint)', borderRadius: 12, padding: '10px 12px', lineHeight: 1.6 }}>{sentence}</div>
         </div>
+        {!editId && (
+          <label className={`check-row${priority ? ' on owner-on' : ''}`} style={{ padding: 12, fontSize: 16 }}>
+            <input type="checkbox" checked={priority} onChange={() => setPriority(!priority)} />
+            <span><b>전에 일한 분께 먼저 보여 주기</b><span className="small muted" style={{ display: 'block', fontWeight: 400 }}>2시간 동안은 우리 가게에서 일해 본 분만 볼 수 있어요. 단골 바로 확정을 켜 두면 바로 확정돼요.</span></span>
+          </label>
+        )}
         {editId && counts.active > 0 && (
           <div className="card" style={{ gap: 6, background: core ? '#fff7df' : undefined, boxShadow: 'none' }}>
             <b>{core ? '지원자에게 다시 확인을 받아요' : '고칠 때 알아 두세요'}</b>
@@ -168,7 +235,7 @@ export default function Post() {
         {errors.map((m) => <p key={m} className="err" style={{ margin: 0 }}>{m}</p>)}
         {saveErr && <p className="err" style={{ margin: 0 }}>{saveErr}</p>}
         <button className="big brown" type="submit" disabled={errors.length > 0}>
-          {editId ? (core && counts.active > 0 ? '고치고 지원자에게 알리기' : '고친 내용 저장') : session.guest ? '로그인하고 공고 올리기' : '공고 올리기'}
+          {editId ? (core && counts.active > 0 ? '고치고 지원자에게 알리기' : '고친 내용 저장') : session.guest ? '로그인하고 공고 올리기' : mode === 'weekly' ? '매주 반복 공고 올리기' : mode === 'multi' ? `${dates.length}일 한 번에 올리기` : '공고 올리기'}
         </button>
         {session.guest && <p className="small muted center" style={{ margin: 0, display: 'flex', gap: 6, justifyContent: 'center' }}><Icon name="shield" size={16} />쓰신 내용은 로그인 뒤에도 그대로 남아 있어요</p>}
       </form>

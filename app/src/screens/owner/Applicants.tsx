@@ -11,6 +11,8 @@ export default function Applicants() {
   const list = useData(() => api.applicants(id), [id]);
   const [err, setErr] = useState('');
   const job = jobs?.find((j) => j.id === id);
+  // 우리 가게·같은 시장에서 일해 본 분을 위로 (확정된 분은 그대로)
+  const sorted = list ? [...list].sort((a, b) => ((b.storeShifts ?? 0) * 100 + (b.marketShifts ?? 0)) - ((a.storeShifts ?? 0) * 100 + (a.marketShifts ?? 0))) : list;
   if (!job || !list) return <div className="phone owner"><div className="body">불러오는 중…</div></div>;
   const confirmed = list.filter((x) => x.application.status !== 'applied').length;
   const full = confirmed >= job.headcount;
@@ -26,7 +28,7 @@ export default function Applicants() {
       </div>
       <div className="body">
         {list.length === 0 && <p className="muted">아직 지원한 분이 없어요. 지원이 오면 문자로 알려 드려요.</p>}
-        {list.map(({ application: a, senior, record }) => {
+        {sorted!.map(({ application: a, senior, record, marketShifts, storeShifts }) => {
           const on = a.status !== 'applied';
           return (
             <div key={a.id} className={`card${on ? ' on' : ''}`} style={full && !on ? { opacity: 0.55 } : undefined}>
@@ -34,6 +36,12 @@ export default function Applicants() {
                 <h2 style={{ fontSize: 23 }}>{senior.name} 님</h2>
                 <span className="small muted" style={{ fontWeight: 700 }}>{a.jobChangedAt && <span className="pill yolk" style={{ marginRight: 6 }}>바뀐 조건 확인 중</span>}{senior.ageBand}</span>
               </div>
+              {((storeShifts ?? 0) > 0 || (marketShifts ?? 0) > 0) && (
+                <div className="pills">
+                  {(storeShifts ?? 0) > 0 && <span className="pill green">우리 가게 {storeShifts}번</span>}
+                  {(marketShifts ?? 0) > 0 && <span className="pill lgreen">이 시장에서 {marketShifts}번 일해 봤어요</span>}
+                </div>
+              )}
               <div className="small">{senior.experience}</div>
               {a.message && <div className="small" style={{ background: '#fff7df', borderRadius: 10, padding: '8px 10px', fontWeight: 600 }}>💬 “{a.message}”</div>}
               {recordLines(record).map((l) => <div key={l} className="small muted">{l}</div>)}

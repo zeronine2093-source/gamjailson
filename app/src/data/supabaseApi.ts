@@ -4,16 +4,18 @@ import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
 import { dailyContract } from '../domain/documents';
 import { storeRecordLine, summarize, type SeniorRecord } from '../domain/reputation';
-import type { Application, ApplicationStatus, Job, Rating, Store } from '../domain/types';
+import type { Application, ApplicationStatus, Job, JobSeries, Rating, Store } from '../domain/types';
 import { getPayout } from '../payment';
 import type { Api, ApplicantView, JobView, MyShift } from './api';
 
 // DB 행 → 앱 모델
-type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status']; five_plus?: boolean; todos?: string[] };
-type StoreRow = { id: string; name: string; category: string; address: string; lat: number; lng: number; plan: OwnerPlan; auto_confirm_first?: boolean; auto_confirm_regulars?: boolean; five_plus?: boolean; biz_status?: Store['bizStatus'] };
+type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status']; five_plus?: boolean; todos?: string[]; series_id?: string | null; priority_until?: string | null };
+type StoreRow = { id: string; name: string; category: string; address: string; lat: number; lng: number; plan: OwnerPlan; auto_confirm_first?: boolean; auto_confirm_regulars?: boolean; five_plus?: boolean; biz_status?: Store['bizStatus']; market_id?: string | null };
 const hm = (t: string) => t.slice(0, 5);
-const toJob = (r: JobRow): Job => ({ id: r.id, storeId: r.store_id, task: r.task, date: r.date, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, status: r.status, fivePlus: !!r.five_plus, todos: r.todos ?? [] });
-const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat, lng: r.lng, autoFirst: !!r.auto_confirm_first, autoRegulars: !!r.auto_confirm_regulars, fivePlus: !!r.five_plus, bizStatus: r.biz_status });
+const toJob = (r: JobRow): Job => ({ id: r.id, storeId: r.store_id, task: r.task, date: r.date, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, status: r.status, fivePlus: !!r.five_plus, todos: r.todos ?? [], seriesId: r.series_id ?? undefined, priorityUntil: r.priority_until ?? undefined });
+type SeriesRow = { id: string; store_id: string; task: string; weekdays: number[]; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; todos: string[]; priority_hours: number; until: string; active: boolean };
+const toSeries = (r: SeriesRow): JobSeries => ({ id: r.id, storeId: r.store_id, task: r.task, weekdays: r.weekdays, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, todos: r.todos, priorityHours: r.priority_hours, until: r.until, active: r.active });
+const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat, lng: r.lng, autoFirst: !!r.auto_confirm_first, autoRegulars: !!r.auto_confirm_regulars, fivePlus: !!r.five_plus, bizStatus: r.biz_status, marketId: r.market_id ?? undefined });
 
 export function createSupabaseApi(db: SupabaseClient): Api {
   const listeners = new Set<() => void>();
@@ -45,17 +47,21 @@ export function createSupabaseApi(db: SupabaseClient): Api {
   }
 
   async function shiftOf(a: Application, ownerPhone?: string): Promise<MyShift> {
-    const row = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status)').eq('id', a.jobId).single()) as JobRow & { stores: StoreRow };
+    const row = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id)').eq('id', a.jobId).single()) as JobRow & { stores: StoreRow };
     return { application: a, view: await jobView(row, ownerPhone) };
   }
 
   return {
     async listJobs(_seniorId, from, to) {
-      const rows = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status)').eq('status', 'open').gte('date', from).lte('date', to).order('date').order('start_time')) as (JobRow & { stores: StoreRow })[];
-      return Promise.all(rows.map((r) => jobView(r)));
+      await db.rpc('ensure_series_jobs'); // 매주 반복 공고 채우기 (실패해도 목록은 보여요)
+      const worked = new Set(((await db.rpc('my_worked_stores')).data as { store_id: string }[] | null ?? []).map((w) => w.store_id));
+      const now = new Date().toISOString();
+      const rows = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id)').eq('status', 'open').gte('date', from).lte('date', to).order('date').order('start_time')) as (JobRow & { stores: StoreRow })[];
+      const visible = rows.filter((r) => !r.priority_until || r.priority_until < now || worked.has(r.store_id));
+      return Promise.all(visible.map(async (r) => ({ ...(await jobView(r)), workedHere: worked.has(r.store_id) })));
     },
     async getJob(_s, jobId) {
-      const r = (await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status)').eq('id', jobId).maybeSingle()).data as (JobRow & { stores: StoreRow }) | null;
+      const r = (await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id)').eq('id', jobId).maybeSingle()).data as (JobRow & { stores: StoreRow }) | null;
       return r ? jobView(r) : undefined;
     },
     async apply(_s, jobId, message) {
@@ -89,12 +95,28 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       return toJob(r);
     },
     async createJob(storeId, i) {
-      const r = must(await db.from('jobs').insert({ store_id: storeId, task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [] }).select('*').single()) as JobRow;
+      const r = must(await db.from('jobs').insert({ store_id: storeId, task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], priority_until: i.priorityHours ? new Date(Date.now() + i.priorityHours * 3_600_000).toISOString() : null }).select('*').single()) as JobRow;
       changed();
       return toJob(r);
     },
+    async createSeries(storeId, i) {
+      const r = must(await db.from('job_series').insert({ store_id: storeId, task: i.task, weekdays: i.weekdays, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], priority_hours: i.priorityHours ?? 0, until: i.until }).select('*').single()) as SeriesRow;
+      await rpc('ensure_series_jobs');
+      changed();
+      return toSeries(r);
+    },
+    async ownerSeries(storeId) {
+      return (must(await db.from('job_series').select('*').eq('store_id', storeId).eq('active', true).order('created_at')) as SeriesRow[]).map(toSeries);
+    },
+    async stopSeries(id) {
+      must(await db.from('job_series').update({ active: false }).eq('id', id).select('id'));
+      changed();
+    },
+    async setMarket(storeId, marketId) {
+      must(await db.from('stores').update({ market_id: marketId }).eq('id', storeId).select('id'));
+    },
     async storeInfo(storeId) {
-      return toStore(must(await db.from('stores').select('id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status').eq('id', storeId).single()) as StoreRow);
+      return toStore(must(await db.from('stores').select('id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id').eq('id', storeId).single()) as StoreRow);
     },
     async setFivePlus(storeId, v) {
       must(await db.from('stores').update({ five_plus: v }).eq('id', storeId).select('id'));
@@ -134,6 +156,8 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       const msgOf = new Map(msgs.map((m) => [m.application_id, m.message]));
       const chRows = (await db.from('applications').select('id,job_changed_at').eq('job_id', jobId)).data as { id: string; job_changed_at: string | null }[] | null;
       const chOf = new Map((chRows ?? []).map((c) => [c.id, c.job_changed_at ?? undefined]));
+      const ms = await rpc<{ application_id: string; market_shifts: number; store_shifts: number }[]>('applicant_market_stats', { p_job: jobId }).catch(() => []);
+      const msOf = new Map(ms.map((m) => [m.application_id, m]));
       const plan = rows.length && rows[0].attendance_pct !== undefined && rows[0].no_show !== null ? 'plus' : 'basic';
       return rows.map((r): ApplicantView => {
         const rec: SeniorRecord = { confirmed: 0, worked: r.worked, noShow: r.no_show ?? 0, late: r.late ?? 0, attendancePercent: r.attendance_pct ?? undefined, rating: { count: 0, good: 0, goodPercent: r.good_pct ?? undefined }, byTask: [], regularStores: 0 };
@@ -141,6 +165,8 @@ export function createSupabaseApi(db: SupabaseClient): Api {
           application: { id: r.application_id, jobId, seniorId: r.senior_id, status: r.status, message: msgOf.get(r.application_id), jobChangedAt: chOf.get(r.application_id) },
           senior: { id: r.senior_id, name: r.name, ageBand: r.age_band, district: '', experience: r.experience, phone: r.phone ?? undefined },
           record: disclose(rec, plan),
+          marketShifts: msOf.get(r.application_id)?.market_shifts,
+          storeShifts: msOf.get(r.application_id)?.store_shifts,
         };
       });
     },

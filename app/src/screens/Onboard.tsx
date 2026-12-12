@@ -2,6 +2,7 @@ import type React from 'react';
 import { toKorean } from '../data/errors';
 import { formatBizNo, normalizeBizNo, validBizNo } from '../domain/bizno';
 import { useState } from 'react';
+import { MARKETS } from '../domain/markets';
 import { session } from '../data';
 import { useNavigate } from 'react-router-dom';
 import { loadSession, peekNext, takeNext } from '../data';
@@ -24,7 +25,7 @@ export default function Onboard() {
   const next = peekNext();
   // 공고 올리다 왔으면 사장님, 지원하다 왔으면 일하는 분으로 미리 골라 둬요
   const [role, setRole] = useState<'senior' | 'owner' | undefined>(next?.startsWith('/o') ? 'owner' : next?.startsWith('/s') ? 'senior' : undefined);
-  const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '', five: '' });
+  const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '', five: '', market: '' });
   const [pos, setPos] = useState<{ lat: number; lng: number }>();
   const [agree, setAgree] = useState(false);
   const [err, setErr] = useState('');
@@ -49,7 +50,7 @@ export default function Onboard() {
         const s = await supabase.from('seniors').upsert({ id: uid, age_band: f.age, district: `${f.city} ${f.gu}`, experience: f.exp, wanted_tasks: tasks, disclosure_agreed_at: new Date().toISOString() });
         if (s.error) throw s.error;
       } else {
-        const s = await supabase.from('stores').insert({ owner_id: uid, name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', lat: pos!.lat, lng: pos!.lng });
+        const s = await supabase.from('stores').insert({ owner_id: uid, name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', market_id: f.market || null, lat: pos!.lat, lng: pos!.lng });
         if (s.error) throw s.error;
       }
       await loadSession();
@@ -189,6 +190,12 @@ export default function Onboard() {
           <>
             <Title t={<>가게 주소와<br />사업자 정보를 알려 주세요</>} sub="근로계약서와 출근 확인에 쓰여요. 손님에게 사업자번호는 보이지 않아요." />
             <label className="field">가게 주소<input value={f.addr} onChange={set('addr')} placeholder="예: 대구 중구 큰장로26길 …" /></label>
+            <label className="field">시장·상가 안에 있나요? <span className="small muted" style={{ fontWeight: 400 }}>(선택, 같은 시장 일손을 함께 써요)</span>
+              <select value={f.market} onChange={set('market')}>
+                <option value="">아니요 / 목록에 없어요</option>
+                {(['대구', '서울'] as const).map((c) => <optgroup key={c} label={c}>{MARKETS.filter((m) => m.city === c).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>)}
+              </select>
+            </label>
             <label className="field">사업자등록번호<input value={f.biz} onChange={set('biz')} inputMode="numeric" placeholder="000-00-00000" /></label>
             {normalizeBizNo(f.biz).length === 10 && !validBizNo(f.biz) && <p className="err" style={{ margin: 0 }}>사업자등록번호가 맞지 않아요. 다시 확인해 주세요.</p>}
             {validBizNo(f.biz) && <div className="small" style={{ color: 'var(--owner)', fontWeight: 700 }}>번호 형식 확인됨 · 가입 뒤 감자일손이 사업자 상태를 한 번 더 확인해요</div>}

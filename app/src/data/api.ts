@@ -3,7 +3,7 @@ import type { DailyContract, StatementRow } from '../domain/documents';
 import type { DisclosedRecord, OwnerPlan } from '../domain/disclosure';
 import type { SeniorRecord } from '../domain/reputation';
 import type { ConfirmSettings } from '../domain/confirm';
-import type { Application, Job, Rating, Role, SeniorProfile, Store } from '../domain/types';
+import type { Application, Job, JobSeries, Rating, Role, SeniorProfile, Store } from '../domain/types';
 
 export interface JobView {
   job: Job;
@@ -11,6 +11,8 @@ export interface JobView {
   distanceLabel: string; // 걸어서 8분
   ownerPhone?: string; // 확정된 신청자에게만
   storeLine: string; // 어르신들이 남긴 가게 평가 집계 (개별 평가는 비공개)
+  /** 내가 전에 일해 본 가게 */
+  workedHere?: boolean;
 }
 
 export interface MyShift {
@@ -23,6 +25,9 @@ export interface ApplicantView {
   senior: Omit<SeniorProfile, 'phone'> & { phone?: string }; // 확정 전엔 phone 없음
   /** 사장님 요금제에 맞춰 서버가 잘라서 보낸 기록 (집계만) */
   record: DisclosedRecord;
+  /** 같은 시장에서 일해 본 횟수 / 우리 가게에서 일해 본 횟수 (어느 가게인지는 안 보여요) */
+  marketShifts?: number;
+  storeShifts?: number;
 }
 
 export interface NewJobInput {
@@ -34,6 +39,13 @@ export interface NewJobInput {
   hourlyWage: number;
   note: string;
   todos?: string[];
+  /** 이 시간 동안은 우리 가게에서 일해 본 분께만 먼저 보여요 */
+  priorityHours?: number;
+}
+
+export interface NewSeriesInput extends NewJobInput {
+  weekdays: number[];
+  until: string;
 }
 
 /** 화면이 쓰는 데이터 창구. 지금은 mockApi, 나중에 supabaseApi 로 교체. */
@@ -56,6 +68,11 @@ export interface Api {
   ownerJobs(storeId: string): Promise<Job[]>;
   /** 공고 수정. 지원자가 있으면 시급은 올리기만, 핵심 조건이 바뀌면 지원자에게 다시 확인받아요 */
   updateJob(jobId: string, input: NewJobInput): Promise<Job>;
+  /** 매주 반복 공고: 앞으로 4주치를 자동으로 올리고, 날이 지나면 계속 채워요 */
+  createSeries(storeId: string, input: NewSeriesInput): Promise<JobSeries>;
+  ownerSeries(storeId: string): Promise<JobSeries[]>;
+  stopSeries(seriesId: string): Promise<void>;
+  setMarket(storeId: string, marketId: string | null): Promise<void>;
   ownerPlan(storeId: string): Promise<OwnerPlan>;
   setOwnerPlan(storeId: string, plan: OwnerPlan): Promise<void>; // 데모용, 실제로는 결제 후 서버가 바꿈
   confirmSettings(storeId: string): Promise<ConfirmSettings>;

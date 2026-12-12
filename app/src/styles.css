@@ -185,3 +185,11 @@ a.card:active{transform:scale(.985)}
   .ps-how { font-size: 22px; }
   .ps-wage { font-size: 20px; }
 }
+
+/* 하루 / 여러 날 / 매주 반복 */
+.seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--bg); padding: 4px; border-radius: 14px; }
+.seg3 button { min-height: 44px; border: none; border-radius: 10px; background: transparent; font-weight: 700; font-size: 15px; cursor: pointer; color: var(--soft); }
+.seg3 button[aria-pressed=true] { background: #fff; color: var(--owner); box-shadow: var(--sh-1); }
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.weekdays button { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-weight: 800; font-size: 16px; cursor: pointer; }
+.weekdays button[aria-pressed=true] { background: var(--owner); border-color: var(--owner); color: #fff; }

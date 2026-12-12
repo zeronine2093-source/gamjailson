@@ -15,6 +15,8 @@ export interface Store {
   /** 상시근로자 5인 이상 (가산수당 적용) */
   fivePlus?: boolean;
   bizStatus?: 'pending' | 'verified' | 'rejected';
+  /** 속한 시장·상가 (src/domain/markets.ts) */
+  marketId?: string;
 }
 
 export type JobStatus = 'open' | 'filled' | 'closed';
@@ -34,6 +36,26 @@ export interface Job {
   fivePlus?: boolean;
   /** 세부 할 일 */
   todos?: string[];
+  /** 매주 반복 공고에서 만들어졌으면 그 반복 id */
+  seriesId?: string;
+  /** 이 시각까지는 이 가게에서 일해 본 분께만 보여요 */
+  priorityUntil?: string;
+}
+
+export interface JobSeries {
+  id: string;
+  storeId: string;
+  task: string;
+  weekdays: number[]; // 1=월 … 7=일
+  start: string;
+  end: string;
+  headcount: number;
+  hourlyWage: number;
+  note: string;
+  todos: string[];
+  priorityHours: number;
+  until: string;
+  active: boolean;
 }
 
 export type ApplicationStatus =
