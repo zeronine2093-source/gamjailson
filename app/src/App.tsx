@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { HashRouter, MemoryRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
-import { live, loadSession, session } from './data';
+import { live, loadSession, needsLogin, session, stopPreview, takeNext } from './data';
+import { useLocation } from 'react-router-dom';
+import { supabase } from './data/supabase';
 import { toKorean } from './data/errors';
 import Onboard from './screens/Onboard';
+import Admin, { PreviewBar } from './screens/admin/Admin';
 import Start from './screens/senior/Start';
 import Jobs from './screens/senior/Jobs';
 import Detail from './screens/senior/Detail';
@@ -47,40 +50,79 @@ export default function App() {
   return (
     <Router>
       <ErrorToast />
-      {live && <SessionGate />}
-      <Routes>
-        <Route path="/onboard" element={<Onboard />} />
-        <Route path="/" element={<Start />} />
-        <Route path="/s/jobs" element={<Jobs />} />
-        <Route path="/s/jobs/:id" element={<Detail />} />
-        <Route path="/s/shifts" element={<Shifts />} />
-        <Route path="/s/work/:id" element={<Work />} />
-        <Route path="/s/done/:id" element={<Done />} />
-        <Route path="/s/me" element={<Me />} />
-        <Route path="/o/post" element={<Post />} />
-        <Route path="/o/jobs" element={<JobList />} />
-        <Route path="/o/jobs/:id" element={<Applicants />} />
-        <Route path="/o/today" element={<Today />} />
-        <Route path="/o/review/:id" element={<Review />} />
-        <Route path="/o/docs" element={<Docs />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      {live && <PreviewWatcher />}
+      {live ? <SessionGate><AppRoutes /></SessionGate> : <AppRoutes />}
     </Router>
   );
 }
 
 /** 실제 모드: 로그인 상태에 따라 첫 화면을 정해요 */
-function SessionGate() {
+function SessionGate({ children }: { children: ReactElement }) {
   const nav = useNavigate();
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (done) return;
     loadSession().then((s) => {
       setDone(true);
-      if (s === 'none') nav('/', { replace: true });
-      else if (s === 'onboard') nav('/onboard', { replace: true });
-      else if (location.hash === '' || location.hash === '#/') nav(session.role === 'owner' ? '/o/today' : '/s/jobs', { replace: true });
+      const atHome = location.hash === '' || location.hash === '#/';
+      if (s === 'none') {
+        // 손님은 로그인 없이 홈(일자리 목록)부터 둘러봐요
+        if (atHome && !location.search.includes('login')) nav('/s/jobs', { replace: true });
+      } else if (s === 'onboard') nav('/onboard', { replace: true });
+      else if (s === 'admin') { if (!session.preview) nav('/admin', { replace: true }); }
+      else {
+        const next = takeNext();
+        if (next) nav(next, { replace: true });
+        else if (atHome) nav(session.role === 'owner' ? '/o/today' : '/s/jobs', { replace: true });
+      }
     });
   }, [done, nav]);
-  return null;
+  return done ? children : <div className="phone" />;
+}
+
+/** 로그인이 필요한 화면: 손님이면 로그인 화면으로 보내고, 끝나면 돌아와요 */
+function Need({ children }: { children: ReactElement }) {
+  const loc = useLocation();
+  if (live && needsLogin(loc.pathname)) return <Navigate to="/" replace />;
+  return children;
+}
+
+/** 관리자 화면에 들어오면 미리보기를 끄고 실제 데이터로 돌아와요 */
+function AdminRoute() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    supabase?.auth.getUser().then(({ data }) => {
+      stopPreview(data.user?.id ?? '');
+      setReady(true);
+    });
+  }, []);
+  return ready ? <Admin /> : null;
+}
+
+function PreviewWatcher() {
+  const loc = useLocation();
+  return session.preview && loc.pathname !== '/admin' ? <PreviewBar /> : null;
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/onboard" element={<Onboard />} />
+      <Route path="/admin" element={<AdminRoute />} />
+      <Route path="/" element={<Start />} />
+      <Route path="/s/jobs" element={<Jobs />} />
+      <Route path="/s/jobs/:id" element={<Detail />} />
+      <Route path="/s/shifts" element={<Need><Shifts /></Need>} />
+      <Route path="/s/work/:id" element={<Need><Work /></Need>} />
+      <Route path="/s/done/:id" element={<Need><Done /></Need>} />
+      <Route path="/s/me" element={<Need><Me /></Need>} />
+      <Route path="/o/post" element={<Post />} />
+      <Route path="/o/jobs" element={<Need><JobList /></Need>} />
+      <Route path="/o/jobs/:id" element={<Need><Applicants /></Need>} />
+      <Route path="/o/today" element={<Need><Today /></Need>} />
+      <Route path="/o/review/:id" element={<Need><Review /></Need>} />
+      <Route path="/o/docs" element={<Need><Docs /></Need>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }

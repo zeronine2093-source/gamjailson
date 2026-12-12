@@ -45,17 +45,17 @@ export function createSupabaseApi(db: SupabaseClient): Api {
   }
 
   async function shiftOf(a: Application, ownerPhone?: string): Promise<MyShift> {
-    const row = must(await db.from('jobs').select('*, stores(*)').eq('id', a.jobId).single()) as JobRow & { stores: StoreRow };
+    const row = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan)').eq('id', a.jobId).single()) as JobRow & { stores: StoreRow };
     return { application: a, view: await jobView(row, ownerPhone) };
   }
 
   return {
     async listJobs(_seniorId, from, to) {
-      const rows = must(await db.from('jobs').select('*, stores(*)').eq('status', 'open').gte('date', from).lte('date', to).order('date').order('start_time')) as (JobRow & { stores: StoreRow })[];
+      const rows = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan)').eq('status', 'open').gte('date', from).lte('date', to).order('date').order('start_time')) as (JobRow & { stores: StoreRow })[];
       return Promise.all(rows.map((r) => jobView(r)));
     },
     async getJob(_s, jobId) {
-      const r = (await db.from('jobs').select('*, stores(*)').eq('id', jobId).maybeSingle()).data as (JobRow & { stores: StoreRow }) | null;
+      const r = (await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan)').eq('id', jobId).maybeSingle()).data as (JobRow & { stores: StoreRow }) | null;
       return r ? jobView(r) : undefined;
     },
     async apply(_s, jobId) {
