@@ -30,4 +30,4 @@
 VITE_SUPABASE_URL=https://<프로젝트>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon/publishable 키>
 ```
-`npm run dev` → "카카오로 시작하기". 공개 링크에 반영할 땐 같은 값으로 `npm run build:pages`.
+`npm run dev` → "카카오로 시작하기". 실제 로그인 버전은 `npm run build:live` 로 저장소 루트 `live/` 에 만들어요 (https://zeronine2093-source.github.io/gamjailson/live/). `npm run build:pages` 는 체험판(`play/`, 예시 데이터)을 만들어요.

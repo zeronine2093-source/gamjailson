@@ -14,7 +14,7 @@ npm run build    # dist/ 에 정적 파일
 지금은 **예시 데이터(브라우저 저장소)** 로 돌아가요. 한 브라우저에서 어르신 화면(`#/s/jobs`)과 사장님 화면(`#/o/jobs`)을 오가며 신청 → 확정 → 출근 → 평가까지 해 볼 수 있어요.
 
 ## 공개 미리보기
-https://zeronine2093-source.github.io/gamjailson/play/ (예시 데이터). 바꾼 뒤 `npm run build:pages` 로 저장소 루트의 `play/` 를 다시 만들어 커밋하면 GitHub Pages에 반영돼요.
+https://zeronine2093-source.github.io/gamjailson/play/ (예시 데이터). 바꾼 뒤 `npm run build:pages` 로 저장소 루트의 `play/` 를 다시 만들어 커밋하면 GitHub Pages에 반영돼요. 실제 카카오 로그인 버전은 `npm run build:live` → `live/` (https://zeronine2093-source.github.io/gamjailson/live/).
 
 ## 무료로 운영하는 구성
 | 부분 | 선택 | 무료 범위 |
