@@ -1,0 +1,394 @@
+-- 감자일손 DB 한 번에 설정 (0001~0004). Supabase SQL Editor에 붙여 넣고 Run
+
+-- ===== 0001_init.sql =====
+-- 감자일손 MVP 스키마 (Supabase / Postgres)
+-- 원칙
+--  1) 연락처는 사장님이 확정한 뒤에만 서로 공개
+--  2) 평가는 블라인드: reviews 표는 작성자 본인만 읽고, 다른 사람은 집계 함수로만 봄 (3건 미만이면 숨김)
+--  3) 지원자 기록 공개 범위는 사장님 요금제(basic/plus)에 따라 서버 함수가 잘라서 줌
+--  4) 급여 지급 방식(direct/escrow)은 settlements.method 로 분리, 나중에 교체
+
+create type role_t as enum ('senior', 'owner', 'admin');
+create type plan_t as enum ('basic', 'plus');
+create type job_status_t as enum ('open', 'filled', 'closed');
+create type app_status_t as enum ('applied', 'confirmed', 'checked_in', 'checked_out', 'completed', 'cancelled', 'no_show');
+create type rating_t as enum ('good', 'ok', 'bad');
+create type payout_method_t as enum ('direct', 'escrow');
+create type settlement_state_t as enum ('waiting_owner_transfer', 'owner_marked_paid', 'held', 'paid_out');
+
+create table profiles (
+  id uuid primary key references auth.users on delete cascade,
+  role role_t not null,
+  name text not null,           -- 화면에는 가운데를 가린 이름을 씀
+  phone text not null,
+  created_at timestamptz not null default now()
+);
+
+create table seniors (
+  id uuid primary key references profiles on delete cascade,
+  age_band text not null,
+  district text not null,
+  experience text not null default '',
+  wanted_tasks text[] not null default '{}',
+  disclosure_agreed_at timestamptz not null  -- 사장님께 보이는 기록에 동의한 시각
+);
+
+create table stores (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references profiles on delete cascade,
+  name text not null,
+  category text not null,
+  address text not null,
+  lat double precision not null,
+  lng double precision not null,
+  biz_no text not null,          -- 사업자등록번호
+  plan plan_t not null default 'basic',
+  checkin_secret text not null default replace(gen_random_uuid()::text, '-', '') -- QR 출근 서명용
+);
+
+create table jobs (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores on delete cascade,
+  task text not null,
+  date date not null,
+  start_time time not null,
+  end_time time not null check (end_time > start_time),
+  headcount int not null check (headcount between 1 and 10),
+  hourly_wage int not null check (hourly_wage >= 10700), -- 2027 최저임금
+  note text not null default '',
+  status job_status_t not null default 'open',
+  created_at timestamptz not null default now()
+);
+
+create table applications (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references jobs on delete cascade,
+  senior_id uuid not null references seniors on delete cascade,
+  status app_status_t not null default 'applied',
+  check_in_at timestamptz,
+  check_out_at timestamptz,
+  check_in_method text check (check_in_method in ('location', 'qr')),
+  created_at timestamptz not null default now(),
+  unique (job_id, senior_id)
+);
+
+create table reviews (
+  application_id uuid not null references applications on delete cascade,
+  from_role role_t not null check (from_role in ('senior', 'owner')),
+  author_id uuid not null references profiles,
+  rating rating_t not null,
+  created_at timestamptz not null default now(),
+  primary key (application_id, from_role)
+);
+
+create table settlements (
+  application_id uuid primary key references applications on delete cascade,
+  method payout_method_t not null,
+  wage int not null,
+  fee int not null,
+  state settlement_state_t not null,
+  pg_ref text,                    -- escrow 방식일 때 PG사 거래번호
+  updated_at timestamptz not null default now()
+);
+
+create table hire_proposals (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores on delete cascade,
+  senior_id uuid not null references seniors on delete cascade,
+  monthly_wage int not null,
+  status text not null default 'proposed' check (status in ('proposed', 'accepted', 'declined')),
+  created_at timestamptz not null default now()
+);
+
+-- ───────── 권한 (RLS) ─────────
+alter table profiles enable row level security;
+alter table seniors enable row level security;
+alter table stores enable row level security;
+alter table jobs enable row level security;
+alter table applications enable row level security;
+alter table reviews enable row level security;
+alter table settlements enable row level security;
+alter table hire_proposals enable row level security;
+
+-- 프로필·연락처: 본인만 직접 읽음. 상대 연락처는 아래 함수로만 (확정 후)
+create policy own_profile on profiles for all using (id = auth.uid()) with check (id = auth.uid());
+create policy own_senior on seniors for all using (id = auth.uid()) with check (id = auth.uid());
+
+-- 가게·공고: 누구나 읽기(로그인 사용자), 쓰기는 가게 주인만. plan 은 결제 서버만 바꾸도록 별도 처리
+create policy stores_read on stores for select using (auth.role() = 'authenticated');
+create policy stores_write on stores for insert with check (owner_id = auth.uid());
+create policy stores_update on stores for update using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+create policy jobs_read on jobs for select using (auth.role() = 'authenticated');
+create policy jobs_write on jobs for all
+  using (exists (select 1 from stores s where s.id = store_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from stores s where s.id = store_id and s.owner_id = auth.uid()));
+
+-- 신청: 어르신 본인 것, 또는 그 공고의 가게 주인
+create policy apps_senior on applications for select using (senior_id = auth.uid());
+create policy apps_owner on applications for select using (
+  exists (select 1 from jobs j join stores s on s.id = j.store_id where j.id = job_id and s.owner_id = auth.uid()));
+create policy apps_apply on applications for insert with check (senior_id = auth.uid() and status = 'applied');
+-- 상태 변경(확정·출근·퇴근·완료)은 아래 security definer 함수로만
+
+-- 평가: 작성자 본인만 읽고 씀. 평가받은 사람도 개별 평가를 못 봄
+create policy reviews_own on reviews for all using (author_id = auth.uid()) with check (author_id = auth.uid());
+
+create policy settle_read on settlements for select using (
+  exists (select 1 from applications a join jobs j on j.id = a.job_id join stores s on s.id = j.store_id
+          where a.id = application_id and (a.senior_id = auth.uid() or s.owner_id = auth.uid())));
+
+create policy hires_owner on hire_proposals for all
+  using (exists (select 1 from stores s where s.id = store_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from stores s where s.id = store_id and s.owner_id = auth.uid()));
+create policy hires_senior on hire_proposals for select using (senior_id = auth.uid());
+
+-- ───────── 집계·공개 함수 ─────────
+-- 평가 비율: 3건 미만이면 null
+create function good_percent(goods bigint, total bigint) returns int language sql immutable as $$
+  select case when total >= 3 then round(goods * 100.0 / total)::int end $$;
+
+-- 사장님이 지원자 목록을 볼 때: 요금제에 따라 기록을 잘라서, 연락처는 확정 이후만
+create function applicants_for_job(p_job uuid)
+returns table (
+  application_id uuid, status app_status_t, senior_id uuid, name text, age_band text, experience text,
+  phone text, worked int, good_pct int,
+  attendance_pct int, no_show int, late int   -- plus 전용, basic 이면 null
+) language sql security definer set search_path = public as $$
+  with me as (
+    select s.plan from jobs j join stores s on s.id = j.store_id
+    where j.id = p_job and s.owner_id = auth.uid()
+  ),
+  hist as (
+    select a.senior_id,
+      count(*) filter (where a.status in ('checked_in','checked_out','completed'))::int as worked,
+      count(*) filter (where a.status = 'no_show')::int as no_show,
+      count(*) filter (where a.check_in_at > (j.date + j.start_time) + interval '10 minutes')::int as late
+    from applications a join jobs j on j.id = a.job_id group by a.senior_id
+  ),
+  rate as (
+    select a.senior_id, count(*) filter (where r.rating = 'good') as goods, count(*) as total
+    from reviews r join applications a on a.id = r.application_id
+    where r.from_role = 'owner' group by a.senior_id
+  )
+  select a.id, a.status, a.senior_id,
+    left(p.name, 1) || '○' || right(p.name, 1), sn.age_band, sn.experience,
+    case when a.status in ('confirmed','checked_in','checked_out','completed') then p.phone end,
+    coalesce(h.worked, 0), good_percent(coalesce(rt.goods,0), coalesce(rt.total,0)),
+    case when me.plan = 'plus' and coalesce(h.worked,0) + coalesce(h.no_show,0) > 0
+         then round(h.worked * 100.0 / (h.worked + h.no_show))::int end,
+    case when me.plan = 'plus' then coalesce(h.no_show, 0) end,
+    case when me.plan = 'plus' then coalesce(h.late, 0) end
+  from applications a
+  join me on true
+  join profiles p on p.id = a.senior_id
+  join seniors sn on sn.id = a.senior_id
+  left join hist h on h.senior_id = a.senior_id
+  left join rate rt on rt.senior_id = a.senior_id
+  where a.job_id = p_job and a.status <> 'cancelled';
+$$;
+
+-- 어르신이 가게를 볼 때: 어르신들이 남긴 평가의 집계만
+create function store_rating(p_store uuid) returns table (total int, goods int, good_pct int)
+language sql security definer set search_path = public as $$
+  select count(*)::int, count(*) filter (where r.rating = 'good')::int,
+         good_percent(count(*) filter (where r.rating = 'good'), count(*))
+  from reviews r join applications a on a.id = r.application_id join jobs j on j.id = a.job_id
+  where j.store_id = p_store and r.from_role = 'senior';
+$$;
+
+-- 확정: 가게 주인만, 인원 초과 금지
+create function confirm_application(p_app uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_job jobs; v_taken int;
+begin
+  select j.* into v_job from jobs j join applications a on a.job_id = j.id join stores s on s.id = j.store_id
+   where a.id = p_app and s.owner_id = auth.uid() for update;
+  if not found then raise exception 'not allowed'; end if;
+  select count(*) into v_taken from applications
+   where job_id = v_job.id and status in ('confirmed','checked_in','checked_out','completed');
+  if v_taken >= v_job.headcount then raise exception '이미 필요한 인원을 모두 확정했어요'; end if;
+  update applications set status = 'confirmed' where id = p_app and status = 'applied';
+  if v_taken + 1 >= v_job.headcount then update jobs set status = 'filled' where id = v_job.id; end if;
+end $$;
+
+-- 출근: 본인, 확정된 일만. 위치(200m) 또는 가게 QR 비밀값
+create function check_in(p_app uuid, p_lat double precision, p_lng double precision, p_qr text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_store stores; v_dist double precision;
+begin
+  select s.* into v_store from applications a join jobs j on j.id = a.job_id join stores s on s.id = j.store_id
+   where a.id = p_app and a.senior_id = auth.uid() and a.status = 'confirmed';
+  if not found then raise exception '확정된 일만 출근할 수 있어요'; end if;
+  if p_qr is not null then
+    if p_qr <> v_store.checkin_secret then raise exception 'QR이 맞지 않아요'; end if;
+    update applications set status = 'checked_in', check_in_at = now(), check_in_method = 'qr' where id = p_app;
+  else
+    v_dist := 2 * 6371000 * asin(sqrt(
+      power(sin(radians(p_lat - v_store.lat) / 2), 2) +
+      cos(radians(v_store.lat)) * cos(radians(p_lat)) * power(sin(radians(p_lng - v_store.lng) / 2), 2)));
+    if v_dist > 200 then raise exception '가게와 너무 멀어요'; end if;
+    update applications set status = 'checked_in', check_in_at = now(), check_in_method = 'location' where id = p_app;
+  end if;
+end $$;
+
+-- ===== 0002_admin_dropoff.sql =====
+-- 운영자용: 직거래 의심 신호 (src/domain/dropoff.ts 와 같은 규칙)
+-- 최근 60일에 3번 이상 함께 일한 사장님-어르신 짝이 21일 넘게 끊겼으면 표시.
+create function admin_dropoff_signals()
+returns table (store_id uuid, senior_id uuid, shifts int, last_date date, quiet_days int, store_still_posting boolean)
+language sql security definer set search_path = public as $$
+  with me as (select 1 from profiles where id = auth.uid() and role = 'admin'),
+  pairs as (
+    select j.store_id, a.senior_id,
+           count(*) filter (where j.date >= current_date - 60)::int as shifts,
+           max(j.date) as last_date
+    from applications a join jobs j on j.id = a.job_id
+    where a.status = 'completed'
+    group by j.store_id, a.senior_id
+  )
+  select p.store_id, p.senior_id, p.shifts, p.last_date, (current_date - p.last_date)::int,
+         exists (select 1 from jobs j2 where j2.store_id = p.store_id and j2.date > p.last_date)
+  from pairs p join me on true
+  where p.shifts >= 3 and current_date - p.last_date >= 21
+  order by 6 desc, 3 desc;
+$$;
+
+-- ===== 0003_documents.sql =====
+-- 서류 대행: 일일 근로계약서 동의, 월별 일용근로소득 지급명세 자료
+alter table applications add column contract_agreed_at timestamptz;
+
+-- 어르신 본인이 확정된 일의 계약서에 동의
+create function agree_contract(p_app uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update applications set contract_agreed_at = now()
+   where id = p_app and senior_id = auth.uid() and status = 'confirmed';
+  if not found then raise exception '확정된 일만 계약할 수 있어요'; end if;
+end $$;
+
+-- 출근은 계약서 동의 후에만
+create or replace function require_contract_before_checkin() returns trigger
+language plpgsql as $$
+begin
+  if new.status = 'checked_in' and old.status = 'confirmed' and new.contract_agreed_at is null then
+    raise exception '근로계약서에 먼저 동의해 주세요';
+  end if;
+  return new;
+end $$;
+create trigger trg_contract_before_checkin before update on applications
+  for each row execute function require_contract_before_checkin();
+
+-- 일당 원천세: (일급 - 15만) × 6% × 45%, 1,000원 미만 소액부징수, 지방세 10%
+create function daily_income_tax(p_wage int) returns int language sql immutable as $$
+  select case when t < 1000 then 0 else t end
+  from (select floor(greatest(p_wage - 150000, 0) * 270 / 10000.0)::int as t) x $$;
+
+-- 사장님: 월별 지급명세 자료 (본인 가게만)
+create function wage_statement(p_store uuid, p_month date)
+returns table (senior_id uuid, senior_name text, work_days int, total_wage int, income_tax int, local_tax int)
+language sql security definer set search_path = public as $$
+  with d as (
+    select a.senior_id, p.name,
+           floor(j.hourly_wage * extract(epoch from (j.end_time - j.start_time)) / 3600)::int as wage
+    from applications a join jobs j on j.id = a.job_id join stores s on s.id = j.store_id
+    join profiles p on p.id = a.senior_id
+    where s.id = p_store and s.owner_id = auth.uid() and a.status = 'completed'
+      and date_trunc('month', j.date) = date_trunc('month', p_month)
+  )
+  select senior_id, name, count(*)::int, sum(wage)::int,
+         sum(daily_income_tax(wage))::int, sum(floor(daily_income_tax(wage) * 0.1))::int
+  from d group by senior_id, name;
+$$;
+
+-- ===== 0004_app_rpc.sql =====
+-- 앱이 쓰는 나머지 함수들. 상태 변경은 모두 여기서만 (권한 확인 포함).
+
+create function owns_app(p_app uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from applications a join jobs j on j.id = a.job_id join stores s on s.id = j.store_id
+                 where a.id = p_app and s.owner_id = auth.uid()) $$;
+
+create function unconfirm_application(p_app uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not owns_app(p_app) then raise exception 'not allowed'; end if;
+  update applications set status = 'applied', contract_agreed_at = null where id = p_app and status = 'confirmed';
+  update jobs set status = 'open' where id = (select job_id from applications where id = p_app);
+end $$;
+
+create function undo_check_in(p_app uuid) returns void
+language sql security definer set search_path = public as $$
+  update applications set status = 'confirmed', check_in_at = null, check_in_method = null
+  where id = p_app and senior_id = auth.uid() and status = 'checked_in' $$;
+
+create function check_out(p_app uuid) returns void
+language sql security definer set search_path = public as $$
+  update applications set status = 'checked_out', check_out_at = now()
+  where id = p_app and senior_id = auth.uid() and status = 'checked_in' $$;
+
+-- 사장님 근무 확인 + 정산 기록 (지급 방식은 앱 설정값을 받음)
+create function complete_application(p_app uuid, p_method payout_method_t default 'direct') returns void
+language plpgsql security definer set search_path = public as $$
+declare v_wage int; v_fee int;
+begin
+  if not owns_app(p_app) then raise exception 'not allowed'; end if;
+  select floor(j.hourly_wage * extract(epoch from (j.end_time - j.start_time)) / 3600)::int into v_wage
+    from applications a join jobs j on j.id = a.job_id where a.id = p_app;
+  v_fee := least(floor(v_wage * 0.1 / 10) * 10, 5000);
+  update applications set status = 'completed' where id = p_app and status in ('checked_in', 'checked_out');
+  insert into settlements (application_id, method, wage, fee, state)
+  values (p_app, p_method, v_wage, v_fee, case when p_method = 'direct' then 'waiting_owner_transfer'::settlement_state_t else 'held'::settlement_state_t end)
+  on conflict (application_id) do nothing;
+end $$;
+
+create function mark_no_show(p_app uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not owns_app(p_app) then raise exception 'not allowed'; end if;
+  update applications set status = 'no_show' where id = p_app and status = 'confirmed';
+end $$;
+
+-- 어르신: 내 일정 + 확정된 일만 가게 전화번호
+create function my_shifts() returns table (
+  application_id uuid, status app_status_t, check_in_at timestamptz, check_out_at timestamptz, check_in_method text,
+  contract_agreed_at timestamptz, job_id uuid, owner_phone text)
+language sql security definer set search_path = public as $$
+  select a.id, a.status, a.check_in_at, a.check_out_at, a.check_in_method, a.contract_agreed_at, a.job_id,
+         case when a.status in ('confirmed','checked_in','checked_out','completed') then p.phone end
+  from applications a join jobs j on j.id = a.job_id join stores s on s.id = j.store_id join profiles p on p.id = s.owner_id
+  where a.senior_id = auth.uid() and a.status <> 'cancelled' and j.date >= current_date - 1
+  order by j.date, j.start_time $$;
+
+-- 사장님: 오늘 확정된 근무 (연락처 포함, 확정 이후라 공개)
+create function store_shifts(p_store uuid, p_date date) returns table (
+  application_id uuid, job_id uuid, status app_status_t, check_in_at timestamptz, check_out_at timestamptz, check_in_method text,
+  senior_id uuid, name text, age_band text, phone text)
+language sql security definer set search_path = public as $$
+  select a.id, a.job_id, a.status, a.check_in_at, a.check_out_at, a.check_in_method, a.senior_id,
+         left(p.name, 1) || '○' || right(p.name, 1), sn.age_band, p.phone
+  from applications a join jobs j on j.id = a.job_id join stores s on s.id = j.store_id
+  join profiles p on p.id = a.senior_id join seniors sn on sn.id = a.senior_id
+  where s.id = p_store and s.owner_id = auth.uid() and j.date = p_date
+    and a.status in ('confirmed','checked_in','checked_out','completed','no_show') $$;
+
+-- 어르신 본인 기록 (집계만)
+create function my_record() returns table (worked int, no_show int, late int, attendance_pct int, rating_total int, good_pct int)
+language sql security definer set search_path = public as $$
+  with h as (
+    select count(*) filter (where a.status in ('checked_in','checked_out','completed'))::int as worked,
+           count(*) filter (where a.status = 'no_show')::int as no_show,
+           count(*) filter (where a.check_in_at > (j.date + j.start_time) + interval '10 minutes')::int as late
+    from applications a join jobs j on j.id = a.job_id where a.senior_id = auth.uid()),
+  r as (
+    select count(*)::int as total, count(*) filter (where rv.rating = 'good') as goods
+    from reviews rv join applications a on a.id = rv.application_id
+    where a.senior_id = auth.uid() and rv.from_role = 'owner')
+  select h.worked, h.no_show, h.late,
+         case when h.worked + h.no_show > 0 then round(h.worked * 100.0 / (h.worked + h.no_show))::int end,
+         r.total, good_percent(r.goods, r.total)
+  from h, r $$;
+
+create function my_earnings(p_month date) returns table (cnt int, total int)
+language sql security definer set search_path = public as $$
+  select count(*)::int, coalesce(sum(floor(j.hourly_wage * extract(epoch from (j.end_time - j.start_time)) / 3600)), 0)::int
+  from applications a join jobs j on j.id = a.job_id
+  where a.senior_id = auth.uid() and a.status = 'completed' and date_trunc('month', j.date) = date_trunc('month', p_month) $$;
