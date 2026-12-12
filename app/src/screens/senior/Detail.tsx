@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import type { Application } from '../../domain/types';
 import { toKorean } from '../../data/errors';
 import { api, needsLogin, session } from '../../data';
-import { minutesBetween, wageFor, won } from '../../domain/fees';
+import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { getPayout } from '../../payment';
 import { Back, Icon, TaskIcon, dayLabel, hoursLabel, jobBadges, timeRange, useData } from '../../components/ui';
 
@@ -23,6 +23,7 @@ export default function Detail() {
   const min = minutesBetween(job.start, job.end);
   const applied = mine?.some((s) => s.application.jobId === job.id);
   const badges = jobBadges(job);
+  const pay = payBreakdown(job.hourlyWage, job.start, job.end, job.fivePlus);
 
   const auto = store.autoFirst ? '선착순 바로 확정' : store.autoRegulars ? '단골은 바로 확정' : '';
 
@@ -110,7 +111,7 @@ export default function Detail() {
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
           <TaskIcon task={job.task} size={72} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {(badges.length > 0 || auto) && <div className="pills">{auto && <span className="pill green">{auto}</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+            {(badges.length > 0 || auto || store.bizStatus === 'verified') && <div className="pills">{auto && <span className="pill green">{auto}</span>}{store.bizStatus === 'verified' && <span className="pill lgreen">사업자 확인</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
             <h1 style={{ fontSize: 26 }}>{job.task}</h1>
             <div className="muted" style={{ fontWeight: 600, fontSize: 16 }}>{store.name} · {store.category}</div>
           </div>
@@ -118,7 +119,7 @@ export default function Detail() {
       </div>
       <div className="body">
         <div className="grid3">
-          <div className="stat"><span>받는 돈</span><b style={{ color: 'var(--leaf)' }}>{won(wageFor(job.hourlyWage, min))}</b></div>
+          <div className="stat"><span>받는 돈</span><b style={{ color: 'var(--leaf)' }}>{won(jobPay(job))}</b></div>
           <div className="stat"><span>일하는 시간</span><b>{hoursLabel(min)}</b></div>
           <div className="stat"><span>거리</span><b>{distanceLabel}</b></div>
         </div>
@@ -145,9 +146,13 @@ export default function Detail() {
           </div>
         </div>
 
-        <div className="card">
-          <h2 style={{ fontSize: 18 }}>하는 일</h2>
-          <div>{job.note || '가게에서 알려 드려요.'}</div>
+        <div className="card" style={{ gap: 8 }}>
+          <h2 style={{ fontSize: 18 }}>할 일 목록</h2>
+          {(job.todos?.length ? job.todos : []).map((t) => (
+            <div key={t} style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 600 }}><span style={{ color: 'var(--leaf)' }}>✓</span>{t}</div>
+          ))}
+          <div className={job.todos?.length ? 'small muted' : ''}>{job.note || (job.todos?.length ? '' : '가게에서 알려 드려요.')}</div>
+          {pay.night + pay.overtime > 0 && <div className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>밤·연장 근무 가산 {won(pay.night + pay.overtime)} 포함된 금액이에요</div>}
         </div>
 
         <div className="card">

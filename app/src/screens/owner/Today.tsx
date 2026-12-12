@@ -1,19 +1,40 @@
 import { Link } from 'react-router-dom';
 import { api, session } from '../../data';
 import { today } from '../../data/seed';
-import { TabBar, clock, ownerTabs, useData } from '../../components/ui';
+import { Icon, TabBar, clock, ownerTabs, useData } from '../../components/ui';
 
 export default function Today() {
   const list = useData(() => api.todayShifts(session.storeId, today()), []);
   const jobs = useData(() => api.ownerJobs(session.storeId), []);
+  const store = useData(() => api.storeInfo(session.storeId), []);
+  const prog = useData(() => api.ownerProgress(session.storeId), []);
   const jobOf = (id: string) => jobs?.find((j) => j.id === id);
+  const missions: [string, string, boolean, string?][] = [
+    ['가게 정보 등록', '가입할 때 끝났어요', true],
+    ['사업자 확인', store?.bizStatus === 'verified' ? '확인 완료' : store?.bizStatus === 'rejected' ? '번호를 다시 확인해 주세요' : '감자일손이 확인 중이에요 (보통 1일)', store?.bizStatus === 'verified'],
+    ['첫 공고 올리기', '3분이면 돼요', (prog?.jobs ?? 0) > 0, '/o/post'],
+    ['첫 일손 확정하기', '지원자 중에 골라 확정해요', (prog?.confirmed ?? 0) > 0, '/o/jobs'],
+    ['출근 QR 붙이기', '인쇄해서 가게에 붙여요', localStorage.getItem('gamjailson-qr-printed') === '1', '/o/qr'],
+  ];
+  const doneCount = missions.filter((m) => m[2]).length;
+  const showMissions = !!prog && !!store && (prog.confirmed === 0 || store.bizStatus !== 'verified');
   return (
     <div className="phone owner">
       <div className="top brown">
-        <div style={{ fontWeight: 700, opacity: 0.9 }}>망원 국수집</div>
+        <div style={{ fontWeight: 700, opacity: 0.9 }}>{store?.name ?? ''}</div>
         <h1 style={{ fontSize: 30 }}>오늘 근무</h1>
       </div>
       <div className="body">
+        {showMissions && (
+          <div className="card" style={{ gap: 4 }}>
+            <div className="row"><h2 style={{ fontSize: 20 }}>시작 미션</h2><span className="pill orange">{doneCount}/{missions.length}</span></div>
+            <div className="small muted" style={{ marginBottom: 4 }}>하나씩 끝내면 바로 일손을 구할 수 있어요.</div>
+            {missions.map(([t, sub, done, to], i) => {
+              const inner = (<><span className="dot">{done ? '✓' : i + 1}</span><span style={{ flex: 1 }}><b className="mt">{t}</b><span className="small muted" style={{ display: 'block' }}>{sub}</span></span>{!done && to && <span style={{ color: 'var(--owner)' }}><Icon name="chev" size={20} /></span>}</>);
+              return !done && to ? <Link key={t} to={to} className="mission">{inner}</Link> : <div key={t} className={`mission${done ? ' done' : ''}`}>{inner}</div>;
+            })}
+          </div>
+        )}
         {list?.length === 0 && <p className="muted">오늘 확정된 분이 없어요.</p>}
         {list?.map(({ application: a, senior }) => {
           const j = jobOf(a.jobId);
@@ -40,7 +61,8 @@ export default function Today() {
         })}
         <div className="card" style={{ border: 'none' }}>
           <h2 style={{ fontSize: 20 }}>가게 출근용 QR</h2>
-          <div className="small muted">인쇄해서 주방 입구에 붙여 두세요. 위치가 안 잡힐 때 일하시는 분이 찍어요. (QR 인쇄는 다음 작업)</div>
+          <div className="small muted">인쇄해서 주방 입구에 붙여 두세요. 위치가 안 잡힐 때 일하시는 분이 휴대폰 카메라로 찍으면 출근돼요. 최저임금 안내도 같이 들어가요.</div>
+          <Link className="ghost" to="/o/qr" style={{ borderColor: 'var(--owner)', color: 'var(--owner)' }}>출근 QR 인쇄하기</Link>
         </div>
       </div>
       <TabBar items={ownerTabs} />

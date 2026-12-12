@@ -158,3 +158,30 @@ a.card:active{transform:scale(.985)}
 .check-row input { width: 24px; height: 24px; accent-color: var(--leaf); flex: none; }
 .celebrate { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 8px; }
 .celebrate .big-emoji { font-size: 72px; line-height: 1; }
+.check-row.owner-on { border-color: var(--owner); background: var(--owner-tint); }
+.check-row.owner-on input { accent-color: var(--owner); }
+
+/* 출근 QR 인쇄 */
+.print-sheet { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.ps-brand { display: flex; align-items: center; gap: 10px; font: 22px Jua, sans-serif; color: var(--owner); }
+.ps-brand img { border-radius: 10px; }
+.ps-store { font-size: 28px; font-weight: 800; }
+.ps-qr { width: 100%; max-width: 300px; aspect-ratio: 1; display: grid; place-items: center; }
+.ps-how { text-align: left; margin: 0; padding-left: 22px; font-size: 17px; line-height: 1.7; }
+.ps-wage { width: 100%; border-top: 2px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
+.ps-note { font-size: 12.5px; color: var(--soft); }
+.mission { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.mission .dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; flex: none; background: var(--owner-tint); color: var(--owner); }
+.mission.done .dot { background: var(--owner); color: #fff; }
+.mission.done .mt { color: var(--soft); text-decoration: line-through; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff !important; }
+  .no-print, .tabbar, .preview-bar, .toast { display: none !important; }
+  .qr-page, .qr-page .body { padding: 0 !important; background: #fff !important; box-shadow: none !important; max-width: none !important; }
+  .print-sheet { border: none; gap: 24px; }
+  .ps-store { font-size: 40px; }
+  .ps-qr { max-width: 110mm; }
+  .ps-how { font-size: 22px; }
+  .ps-wage { font-size: 20px; }
+}

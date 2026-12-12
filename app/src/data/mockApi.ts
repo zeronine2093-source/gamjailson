@@ -1,6 +1,6 @@
 import { shouldAutoConfirm } from '../domain/confirm';
 import { dailyContract, monthlyStatement } from '../domain/documents';
-import { minutesBetween, wageFor } from '../domain/fees';
+import { jobPay } from '../domain/fees';
 import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
 import { seniorRecord, storeRecord, storeRecordLine } from '../domain/reputation';
@@ -10,7 +10,7 @@ import { distanceLabels, ownerPhones, seed, today } from './seed';
 
 type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[] };
 
-const KEY = 'gamjailson-mock-v4';
+const KEY = 'gamjailson-mock-v5';
 /** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
 const CONTACT_VISIBLE: ApplicationStatus[] = ['confirmed', 'checked_in', 'checked_out', 'completed'];
 
@@ -127,10 +127,33 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       return setStatus(aid, 'checked_out', { checkOutAt: new Date().toISOString() });
     },
     async createJob(storeId, input: NewJobInput) {
-      const j: Job = { id: id('job'), storeId, status: 'open', ...input };
+      const j: Job = { id: id('job'), storeId, status: 'open', ...input, fivePlus: !!store(storeId).fivePlus };
       state.jobs.push(j);
       save();
       return j;
+    },
+    async storeInfo(storeId) {
+      return { ...store(storeId) };
+    },
+    async setFivePlus(storeId, v) {
+      store(storeId).fivePlus = v;
+      save();
+    },
+    async ownerProgress(storeId) {
+      const mine = state.jobs.filter((j) => j.storeId === storeId);
+      const confirmed = state.applications.filter((a) => CONTACT_VISIBLE.includes(a.status) && mine.some((j) => j.id === a.jobId)).length;
+      return { jobs: mine.length, confirmed };
+    },
+    async storeQr(storeId) {
+      return `demo-${storeId}`;
+    },
+    async checkInByQr(seniorId, storeId, secret) {
+      if (secret !== `demo-${storeId}`) throw new Error('QR이 맞지 않아요');
+      const a = state.applications.find((x) => x.seniorId === seniorId && x.status === 'confirmed' && job(x.jobId)?.storeId === storeId && job(x.jobId)?.date === today());
+      if (!a) throw new Error('오늘 이 가게에서 확정된 일이 없어요');
+      if (!a.contractAgreedAt) throw new Error('근로계약서에 먼저 동의해 주세요');
+      setStatus(a.id, 'checked_in', { checkInAt: new Date().toISOString(), checkInMethod: 'qr' });
+      return a.id;
     },
     async ownerJobs(storeId) {
       return state.jobs.filter((j) => j.storeId === storeId);
@@ -200,7 +223,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
         .map(({ a, j }) => ({
           seniorId: a.seniorId,
           seniorName: state.seniors.find((s) => s.id === a.seniorId)!.name,
-          dailyWage: wageFor(j.hourlyWage, minutesBetween(j.start, j.end)),
+          dailyWage: jobPay(j),
         }));
       return monthlyStatement(shifts);
     },
@@ -220,7 +243,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       const done = state.applications.filter((a) => a.seniorId === seniorId && a.status === 'completed' && job(a.jobId)!.date.startsWith(month));
       const total = done.reduce((sum, a) => {
         const j = job(a.jobId)!;
-        return sum + wageFor(j.hourlyWage, minutesBetween(j.start, j.end));
+        return sum + jobPay(j);
       }, 0);
       return { count: done.length, total };
     },

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
 import { conversionFee } from '../../domain/conversion';
-import { minutesBetween, platformFee, wageFor, won } from '../../domain/fees';
+import { jobPay, minutesBetween, platformFee, won } from '../../domain/fees';
 import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
 import { Back, clock, hoursLabel, useData } from '../../components/ui';
@@ -37,7 +37,7 @@ export default function Review() {
   }
 
   const minutes = minutesBetween(job.start, job.end);
-  const wage = wageFor(job.hourlyWage, minutes);
+  const wage = jobPay(job);
   const fee = platformFee(wage);
   const monthly = job.hourlyWage * 4 * 22; // 하루 4시간 × 22일 예시
   const convFee = conversionFee(monthly);

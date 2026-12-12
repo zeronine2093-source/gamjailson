@@ -1,5 +1,6 @@
 import type React from 'react';
 import { toKorean } from '../data/errors';
+import { formatBizNo, normalizeBizNo, validBizNo } from '../domain/bizno';
 import { useState } from 'react';
 import { session } from '../data';
 import { useNavigate } from 'react-router-dom';
@@ -23,7 +24,7 @@ export default function Onboard() {
   const next = peekNext();
   // 공고 올리다 왔으면 사장님, 지원하다 왔으면 일하는 분으로 미리 골라 둬요
   const [role, setRole] = useState<'senior' | 'owner' | undefined>(next?.startsWith('/o') ? 'owner' : next?.startsWith('/s') ? 'senior' : undefined);
-  const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '' });
+  const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '', five: '' });
   const [pos, setPos] = useState<{ lat: number; lng: number }>();
   const [agree, setAgree] = useState(false);
   const [err, setErr] = useState('');
@@ -48,7 +49,7 @@ export default function Onboard() {
         const s = await supabase.from('seniors').upsert({ id: uid, age_band: f.age, district: `${f.city} ${f.gu}`, experience: f.exp, wanted_tasks: tasks, disclosure_agreed_at: new Date().toISOString() });
         if (s.error) throw s.error;
       } else {
-        const s = await supabase.from('stores').insert({ owner_id: uid, name: f.store, category: f.cat, address: f.addr, biz_no: f.biz, lat: pos!.lat, lng: pos!.lng });
+        const s = await supabase.from('stores').insert({ owner_id: uid, name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', lat: pos!.lat, lng: pos!.lng });
         if (s.error) throw s.error;
       }
       await loadSession();
@@ -65,7 +66,7 @@ export default function Onboard() {
     !!role,
     !!f.name.trim() && phoneOk,
     role === 'owner' ? !!(f.store && f.cat) : !!(f.age && f.gu),
-    role === 'owner' ? !!(f.addr && f.biz && pos) : tasks.length > 0,
+    role === 'owner' ? !!(f.addr && validBizNo(f.biz) && f.five && pos) : tasks.length > 0,
     agree,
   ][step];
   const last = step === steps;
@@ -189,6 +190,16 @@ export default function Onboard() {
             <Title t={<>가게 주소와<br />사업자 정보를 알려 주세요</>} sub="근로계약서와 출근 확인에 쓰여요. 손님에게 사업자번호는 보이지 않아요." />
             <label className="field">가게 주소<input value={f.addr} onChange={set('addr')} placeholder="예: 대구 중구 큰장로26길 …" /></label>
             <label className="field">사업자등록번호<input value={f.biz} onChange={set('biz')} inputMode="numeric" placeholder="000-00-00000" /></label>
+            {normalizeBizNo(f.biz).length === 10 && !validBizNo(f.biz) && <p className="err" style={{ margin: 0 }}>사업자등록번호가 맞지 않아요. 다시 확인해 주세요.</p>}
+            {validBizNo(f.biz) && <div className="small" style={{ color: 'var(--owner)', fontWeight: 700 }}>번호 형식 확인됨 · 가입 뒤 감자일손이 사업자 상태를 한 번 더 확인해요</div>}
+            <div className="field">일하는 직원 수 <span className="small muted" style={{ fontWeight: 400 }}>(사장님 빼고, 아르바이트 포함 평소 인원)</span>
+              <div className="grid2">
+                {([['4', '4명 이하'], ['5+', '5명 이상']] as const).map(([v, t]) => (
+                  <button key={v} type="button" onClick={() => setF({ ...f, five: v })} style={{ ...tile(f.five === v), minHeight: 64 }}>{t}</button>
+                ))}
+              </div>
+              <span className="small muted" style={{ fontWeight: 400 }}>5명 이상이면 법에 따라 밤(22시~6시)·8시간 넘는 근무에 50%를 더 드려야 해요. 앱이 급여와 계약서에 자동으로 넣어요.</span>
+            </div>
             <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => navigator.geolocation.getCurrentPosition((p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
               <Icon name="pin" />{pos ? '가게 위치 저장됨' : '지금 가게에 있어요, 위치 저장'}
             </button>

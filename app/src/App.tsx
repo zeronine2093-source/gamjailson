@@ -5,6 +5,8 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from './data/supabase';
 import { toKorean } from './data/errors';
 import Onboard from './screens/Onboard';
+import QrPrint from './screens/owner/QrPrint';
+import QrCheckin from './screens/senior/QrCheckin';
 import Verify from './screens/Verify';
 import Admin, { PreviewBar } from './screens/admin/Admin';
 import Start from './screens/senior/Start';
@@ -87,7 +89,7 @@ function SessionGate({ children }: { children: ReactElement }) {
 /** 로그인이 필요한 화면: 손님이면 로그인 화면으로 보내고, 끝나면 돌아와요 */
 function Need({ children }: { children: ReactElement }) {
   const loc = useLocation();
-  if (live && needsLogin(loc.pathname)) return <Navigate to="/" replace />;
+  if (live && needsLogin(loc.pathname + loc.search)) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -127,6 +129,8 @@ function AppRoutes() {
       <Route path="/o/today" element={<Need><Today /></Need>} />
       <Route path="/o/review/:id" element={<Need><Review /></Need>} />
       <Route path="/o/docs" element={<Need><Docs /></Need>} />
+      <Route path="/o/qr" element={<Need><QrPrint /></Need>} />
+      <Route path="/s/qr" element={<Need><QrCheckin /></Need>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

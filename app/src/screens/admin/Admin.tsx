@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { startPreview } from '../../data';
 import { supabase, signOut } from '../../data/supabase';
 import { toKorean } from '../../data/errors';
+import { BIZ_STATUS_LABEL, type BizStatus } from '../../domain/bizno';
 
 type Overview = { seniors: number; owners: number; stores: number; open_jobs: number; applications: number; completed: number };
+type AdminStore = { id: string; name: string; category: string; address: string; biz_no: string; biz_status: BizStatus };
 type Signal = { store_id: string; senior_id: string; shifts: number; last_date: string; quiet_days: number; store_still_posting: boolean };
 
 const ICON = {
@@ -17,10 +19,18 @@ export default function Admin() {
   const [ov, setOv] = useState<Overview>();
   const [signals, setSignals] = useState<Signal[]>();
   const [err, setErr] = useState('');
+  const [stores, setStores] = useState<AdminStore[]>();
+  const loadStores = () => supabase?.rpc('admin_stores').then(({ data, error }) => (error ? setErr(toKorean(error)) : setStores(data as AdminStore[])));
+  async function setBiz(id: string, status: BizStatus) {
+    const { error } = await supabase!.rpc('admin_set_biz_status', { p_store: id, p_status: status });
+    if (error) setErr(toKorean(error));
+    loadStores();
+  }
 
   useEffect(() => {
     if (!supabase) return;
     supabase.rpc('admin_overview').then(({ data, error }) => (error ? setErr(toKorean(error)) : setOv((data as Overview[])[0])));
+    loadStores();
     supabase.rpc('admin_dropoff_signals').then(({ data, error }) => (error ? setErr(toKorean(error)) : setSignals(data as Signal[])));
   }, []);
 
@@ -55,6 +65,22 @@ export default function Admin() {
             <div key={label} className="stat"><b>{n ?? '…'}</b><span>{label}</span></div>
           ))}
         </div>
+
+        <div className="section-title"><h2>사업자 확인</h2><span>{stores ? `대기 ${stores.filter((s) => s.biz_status === 'pending').length}곳` : ''}</span></div>
+        {stores?.length === 0 && <p className="small muted" style={{ margin: 0 }}>아직 가입한 가게가 없어요.</p>}
+        {stores?.map((s) => (
+          <div key={s.id} className="card" style={{ gap: 6 }}>
+            <div className="row"><b>{s.name}</b><span className={`pill ${s.biz_status === 'verified' ? 'green' : s.biz_status === 'rejected' ? 'rose' : 'yolk'}`}>{BIZ_STATUS_LABEL[s.biz_status]}</span></div>
+            <div className="small muted">{s.category} · {s.address}</div>
+            <div className="small">사업자번호 <b>{s.biz_no}</b> · <a href="https://www.hometax.go.kr" target="_blank" rel="noreferrer" style={{ color: 'var(--leaf)', fontWeight: 700 }}>홈택스에서 상태 조회</a></div>
+            {s.biz_status !== 'verified' && (
+              <div className="grid2">
+                <button className="ghost" type="button" onClick={() => setBiz(s.id, 'verified')}>확인 완료</button>
+                {s.biz_status !== 'rejected' && <button className="ghost" type="button" onClick={() => setBiz(s.id, 'rejected')}>확인 안 됨</button>}
+              </div>
+            )}
+          </div>
+        ))}
 
         <div className="section-title"><h2>화면 미리보기</h2><span>예시 데이터</span></div>
         <div className="grid2">
@@ -95,7 +121,7 @@ export default function Admin() {
 export function PreviewBar() {
   const nav = useNavigate();
   return (
-    <button type="button" onClick={() => nav('/admin')} style={{ position: 'fixed', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 40, border: 'none', borderRadius: 99, padding: '8px 16px', minHeight: 40, background: 'var(--ink)', color: '#fff', fontWeight: 700, fontSize: 14, boxShadow: '0 6px 16px rgba(0,0,0,.25)', cursor: 'pointer' }}>
+    <button type="button" className="no-print" onClick={() => nav('/admin')} style={{ position: 'fixed', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 40, border: 'none', borderRadius: 99, padding: '8px 16px', minHeight: 40, background: 'var(--ink)', color: '#fff', fontWeight: 700, fontSize: 14, boxShadow: '0 6px 16px rgba(0,0,0,.25)', cursor: 'pointer' }}>
       미리보기 중 · 관리자 화면으로
     </button>
   );
