@@ -40,7 +40,7 @@ export default function Today() {
         })}
         <div className="card" style={{ border: 'none' }}>
           <h2 style={{ fontSize: 20 }}>가게 출근용 QR</h2>
-          <div className="small muted">인쇄해서 주방 입구에 붙여 두세요. 위치가 안 잡힐 때 어르신이 찍어요. (QR 인쇄는 다음 작업)</div>
+          <div className="small muted">인쇄해서 주방 입구에 붙여 두세요. 위치가 안 잡힐 때 일하시는 분이 찍어요. (QR 인쇄는 다음 작업)</div>
         </div>
       </div>
       <TabBar items={ownerTabs} />

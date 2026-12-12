@@ -95,3 +95,75 @@ export function clock(iso?: string) {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+
+/* ---------- 업무별 아이콘·색 ---------- */
+type TaskKind = 'kitchen' | 'dish' | 'serve' | 'shop' | 'carry' | 'build' | 'clean' | 'other';
+const TASK_STYLE: Record<TaskKind, { bg: string; fg: string; path: ReactNode; label: string }> = {
+  kitchen: { bg: '#fff1d6', fg: '#c26a00', label: '주방', path: <><path d="M6 13h12v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /><path d="M5 13h14" /><path d="M8 13a4 4 0 1 1 8 0" /><path d="M12 5V3" /></> },
+  dish: { bg: '#e3f1fb', fg: '#1d6fa8', label: '설거지', path: <><circle cx="12" cy="13" r="7" /><circle cx="12" cy="13" r="3" /><path d="M7 3c1 1.5 1 2.5 0 4M12 2c1 1.5 1 2.5 0 4" /></> },
+  serve: { bg: '#fde9e7', fg: '#c0392b', label: '서빙', path: <><path d="M4 17h16" /><path d="M6 17a6 6 0 0 1 12 0" /><path d="M12 9V7" /><path d="M3 20h18" /></> },
+  shop: { bg: '#ecebfd', fg: '#5b3cc4', label: '매장', path: <><path d="M4 9l1.5-5h13L20 9" /><path d="M4 9h16v2a3 3 0 0 1-6 0 3 3 0 0 1-4 0 3 3 0 0 1-6 0z" /><path d="M5 13v7h14v-7" /></> },
+  carry: { bg: '#efe6dc', fg: '#7a4a1e', label: '운반', path: <><path d="M3 7h11v9H3z" /><path d="M14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></> },
+  build: { bg: '#fff4cc', fg: '#9a6b00', label: '현장', path: <><path d="M14 4l6 6-3 3-6-6z" /><path d="M11 7l-7 7 3 3 7-7" /><path d="M3 21h8" /></> },
+  clean: { bg: '#e2f5ea', fg: '#15803d', label: '청소', path: <><path d="M14 3l-3 9" /><path d="M7 12h8l2 9H5z" /><path d="M9 16v5M13 16v5" /></> },
+  other: { bg: '#f0ece4', fg: '#6b5e50', label: '기타', path: <><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></> },
+};
+
+export function taskKind(task: string): TaskKind {
+  if (/설거지/.test(task)) return 'dish';
+  if (/주방|재료|급식/.test(task)) return 'kitchen';
+  if (/서빙|홀/.test(task)) return 'serve';
+  if (/매장|진열|포장|판매/.test(task)) return 'shop';
+  if (/운반|상하차|물류|배달/.test(task)) return 'carry';
+  if (/현장|인테리어|시공|공사/.test(task)) return 'build';
+  if (/청소|정리/.test(task)) return 'clean';
+  return 'other';
+}
+
+export const TASK_FILTERS: { kind: TaskKind | 'all'; label: string }[] = [
+  { kind: 'all', label: '전체' },
+  { kind: 'kitchen', label: '주방' },
+  { kind: 'serve', label: '서빙' },
+  { kind: 'dish', label: '설거지' },
+  { kind: 'shop', label: '매장' },
+  { kind: 'build', label: '현장' },
+  { kind: 'carry', label: '운반' },
+  { kind: 'clean', label: '청소' },
+];
+
+export function TaskIcon({ task, kind, size = 56 }: { task?: string; kind?: TaskKind; size?: number }) {
+  const st = TASK_STYLE[kind ?? taskKind(task ?? '')];
+  return (
+    <span className="icon-tile" style={{ background: st.bg, color: st.fg, width: size, height: size, borderRadius: size * 0.3 }} aria-hidden="true">
+      <svg width={size * 0.5} height={size * 0.5} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{st.path}</svg>
+    </span>
+  );
+}
+
+export function Icon({ name, size = 18 }: { name: 'pin' | 'clock' | 'won' | 'people' | 'bolt' | 'shield' | 'star' | 'chev'; size?: number }) {
+  const p: Record<string, ReactNode> = {
+    pin: <><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
+    clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+    won: <><path d="M4 7l3 10 3-8 2 0 3 8 3-10" /><path d="M3 11h18M3 14h18" /></>,
+    people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2" /></>,
+    bolt: <path d="M13 2L4 14h7l-1 8 9-12h-7z" />,
+    shield: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></>,
+    star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
+    chev: <path d="M9 5l7 7-7 7" />,
+  };
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{p[name]}</svg>;
+}
+
+/** 공고에 붙는 배지 */
+export function jobBadges(job: { date: string; start: string; end: string; hourlyWage: number; headcount: number }): { text: string; cls: string }[] {
+  const out: { text: string; cls: string }[] = [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const mins = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const len = mins(job.end) - mins(job.start);
+  if (job.date === todayIso) out.push({ text: '오늘', cls: 'rose' });
+  if (job.hourlyWage >= 12_000) out.push({ text: '시급 높음', cls: 'yolk' });
+  if (len > 0 && len <= 180) out.push({ text: '짧게 3시간 이하', cls: 'sky' });
+  if (mins(job.start) < 9 * 60) out.push({ text: '아침 일찍', cls: 'violet' });
+  if (job.headcount >= 2) out.push({ text: `${job.headcount}명 모집`, cls: 'gray' });
+  return out.slice(0, 3);
+}

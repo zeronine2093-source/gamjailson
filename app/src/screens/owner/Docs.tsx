@@ -29,7 +29,7 @@ export default function Docs() {
       <div className="body">
         <div className="card" style={{ border: 'none' }}>
           <b>근로계약서</b>
-          <div className="small muted">확정할 때마다 일일 근로계약서가 자동으로 만들어지고, 어르신이 출근 전에 앱에서 동의해요. 근무마다 보관돼요.</div>
+          <div className="small muted">확정할 때마다 일일 근로계약서가 자동으로 만들어지고, 일하시는 분이 출근 전에 앱에서 동의해요. 근무마다 보관돼요.</div>
         </div>
         <div className="card" style={{ border: 'none' }}>
           <div className="row">

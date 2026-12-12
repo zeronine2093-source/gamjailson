@@ -1,7 +1,8 @@
 import { toKorean } from '../data/errors';
 import { useState } from 'react';
+import { session } from '../data';
 import { useNavigate } from 'react-router-dom';
-import { loadSession } from '../data';
+import { loadSession, peekNext, takeNext } from '../data';
 import { supabase } from '../data/supabase';
 import { DISCLOSURE } from '../domain/disclosure';
 
@@ -16,7 +17,9 @@ const CATS = ['한식·일반 식당', '분식·패스트푸드', '카페·베�
 /** 카카오 로그인 후 처음 한 번: 어르신/사장님 정보 */
 export default function Onboard() {
   const nav = useNavigate();
-  const [role, setRole] = useState<'senior' | 'owner'>();
+  const next = peekNext();
+  // 공고 올리다 왔으면 사장님, 지원하다 왔으면 일하는 분으로 미리 골라 둬요
+  const [role, setRole] = useState<'senior' | 'owner' | undefined>(next?.startsWith('/o') ? 'owner' : next?.startsWith('/s') ? 'senior' : undefined);
   const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '' });
   const [pos, setPos] = useState<{ lat: number; lng: number }>();
   const [agree, setAgree] = useState(false);
@@ -27,6 +30,11 @@ export default function Onboard() {
   async function save() {
     setErr('');
     try {
+      if (session.preview) {
+        // 관리자 미리보기: 관리자 계정을 덮어쓰지 않도록 저장하지 않고 다음 화면만 보여줘요
+        nav(role === 'senior' ? '/s/jobs' : '/o/post', { replace: true });
+        return;
+      }
       if (!supabase) return;
       const uid = (await supabase.auth.getUser()).data.user!.id;
       const p = await supabase.from('profiles').upsert({ id: uid, role, name: f.name.trim(), phone: f.phone.trim() });
@@ -39,7 +47,8 @@ export default function Onboard() {
         if (s.error) throw s.error;
       }
       await loadSession();
-      nav(role === 'senior' ? '/s/jobs' : '/o/post', { replace: true });
+      const back = takeNext();
+      nav(back && back.startsWith(role === 'senior' ? '/s' : '/o') ? back : role === 'senior' ? '/s/jobs' : '/o/post', { replace: true });
     } catch (e) {
       setErr(toKorean(e));
     }
@@ -49,7 +58,7 @@ export default function Onboard() {
 
   return (
     <div className={`phone${role === 'owner' ? ' owner' : ''}`}>
-      <div className={`top ${role === 'owner' ? 'brown' : 'yolk'}`}><h1>처음 오셨네요</h1></div>
+      <div className={`top ${role === 'owner' ? 'brown' : 'yolk'}`}><h1>처음 오셨네요</h1><div className="sub">1분이면 끝나요. 하려던 일로 바로 돌아가 드릴게요.</div></div>
       <div className="body">
         <div className="grid2">
           <button className="ghost" type="button" aria-pressed={role === 'senior'} onClick={() => setRole('senior')} style={role === 'senior' ? { borderColor: 'var(--leaf)', background: 'var(--leaf-tint)' } : undefined}>일하고 싶어요</button>
@@ -89,7 +98,7 @@ export default function Onboard() {
             <button className="ghost" type="button" onClick={() => navigator.geolocation.getCurrentPosition((p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
               {pos ? '가게 위치 저장됨 ✓' : '지금 가게에 있어요, 위치 저장'}
             </button>
-            <div className="small muted">어르신 출근 확인(가게 200m 안)에 쓰여요.</div>
+            <div className="small muted">일하시는 분 출근 확인(가게 200m 안)에 쓰여요.</div>
           </>
         )}
         {err && <p className="err">{err}</p>}

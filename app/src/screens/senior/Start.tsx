@@ -2,7 +2,8 @@ import { toKorean } from '../../data/errors';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DISCLOSURE } from '../../domain/disclosure';
-import { live } from '../../data';
+import { live, peekNext } from '../../data';
+import { TaskIcon } from '../../components/ui';
 import { signInWithKakao } from '../../data/supabase';
 
 // TODO(auth): 카카오 로그인 또는 문자 인증으로 교체. 지금은 화면 흐름만.
@@ -17,19 +18,10 @@ export default function Start() {
   const phoneOk = /^010-?\d{4}-?\d{4}$/.test(phone.trim());
 
   return (
-    <div className="phone" style={{ background: 'var(--yolk)' }}>
-      <div className="top" style={{ paddingTop: 48 }}>
-        <div style={{ font: '28px Jua, sans-serif' }}>감자일손</div>
-        <h1 style={{ fontSize: 40 }}>
-          집 근처에서,
-          <br />
-          원하는 시간만큼
-        </h1>
-        <p style={{ margin: 0 }}>휴대폰 번호만 있으면 시작할 수 있어요.</p>
-      </div>
+    <div className="phone" style={{ background: 'var(--paper)' }}>
+      <Hero />
       <form
-        className="body"
-        style={{ marginTop: 'auto', flex: 'none', background: 'var(--paper)', borderRadius: '28px 28px 0 0', padding: '28px 24px 36px', gap: 16 }}
+        className="sheet"
         onSubmit={(e) => {
           e.preventDefault();
           if (!sent) setSent(true);
@@ -78,26 +70,42 @@ export default function Start() {
   );
 }
 
+const PROPS: { kind: 'kitchen' | 'build' | 'shop'; text: string }[] = [
+  { kind: 'kitchen', text: '집 근처 가게의 짧은 일, 원하는 날만' },
+  { kind: 'shop', text: '일한 기록이 쌓여 다음 일이 쉬워져요' },
+  { kind: 'build', text: '계약서·급여 기록은 앱이 알아서' },
+];
+
+function Hero() {
+  return (
+    <div className="hero">
+      <div className="blob"><img src="./icon-512.png" alt="" /></div>
+      <span className="brand" style={{ fontSize: 30 }}>감자일손</span>
+      <h1 style={{ maxWidth: 230 }}>집 근처에서,<br />원하는 시간만큼</h1>
+      <div className="props">
+        {PROPS.map((p) => (
+          <div key={p.text} className="prop"><TaskIcon kind={p.kind} size={40} />{p.text}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function KakaoStart() {
   const [err, setErr] = useState('');
+  const next = peekNext();
   return (
     <div className="phone" style={{ background: 'var(--yolk)' }}>
-      <div className="top" style={{ paddingTop: 48 }}>
-        <div style={{ font: '28px Jua, sans-serif' }}>감자일손</div>
-        <h1 style={{ fontSize: 40 }}>
-          집 근처에서,
-          <br />
-          원하는 시간만큼
-        </h1>
-        <p style={{ margin: 0 }}>카카오톡 계정으로 바로 시작해요.</p>
-      </div>
-      <div className="body" style={{ marginTop: 'auto', flex: 'none', background: 'var(--paper)', borderRadius: '28px 28px 0 0', padding: '28px 24px 36px', gap: 16 }}>
-        <button type="button" className="big" style={{ background: '#FEE500', color: 'rgba(0,0,0,.85)' }} onClick={() => signInWithKakao().catch((e: Error) => setErr(toKorean(e)))}>
-          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style={{ marginRight: 10 }}><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1 1 .1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" /></svg>
-          카카오로 시작하기
+      <Hero />
+      <div className="sheet" style={{ marginTop: 'auto' }}>
+        {next && <div className="pill lgreen" style={{ alignSelf: 'center', fontSize: 15 }}>{next.startsWith('/o') ? '로그인하면 쓰던 공고를 이어서 올려요' : '로그인하면 바로 이어서 할 수 있어요'}</div>}
+        <button type="button" className="big" style={{ background: '#FEE500', color: 'rgba(0,0,0,.85)', boxShadow: '0 6px 16px rgba(200,170,0,.3)' }} onClick={() => signInWithKakao().catch((e: Error) => setErr(toKorean(e)))}>
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1 1 .1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" /></svg>
+          카카오로 3초 만에 시작하기
         </button>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
-        <p className="muted center small" style={{ margin: 0 }}>처음이시면 이름·동네·하고 싶은 일만 골라 주시면 돼요 (1분)</p>
+        <Link to="/s/jobs" className="ghost">로그인 없이 일자리 둘러보기</Link>
+        <p className="muted center small" style={{ margin: 0 }}>처음이시면 이름·동네만 적으면 돼요 (1분)</p>
       </div>
     </div>
   );

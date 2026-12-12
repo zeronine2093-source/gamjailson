@@ -25,7 +25,7 @@ export default function JobList() {
             {plan === 'plus' ? '기본으로 바꿔 보기 (시험용)' : '플러스로 바꿔 보기 (시험용)'}
           </button>
         </div>
-        <Link to="/s/jobs" className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>어르신 화면으로 바꿔 보기 (시험용)</Link>
+        <Link to="/s/jobs" className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>일하는 분 화면으로 바꿔 보기 (시험용)</Link>
       </div>
       <TabBar items={ownerTabs} />
     </div>
