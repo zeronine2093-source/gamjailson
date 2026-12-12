@@ -104,7 +104,6 @@ function KakaoStart() {
           카카오로 3초 만에 시작하기
         </button>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
-        <Link to="/s/jobs" className="ghost">로그인 없이 일자리 둘러보기</Link>
         <p className="muted center small" style={{ margin: 0 }}>처음이시면 이름·동네만 적으면 돼요 (1분)</p>
       </div>
     </div>

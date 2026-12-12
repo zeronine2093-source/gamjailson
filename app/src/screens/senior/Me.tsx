@@ -48,7 +48,7 @@ export default function Me() {
         </div>
 
         <div className="grid3">
-          {([['카카오 연결', 'shield', true], ['계좌 등록', 'won', false], ['보건증', 'star', false]] as const).map(([l, ic, done]) => (
+          {([['본인인증', 'shield', false], ['계좌 등록', 'won', false], ['보건증', 'star', false]] as const).map(([l, ic, done]) => (
             <div key={l} className="stat" style={{ gap: 6, padding: '14px 8px' }}>
               <span style={{ color: done ? 'var(--leaf)' : 'var(--faint)' }}><Icon name={ic} size={26} /></span>
               <b style={{ fontSize: 15 }}>{l}</b>
