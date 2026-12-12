@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#F7CF5C"/>
+  <!-- potato -->
+  <g transform="rotate(-8 256 300)">
+    <path d="M108 300 C100 232 170 196 240 206 C290 212 312 190 360 198 C420 210 432 290 404 340 C376 392 300 400 236 390 C160 380 114 356 108 300 Z" fill="#C98B4A" stroke="#8A3D12" stroke-width="12"/>
+    <circle cx="170" cy="280" r="9" fill="#8A3D12"/>
+    <circle cx="350" cy="240" r="8" fill="#8A3D12"/>
+    <circle cx="372" cy="320" r="9" fill="#8A3D12"/>
+    <circle cx="200" cy="350" r="8" fill="#8A3D12"/>
+    <!-- smile -->
+    <path d="M240 310 Q270 338 300 310" fill="none" stroke="#5A2508" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <!-- sprout -->
+  <path d="M262 205 C262 160 262 120 262 104" stroke="#2E7D32" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M262 120 C232 90 196 92 182 104 C200 130 238 134 262 120 Z" fill="#43A047"/>
+  <path d="M262 112 C292 76 334 80 346 92 C328 124 288 128 262 112 Z" fill="#66BB6A"/>
+</svg>
