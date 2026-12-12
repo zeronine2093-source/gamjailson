@@ -126,6 +126,7 @@ function AppRoutes() {
       <Route path="/o/post" element={<Post />} />
       <Route path="/o/jobs" element={<Need><JobList /></Need>} />
       <Route path="/o/jobs/:id" element={<Need><Applicants /></Need>} />
+      <Route path="/o/jobs/:id/edit" element={<Need><Post /></Need>} />
       <Route path="/o/today" element={<Need><Today /></Need>} />
       <Route path="/o/review/:id" element={<Need><Review /></Need>} />
       <Route path="/o/docs" element={<Need><Docs /></Need>} />

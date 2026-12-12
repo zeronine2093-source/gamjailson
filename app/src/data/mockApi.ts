@@ -1,4 +1,5 @@
 import { shouldAutoConfirm } from '../domain/confirm';
+import { editBlockReason, isCoreChange } from '../domain/jobEdit';
 import { dailyContract, monthlyStatement } from '../domain/documents';
 import { jobPay } from '../domain/fees';
 import type { HireProposal } from '../domain/conversion';
@@ -109,6 +110,39 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       const st = state.stores.find((x) => x.id === storeId);
       if (st) Object.assign(st, cs);
       save();
+    },
+    async ackJobChange(aid) {
+      setStatus(aid, app(aid).status, { jobChangedAt: undefined });
+    },
+    async cancelApplication(aid) {
+      const a = app(aid);
+      if (!(a.status === 'applied' || (a.status === 'confirmed' && a.jobChangedAt))) throw new Error('확정된 일은 사장님께 먼저 연락해 주세요');
+      const j = job(a.jobId)!;
+      if (j.status === 'filled') j.status = 'open';
+      setStatus(aid, 'cancelled');
+    },
+    async updateJob(jobId, input) {
+      const j = job(jobId)!;
+      const apps = state.applications.filter((a) => a.jobId === jobId);
+      const counts = {
+        active: apps.filter((a) => a.status === 'applied' || a.status === 'confirmed').length,
+        confirmed: apps.filter((a) => CONTACT_VISIBLE.includes(a.status)).length,
+        started: apps.filter((a) => ['checked_in', 'checked_out', 'completed', 'no_show'].includes(a.status)).length,
+      };
+      const after = { ...j, ...input };
+      const block = editBlockReason(j, after, counts);
+      if (block) throw new Error(block);
+      if (isCoreChange(j, after)) {
+        const now = new Date().toISOString();
+        apps.filter((a) => a.status === 'applied' || a.status === 'confirmed').forEach((a) => {
+          a.jobChangedAt = now;
+          if (a.status === 'confirmed') a.contractAgreedAt = undefined;
+        });
+      }
+      Object.assign(j, input);
+      if (j.status !== 'closed') j.status = counts.confirmed >= j.headcount ? 'filled' : 'open';
+      save();
+      return { ...j };
     },
     async myShifts(seniorId) {
       return state.applications

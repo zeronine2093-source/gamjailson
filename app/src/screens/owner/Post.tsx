@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { editBlockReason, isCoreChange } from '../../domain/jobEdit';
+import { toKorean } from '../../data/errors';
 import { api, needsLogin, session } from '../../data';
 import { today } from '../../data/seed';
 import { minutesBetween, payBreakdown, won } from '../../domain/fees';
@@ -16,6 +18,11 @@ const initial: Draft = { task: '주방 보조', date: today(), start: '11:00', e
 
 export default function Post() {
   const nav = useNavigate();
+  const { id: editId } = useParams();
+  const editing = useData(() => (editId ? api.ownerJobs(session.storeId).then((js) => js.find((j) => j.id === editId)) : Promise.resolve(undefined)), [editId]);
+  const apps = useData(() => (editId ? api.applicants(editId) : Promise.resolve([])), [editId]);
+  const [loadedEdit, setLoadedEdit] = useState(false);
+  const [saveErr, setSaveErr] = useState('');
   // 로그인하러 갔다 오면 쓰던 내용을 그대로 되살려요
   const [d, setD] = useState<Draft>(() => {
     try {
@@ -24,7 +31,13 @@ export default function Post() {
       return initial;
     }
   });
-  useEffect(() => sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)), [d]);
+  useEffect(() => {
+    if (editing && !loadedEdit) {
+      setD({ task: editing.task, date: editing.date, start: editing.start, end: editing.end, headcount: editing.headcount, wage: editing.hourlyWage, note: editing.note, todos: editing.todos ?? [] });
+      setLoadedEdit(true);
+    }
+  }, [editing, loadedEdit]);
+  useEffect(() => { if (!editId) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }, [d, editId]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD({ ...d, [k]: v });
 
   const st = useData(() => (session.storeId && !session.guest ? api.storeInfo(session.storeId) : Promise.resolve(undefined)), []);
@@ -37,7 +50,15 @@ export default function Post() {
   const pickTask = (t: string) => setD({ ...d, task: t, todos: todoOptions(t).slice(0, 2) });
   // 템플릿으로 만든 공고 문장 (AI 아님)
   const sentence = `${dayLabel(d.date)} ${timeRange(d.start, d.end)}, ${st?.name ?? '우리 가게'}에서 ${d.task} ${d.headcount}명 구해요. 시급 ${won(d.wage)}, 이날 ${won(pay.total)} 받아요.${d.todos.length ? ` 할 일은 ${d.todos.join(', ')}이에요.` : ''}${d.note ? ` ${d.note}` : ''}`;
+  const counts = {
+    active: apps?.filter((x) => x.application.status === 'applied' || x.application.status === 'confirmed').length ?? 0,
+    confirmed: apps?.filter((x) => ['confirmed', 'checked_in', 'checked_out', 'completed'].includes(x.application.status)).length ?? 0,
+    started: apps?.filter((x) => ['checked_in', 'checked_out', 'completed', 'no_show'].includes(x.application.status)).length ?? 0,
+  };
+  const after = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note };
+  const core = !!editing && isCoreChange(editing, after);
   const errors = [
+    editing && editBlockReason(editing, after, counts),
     min <= 0 && '끝나는 시간이 시작보다 늦어야 해요.',
     d.wage < MIN_HOURLY_WAGE && `시급은 최저임금(${won(MIN_HOURLY_WAGE)}) 이상이어야 해요.`,
     d.headcount < 1 && '1명 이상이어야 해요.',
@@ -45,11 +66,19 @@ export default function Post() {
 
   return (
     <div className="phone owner">
+      {editId ? (
+        <div className="top brown">
+          <button className="link" type="button" onClick={() => nav(`/o/jobs/${editId}`)} style={{ alignSelf: 'flex-start', color: '#fff' }}>‹ 지원자 보기</button>
+          <h1 style={{ fontSize: 26 }}>공고 고치기</h1>
+          <div className="sub">{counts.active > 0 ? `지원자 ${counts.active}명이 있어요` : '아직 지원자가 없어서 마음껏 고칠 수 있어요'}</div>
+        </div>
+      ) : (
       <div className="top brown">
         <span className="brand" style={{ fontSize: 22 }}><img src="./icon-192.png" alt="" width="28" height="28" style={{ borderRadius: 8 }} />감자일손 사장님</span>
         <h1 style={{ fontSize: 26 }}>오늘 필요한 일손,<br />3분이면 구해요</h1>
         <div className="sub">근로계약서·지급명세 자료는 앱이 알아서 만들어요.</div>
       </div>
+      )}
       <form
         className="body"
         onSubmit={async (e) => {
@@ -57,6 +86,15 @@ export default function Post() {
           if (errors.length) return;
           if (needsLogin('/o/post')) {
             nav('/');
+            return;
+          }
+          if (editId) {
+            try {
+              await api.updateJob(editId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos });
+              nav(`/o/jobs/${editId}`);
+            } catch (er) {
+              setSaveErr(toKorean(er as Error));
+            }
             return;
           }
           const j = await api.createJob(session.storeId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos });
@@ -120,13 +158,21 @@ export default function Post() {
           </div>
           <div className="small" style={{ background: 'var(--owner-tint)', borderRadius: 12, padding: '10px 12px', lineHeight: 1.6 }}>{sentence}</div>
         </div>
+        {editId && counts.active > 0 && (
+          <div className="card" style={{ gap: 6, background: core ? '#fff7df' : undefined, boxShadow: 'none' }}>
+            <b>{core ? '지원자에게 다시 확인을 받아요' : '고칠 때 알아 두세요'}</b>
+            <div className="small">날짜·시간·시급·업무를 바꾸면 지원자 {counts.active}명에게 바뀐 내용을 알리고 다시 확인을 받아요. 확정된 분은 바뀐 계약서에 다시 동의해야 출근할 수 있고, 원하면 불이익 없이 취소할 수 있어요.</div>
+            <div className="small muted">지원자가 있으면 시급은 올리기만 할 수 있어요. 안내 문구·할 일·모집 인원 늘리기는 바로 바뀌어요.</div>
+          </div>
+        )}
         {errors.map((m) => <p key={m} className="err" style={{ margin: 0 }}>{m}</p>)}
+        {saveErr && <p className="err" style={{ margin: 0 }}>{saveErr}</p>}
         <button className="big brown" type="submit" disabled={errors.length > 0}>
-          {session.guest ? '로그인하고 공고 올리기' : '공고 올리기'}
+          {editId ? (core && counts.active > 0 ? '고치고 지원자에게 알리기' : '고친 내용 저장') : session.guest ? '로그인하고 공고 올리기' : '공고 올리기'}
         </button>
         {session.guest && <p className="small muted center" style={{ margin: 0, display: 'flex', gap: 6, justifyContent: 'center' }}><Icon name="shield" size={16} />쓰신 내용은 로그인 뒤에도 그대로 남아 있어요</p>}
       </form>
-      {!session.guest && <TabBar items={ownerTabs} />}
+      {!session.guest && !editId && <TabBar items={ownerTabs} />}
     </div>
   );
 }

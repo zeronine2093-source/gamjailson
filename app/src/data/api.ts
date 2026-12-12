@@ -47,9 +47,15 @@ export interface Api {
   checkIn(applicationId: string, method: 'location' | 'qr'): Promise<Application>;
   undoCheckIn(applicationId: string): Promise<Application>;
   checkOut(applicationId: string): Promise<Application>;
+  /** 바뀐 조건 확인했어요 */
+  ackJobChange(applicationId: string): Promise<void>;
+  /** 신청 취소 (확정 전, 또는 사장님이 조건을 바꾼 확정 건) */
+  cancelApplication(applicationId: string): Promise<void>;
   // 사장님
   createJob(storeId: string, input: NewJobInput): Promise<Job>;
   ownerJobs(storeId: string): Promise<Job[]>;
+  /** 공고 수정. 지원자가 있으면 시급은 올리기만, 핵심 조건이 바뀌면 지원자에게 다시 확인받아요 */
+  updateJob(jobId: string, input: NewJobInput): Promise<Job>;
   ownerPlan(storeId: string): Promise<OwnerPlan>;
   setOwnerPlan(storeId: string, plan: OwnerPlan): Promise<void>; // 데모용, 실제로는 결제 후 서버가 바꿈
   confirmSettings(storeId: string): Promise<ConfirmSettings>;
