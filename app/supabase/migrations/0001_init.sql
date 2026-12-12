@@ -40,7 +40,7 @@ create table stores (
   lng double precision not null,
   biz_no text not null,          -- 사업자등록번호
   plan plan_t not null default 'basic',
-  checkin_secret text not null default encode(gen_random_bytes(16), 'hex') -- QR 출근 서명용
+  checkin_secret text not null default replace(gen_random_uuid()::text, '-', '') -- QR 출근 서명용
 );
 
 create table jobs (
