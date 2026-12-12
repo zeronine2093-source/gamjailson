@@ -146,3 +146,15 @@ a.card:active{transform:scale(.985)}
 .daychip[aria-pressed=true]{border-color:var(--leaf);background:var(--leaf-tint);color:var(--leaf)}
 .daychip[aria-pressed=true] .w{color:var(--leaf)}
 .scroll-x{padding-top:8px}
+
+/* 확정 방식 스위치 */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.switch-row input { appearance: none; width: 52px; height: 30px; border-radius: 99px; background: #d6d3cc; position: relative; flex: none; transition: background .15s; cursor: pointer; }
+.switch-row input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s; }
+.switch-row input:checked { background: var(--owner); }
+.switch-row input:checked::after { left: 25px; }
+.check-row { display: flex; gap: 12px; align-items: center; padding: 14px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-size: 18px; font-weight: 600; cursor: pointer; }
+.check-row.on { border-color: var(--leaf); background: var(--leaf-tint); }
+.check-row input { width: 24px; height: 24px; accent-color: var(--leaf); flex: none; }
+.celebrate { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 8px; }
+.celebrate .big-emoji { font-size: 72px; line-height: 1; }

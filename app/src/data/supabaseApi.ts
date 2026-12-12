@@ -10,10 +10,10 @@ import type { Api, ApplicantView, JobView, MyShift } from './api';
 
 // DB 행 → 앱 모델
 type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status'] };
-type StoreRow = { id: string; name: string; category: string; address: string; lat: number; lng: number; plan: OwnerPlan };
+type StoreRow = { id: string; name: string; category: string; address: string; lat: number; lng: number; plan: OwnerPlan; auto_confirm_first?: boolean; auto_confirm_regulars?: boolean };
 const hm = (t: string) => t.slice(0, 5);
 const toJob = (r: JobRow): Job => ({ id: r.id, storeId: r.store_id, task: r.task, date: r.date, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, status: r.status });
-const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat, lng: r.lng });
+const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat, lng: r.lng, autoFirst: !!r.auto_confirm_first, autoRegulars: !!r.auto_confirm_regulars });
 
 export function createSupabaseApi(db: SupabaseClient): Api {
   const listeners = new Set<() => void>();
@@ -41,25 +41,26 @@ export function createSupabaseApi(db: SupabaseClient): Api {
 
   async function getAppRow(id: string): Promise<Application> {
     const r = must(await db.from('applications').select('*').eq('id', id).single()) as Record<string, string>;
-    return { id: r.id, jobId: r.job_id, seniorId: r.senior_id, status: r.status as ApplicationStatus, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined };
+    return { id: r.id, jobId: r.job_id, seniorId: r.senior_id, status: r.status as ApplicationStatus, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined, message: r.message ?? undefined };
   }
 
   async function shiftOf(a: Application, ownerPhone?: string): Promise<MyShift> {
-    const row = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan)').eq('id', a.jobId).single()) as JobRow & { stores: StoreRow };
+    const row = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars)').eq('id', a.jobId).single()) as JobRow & { stores: StoreRow };
     return { application: a, view: await jobView(row, ownerPhone) };
   }
 
   return {
     async listJobs(_seniorId, from, to) {
-      const rows = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan)').eq('status', 'open').gte('date', from).lte('date', to).order('date').order('start_time')) as (JobRow & { stores: StoreRow })[];
+      const rows = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars)').eq('status', 'open').gte('date', from).lte('date', to).order('date').order('start_time')) as (JobRow & { stores: StoreRow })[];
       return Promise.all(rows.map((r) => jobView(r)));
     },
     async getJob(_s, jobId) {
-      const r = (await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan)').eq('id', jobId).maybeSingle()).data as (JobRow & { stores: StoreRow }) | null;
+      const r = (await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars)').eq('id', jobId).maybeSingle()).data as (JobRow & { stores: StoreRow }) | null;
       return r ? jobView(r) : undefined;
     },
-    async apply(_s, jobId) {
-      const r = must(await db.from('applications').insert({ job_id: jobId, senior_id: await me() }).select('id').single()) as { id: string };
+    async apply(_s, jobId, message) {
+      // 가게가 바로 확정을 켜 두었으면 DB 트리거가 confirmed 로 바꿔요
+      const r = must(await db.from('applications').insert({ job_id: jobId, senior_id: await me(), message: message ?? null }).select('id').single()) as { id: string };
       changed();
       return getAppRow(r.id);
     },
@@ -85,6 +86,13 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     async ownerJobs(storeId) {
       return (must(await db.from('jobs').select('*').eq('store_id', storeId).order('date')) as JobRow[]).map(toJob);
     },
+    async confirmSettings(storeId) {
+      const r = must(await db.from('stores').select('auto_confirm_first,auto_confirm_regulars').eq('id', storeId).single()) as { auto_confirm_first: boolean; auto_confirm_regulars: boolean };
+      return { autoFirst: r.auto_confirm_first, autoRegulars: r.auto_confirm_regulars };
+    },
+    async setConfirmSettings(storeId, cs) {
+      await mutate('set_confirm_settings', { p_store: storeId, p_first: cs.autoFirst, p_regulars: cs.autoRegulars });
+    },
     async ownerPlan(storeId) {
       return ((must(await db.from('stores').select('plan').eq('id', storeId).single()) as { plan: OwnerPlan }).plan);
     },
@@ -94,11 +102,13 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     async applicants(jobId) {
       type Row = { application_id: string; status: ApplicationStatus; senior_id: string; name: string; age_band: string; experience: string; phone: string | null; worked: number; good_pct: number | null; attendance_pct: number | null; no_show: number | null; late: number | null };
       const rows = await rpc<Row[]>('applicants_for_job', { p_job: jobId });
+      const msgs = await rpc<{ application_id: string; message: string }[]>('application_messages', { p_job: jobId }).catch(() => []);
+      const msgOf = new Map(msgs.map((m) => [m.application_id, m.message]));
       const plan = rows.length && rows[0].attendance_pct !== undefined && rows[0].no_show !== null ? 'plus' : 'basic';
       return rows.map((r): ApplicantView => {
         const rec: SeniorRecord = { confirmed: 0, worked: r.worked, noShow: r.no_show ?? 0, late: r.late ?? 0, attendancePercent: r.attendance_pct ?? undefined, rating: { count: 0, good: 0, goodPercent: r.good_pct ?? undefined }, byTask: [], regularStores: 0 };
         return {
-          application: { id: r.application_id, jobId, seniorId: r.senior_id, status: r.status },
+          application: { id: r.application_id, jobId, seniorId: r.senior_id, status: r.status, message: msgOf.get(r.application_id) },
           senior: { id: r.senior_id, name: r.name, ageBand: r.age_band, district: '', experience: r.experience, phone: r.phone ?? undefined },
           record: disclose(rec, plan),
         };
