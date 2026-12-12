@@ -22,6 +22,7 @@ export default function Applicants() {
         <Back to="/o/jobs">내 공고</Back>
         <h1 style={{ fontSize: 26 }}>{dayLabel(job.date)} {job.task}</h1>
         <div style={{ opacity: 0.92 }}>{timeRange(job.start, job.end)} · {job.headcount}명 구함 · 지원 {list.length}명</div>
+        <Link to={`/o/jobs/${job.id}/edit`} className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(255,255,255,.22)', color: '#fff', padding: '6px 14px' }}>공고 고치기</Link>
       </div>
       <div className="body">
         {list.length === 0 && <p className="muted">아직 지원한 분이 없어요. 지원이 오면 문자로 알려 드려요.</p>}
@@ -31,7 +32,7 @@ export default function Applicants() {
             <div key={a.id} className={`card${on ? ' on' : ''}`} style={full && !on ? { opacity: 0.55 } : undefined}>
               <div className="row" style={{ alignItems: 'baseline' }}>
                 <h2 style={{ fontSize: 23 }}>{senior.name} 님</h2>
-                <span className="small muted" style={{ fontWeight: 700 }}>{senior.ageBand}</span>
+                <span className="small muted" style={{ fontWeight: 700 }}>{a.jobChangedAt && <span className="pill yolk" style={{ marginRight: 6 }}>바뀐 조건 확인 중</span>}{senior.ageBand}</span>
               </div>
               <div className="small">{senior.experience}</div>
               {a.message && <div className="small" style={{ background: '#fff7df', borderRadius: 10, padding: '8px 10px', fontWeight: 600 }}>💬 “{a.message}”</div>}

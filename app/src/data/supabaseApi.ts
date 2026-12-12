@@ -41,7 +41,7 @@ export function createSupabaseApi(db: SupabaseClient): Api {
 
   async function getAppRow(id: string): Promise<Application> {
     const r = must(await db.from('applications').select('*').eq('id', id).single()) as Record<string, string>;
-    return { id: r.id, jobId: r.job_id, seniorId: r.senior_id, status: r.status as ApplicationStatus, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined, message: r.message ?? undefined };
+    return { id: r.id, jobId: r.job_id, seniorId: r.senior_id, status: r.status as ApplicationStatus, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined, message: r.message ?? undefined, jobChangedAt: r.job_changed_at ?? undefined };
   }
 
   async function shiftOf(a: Application, ownerPhone?: string): Promise<MyShift> {
@@ -67,7 +67,10 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     async myShifts() {
       const rows = await rpc<{ application_id: string; status: ApplicationStatus; check_in_at: string | null; check_out_at: string | null; check_in_method: string | null; contract_agreed_at: string | null; job_id: string; owner_phone: string | null }[]>('my_shifts');
       const uid = await me();
-      return Promise.all(rows.map((r) => shiftOf({ id: r.application_id, jobId: r.job_id, seniorId: uid, status: r.status, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined }, r.owner_phone ?? undefined)));
+      const ids = rows.map((r) => r.application_id);
+      const ch = ids.length ? (must(await db.from('applications').select('id,job_changed_at').in('id', ids)) as { id: string; job_changed_at: string | null }[]) : [];
+      const changed = new Map(ch.map((c) => [c.id, c.job_changed_at ?? undefined]));
+      return Promise.all(rows.map((r) => shiftOf({ id: r.application_id, jobId: r.job_id, seniorId: uid, status: r.status, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined, jobChangedAt: changed.get(r.application_id) }, r.owner_phone ?? undefined)));
     },
     async checkIn(id, method) {
       // 위치 확인은 서버에서 다시 함. QR은 가게 비밀값이 필요 (TODO: 카메라 스캔)
@@ -78,6 +81,13 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     },
     async undoCheckIn(id) { await mutate('undo_check_in', { p_app: id }); return getAppRow(id); },
     async checkOut(id) { await mutate('check_out', { p_app: id }); return getAppRow(id); },
+    async ackJobChange(id) { await mutate('ack_job_change', { p_app: id }); },
+    async cancelApplication(id) { await mutate('cancel_application', { p_app: id }); },
+    async updateJob(jobId, i) {
+      const r = must(await db.from('jobs').update({ task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [] }).eq('id', jobId).select('*').single()) as JobRow;
+      changed();
+      return toJob(r);
+    },
     async createJob(storeId, i) {
       const r = must(await db.from('jobs').insert({ store_id: storeId, task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [] }).select('*').single()) as JobRow;
       changed();
@@ -122,11 +132,13 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       const rows = await rpc<Row[]>('applicants_for_job', { p_job: jobId });
       const msgs = await rpc<{ application_id: string; message: string }[]>('application_messages', { p_job: jobId }).catch(() => []);
       const msgOf = new Map(msgs.map((m) => [m.application_id, m.message]));
+      const chRows = (await db.from('applications').select('id,job_changed_at').eq('job_id', jobId)).data as { id: string; job_changed_at: string | null }[] | null;
+      const chOf = new Map((chRows ?? []).map((c) => [c.id, c.job_changed_at ?? undefined]));
       const plan = rows.length && rows[0].attendance_pct !== undefined && rows[0].no_show !== null ? 'plus' : 'basic';
       return rows.map((r): ApplicantView => {
         const rec: SeniorRecord = { confirmed: 0, worked: r.worked, noShow: r.no_show ?? 0, late: r.late ?? 0, attendancePercent: r.attendance_pct ?? undefined, rating: { count: 0, good: 0, goodPercent: r.good_pct ?? undefined }, byTask: [], regularStores: 0 };
         return {
-          application: { id: r.application_id, jobId, seniorId: r.senior_id, status: r.status, message: msgOf.get(r.application_id) },
+          application: { id: r.application_id, jobId, seniorId: r.senior_id, status: r.status, message: msgOf.get(r.application_id), jobChangedAt: chOf.get(r.application_id) },
           senior: { id: r.senior_id, name: r.name, ageBand: r.age_band, district: '', experience: r.experience, phone: r.phone ?? undefined },
           record: disclose(rec, plan),
         };

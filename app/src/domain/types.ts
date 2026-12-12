@@ -55,6 +55,8 @@ export interface Application {
   checkInMethod?: 'location' | 'qr';
   contractAgreedAt?: string; // 어르신이 일일 근로계약서에 동의한 시각 (출근 전 필수)
   message?: string; // 지원할 때 남긴 한마디
+  /** 사장님이 날짜·시간·시급·업무를 바꾼 시각 (다시 확인 전까지 남아요) */
+  jobChangedAt?: string;
 }
 
 export interface SeniorProfile {
