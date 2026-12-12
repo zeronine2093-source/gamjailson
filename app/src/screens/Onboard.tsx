@@ -37,7 +37,7 @@ export default function Onboard() {
     try {
       if (session.preview) {
         // 관리자 미리보기: 관리자 계정을 덮어쓰지 않도록 저장하지 않고 다음 화면만 보여줘요
-        nav(role === 'senior' ? '/s/jobs' : '/o/post', { replace: true });
+        nav(`/verify?next=${encodeURIComponent(role === 'senior' ? '/s/jobs' : '/o/post')}`, { replace: true });
         return;
       }
       if (!supabase) return;
@@ -53,7 +53,8 @@ export default function Onboard() {
       }
       await loadSession();
       const back = takeNext();
-      nav(back && back.startsWith(role === 'senior' ? '/s' : '/o') ? back : role === 'senior' ? '/s/jobs' : '/o/post', { replace: true });
+      const dest = back && back.startsWith(role === 'senior' ? '/s' : '/o') ? back : role === 'senior' ? '/s/jobs' : '/o/post';
+      nav(`/verify?next=${encodeURIComponent(dest)}`, { replace: true });
     } catch (e) {
       setErr(toKorean(e));
     }

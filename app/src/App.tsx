@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from './data/supabase';
 import { toKorean } from './data/errors';
 import Onboard from './screens/Onboard';
+import Verify from './screens/Verify';
 import Admin, { PreviewBar } from './screens/admin/Admin';
 import Start from './screens/senior/Start';
 import Jobs from './screens/senior/Jobs';
@@ -66,8 +67,11 @@ function SessionGate({ children }: { children: ReactElement }) {
       setDone(true);
       const atHome = location.hash === '' || location.hash === '#/';
       if (s === 'none') {
-        // 손님은 로그인 없이 홈(일자리 목록)부터 둘러봐요
-        if (atHome && !location.search.includes('login')) nav('/s/jobs', { replace: true });
+        // 가입한 회원만 둘러볼 수 있어요: 하려던 화면은 기억해 두고 로그인부터
+        if (!atHome) {
+          needsLogin(location.hash.slice(1));
+          nav('/', { replace: true });
+        }
       } else if (s === 'onboard') nav('/onboard', { replace: true });
       else if (s === 'admin') { if (!session.preview) nav('/admin', { replace: true }); }
       else {
@@ -108,6 +112,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/onboard" element={<Onboard />} />
+      <Route path="/verify" element={<Verify />} />
       <Route path="/admin" element={<AdminRoute />} />
       <Route path="/" element={<Start />} />
       <Route path="/s/jobs" element={<Jobs />} />
