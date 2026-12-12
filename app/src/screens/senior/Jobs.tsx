@@ -6,12 +6,6 @@ import { minutesBetween, wageFor, won } from '../../domain/fees';
 import { Icon, TASK_FILTERS, TabBar, TaskIcon, dayLabel, hoursLabel, jobBadges, seniorTabs, taskKind, timeRange, useData } from '../../components/ui';
 import type { JobView } from '../../data/api';
 
-const ranges = {
-  today: { label: '오늘', days: 0, from: 0 },
-  tomorrow: { label: '내일', days: 1, from: 1 },
-  week: { label: '이번 주', days: 6, from: 0 },
-};
-type RangeKey = keyof typeof ranges;
 const plus = (n: number) => isoDate(new Date(Date.now() + n * 86_400_000));
 
 function JobCard({ v }: { v: JobView }) {
@@ -39,12 +33,13 @@ function JobCard({ v }: { v: JobView }) {
 }
 
 export default function Jobs() {
-  const [range, setRange] = useState<RangeKey>('week');
+  const [day, setDay] = useState<string>('all');
   const [kind, setKind] = useState<string>('all');
-  const r = ranges[range];
-  const jobs = useData(() => api.listJobs(session.seniorId, plus(r.from), plus(r.days)), [range]);
-  const todays = useData(() => api.listJobs(session.seniorId, plus(0), plus(0)), []);
-  const shown = jobs?.filter((v) => kind === 'all' || taskKind(v.job.task) === kind);
+  const week = useData(() => api.listJobs(session.seniorId, plus(0), plus(6)), []);
+  const days = Array.from({ length: 7 }, (_, i) => plus(i));
+  const count = (d: string) => week?.filter((v) => v.job.date === d).length ?? 0;
+  const todays = week?.filter((v) => v.job.date === plus(0));
+  const shown = week?.filter((v) => (day === 'all' || v.job.date === day) && (kind === 'all' || taskKind(v.job.task) === kind));
   const hot = (todays ?? []).slice(0, 6);
 
   return (
@@ -83,10 +78,21 @@ export default function Jobs() {
         )}
 
         <div className="section-title"><h2>모든 일자리</h2><span>{shown ? `${shown.length}건` : ''}</span></div>
-        <div className="seg" role="group" aria-label="날짜" style={{ background: '#ebe5d9' }}>
-          {(Object.keys(ranges) as RangeKey[]).map((k) => (
-            <button key={k} type="button" aria-pressed={range === k} onClick={() => setRange(k)}>{ranges[k].label}</button>
-          ))}
+        <div className="scroll-x" role="group" aria-label="날짜">
+          <button type="button" className="daychip" aria-pressed={day === 'all'} onClick={() => setDay('all')}>
+            <span className="d">전체</span><span className="w">7일</span>
+          </button>
+          {days.map((d, i) => {
+            const dt = new Date(d + 'T00:00:00');
+            const n = count(d);
+            return (
+              <button key={d} type="button" className="daychip" aria-pressed={day === d} onClick={() => setDay(d)}>
+                {n > 0 && <span className="n">{n}</span>}
+                <span className="d">{i === 0 ? '오늘' : i === 1 ? '내일' : dt.getDate()}</span>
+                <span className="w" style={dt.getDay() === 0 ? { color: '#d33' } : dt.getDay() === 6 ? { color: '#2a62d6' } : undefined}>{'일월화수목금토'[dt.getDay()]}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="scroll-x" role="group" aria-label="업무 종류">
           {TASK_FILTERS.map((f) => (
@@ -97,9 +103,16 @@ export default function Jobs() {
           ))}
         </div>
 
+        {live && session.guest && (
+          <Link to="/" className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, background: 'var(--leaf-tint)', borderColor: '#cfe9da', boxShadow: 'none' }}>
+            <Icon name="star" size={24} />
+            <div style={{ flex: 1 }}><b>관심 있는 일을 먼저 보고 싶다면</b><div className="small muted">카카오로 1분 가입하면 맞춤으로 보여 드려요</div></div>
+            <Icon name="chev" />
+          </Link>
+        )}
         {shown?.length === 0 && (
           <div className="empty">
-            <TaskIcon kind="other" size={64} />
+            <img src="./icon-192.png" alt="" width="84" height="84" style={{ borderRadius: 24, opacity: 0.9 }} />
             <b style={{ color: 'var(--ink)' }}>조건에 맞는 일이 아직 없어요</b>
             <span className="small">다른 날짜나 업무를 골라 보세요. 새 공고가 올라오면 알려 드릴게요.</span>
           </div>
