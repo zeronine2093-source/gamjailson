@@ -1,3 +1,4 @@
+import { toKorean } from '../../data/errors';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
@@ -42,7 +43,7 @@ export default function Applicants() {
               ) : (
                 !full && (
                   <button className="ghost" type="button" style={{ borderColor: 'var(--owner)', color: 'var(--owner)', font: '20px Jua, sans-serif' }}
-                    onClick={() => api.confirm(a.id).catch((e: Error) => setErr(e.message))}>
+                    onClick={() => api.confirm(a.id).catch((e: Error) => setErr(toKorean(e)))}>
                     이분으로 확정
                   </button>
                 )

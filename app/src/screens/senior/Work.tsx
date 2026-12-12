@@ -1,3 +1,4 @@
+import { toKorean } from '../../data/errors';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data';
@@ -31,12 +32,18 @@ export default function Work() {
     setBusy(true);
     setMsg('');
     try {
-      const pos = await here();
+      let pos;
+      try {
+        pos = await here();
+      } catch {
+        setMsg('위치를 찾지 못했어요. 가게 입구의 QR을 찍어 주세요.');
+        return;
+      }
       const d = distanceMeters(pos, store);
       if (d > CHECKIN_RADIUS_M) setMsg(`가게와 ${Math.round(d)}m 떨어져 있어요. 가게에 도착하시면 다시 눌러 주시거나, 가게 QR을 찍어 주세요.`);
       else await api.checkIn(a.id, 'location');
-    } catch {
-      setMsg('위치를 찾지 못했어요. 가게 입구의 QR을 찍어 주세요.');
+    } catch (e) {
+      setMsg(toKorean(e));
     } finally {
       setBusy(false);
     }

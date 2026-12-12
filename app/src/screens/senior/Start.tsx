@@ -1,3 +1,4 @@
+import { toKorean } from '../../data/errors';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DISCLOSURE } from '../../domain/disclosure';
@@ -91,7 +92,7 @@ function KakaoStart() {
         <p style={{ margin: 0 }}>카카오톡 계정으로 바로 시작해요.</p>
       </div>
       <div className="body" style={{ marginTop: 'auto', flex: 'none', background: 'var(--paper)', borderRadius: '28px 28px 0 0', padding: '28px 24px 36px', gap: 16 }}>
-        <button type="button" className="big" style={{ background: '#FEE500', color: 'rgba(0,0,0,.85)' }} onClick={() => signInWithKakao().catch((e: Error) => setErr(e.message))}>
+        <button type="button" className="big" style={{ background: '#FEE500', color: 'rgba(0,0,0,.85)' }} onClick={() => signInWithKakao().catch((e: Error) => setErr(toKorean(e)))}>
           <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style={{ marginRight: 10 }}><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1 1 .1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" /></svg>
           카카오로 시작하기
         </button>

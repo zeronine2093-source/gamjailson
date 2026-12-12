@@ -1,18 +1,23 @@
+import { toKorean } from '../data/errors';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadSession } from '../data';
 import { supabase } from '../data/supabase';
 import { DISCLOSURE } from '../domain/disclosure';
 
-const AGES = ['55~59세', '60~64세', '65~69세', '70세 이상'];
-const GU = ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'];
-const CATS = ['한식·일반 식당', '분식·패스트푸드', '카페·베이커리', '급식소·구내식당', '반찬가게·도시락', '그 밖의 업종'];
+// 주 대상은 시니어지만 나이 제한은 두지 않아요 (만 18세 이상).
+const AGES = ['20대 이하 (만 18세 이상)', '30대', '40대', '50대', '60대', '70세 이상'];
+const REGIONS: Record<string, string[]> = {
+  서울: ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'],
+  대구: ['중구', '동구', '서구', '남구', '북구', '수성구', '달서구', '달성군', '군위군'],
+};
+const CATS = ['한식·일반 식당', '분식·패스트푸드', '카페·베이커리', '급식소·구내식당', '반찬가게·도시락', '시장·도소매 가게', '인테리어·시공', '물류·창고', '그 밖의 업종'];
 
 /** 카카오 로그인 후 처음 한 번: 어르신/사장님 정보 */
 export default function Onboard() {
   const nav = useNavigate();
   const [role, setRole] = useState<'senior' | 'owner'>();
-  const [f, setF] = useState({ name: '', phone: '', age: '', gu: '', exp: '', store: '', cat: '', addr: '', biz: '' });
+  const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '' });
   const [pos, setPos] = useState<{ lat: number; lng: number }>();
   const [agree, setAgree] = useState(false);
   const [err, setErr] = useState('');
@@ -27,7 +32,7 @@ export default function Onboard() {
       const p = await supabase.from('profiles').upsert({ id: uid, role, name: f.name.trim(), phone: f.phone.trim() });
       if (p.error) throw p.error;
       if (role === 'senior') {
-        const s = await supabase.from('seniors').upsert({ id: uid, age_band: f.age, district: f.gu, experience: f.exp, disclosure_agreed_at: new Date().toISOString() });
+        const s = await supabase.from('seniors').upsert({ id: uid, age_band: f.age, district: `${f.city} ${f.gu}`, experience: f.exp, disclosure_agreed_at: new Date().toISOString() });
         if (s.error) throw s.error;
       } else {
         const s = await supabase.from('stores').insert({ owner_id: uid, name: f.store, category: f.cat, address: f.addr, biz_no: f.biz, lat: pos!.lat, lng: pos!.lng });
@@ -36,7 +41,7 @@ export default function Onboard() {
       await loadSession();
       nav(role === 'senior' ? '/s/jobs' : '/o/post', { replace: true });
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(toKorean(e));
     }
   }
 
@@ -59,8 +64,9 @@ export default function Onboard() {
         {role === 'senior' && (
           <>
             <label className="field">나이<select value={f.age} onChange={set('age')} style={{ minHeight: 56, font: 'inherit' }}><option value="">골라 주세요</option>{AGES.map((a) => <option key={a}>{a}</option>)}</select></label>
-            <label className="field">사시는 구<select value={f.gu} onChange={set('gu')} style={{ minHeight: 56, font: 'inherit' }}><option value="">골라 주세요</option>{GU.map((a) => <option key={a}>{a}</option>)}</select></label>
-            <label className="field">해 보신 일 <span className="small muted" style={{ fontWeight: 400 }}>(한 줄, 선택)</span><input value={f.exp} onChange={set('exp')} placeholder="예: 식당 주방 10년" /></label>
+            <label className="field">사시는 곳<select value={f.city} onChange={(e) => setF({ ...f, city: e.target.value, gu: '' })} style={{ minHeight: 56, font: 'inherit' }}>{Object.keys(REGIONS).map((c) => <option key={c}>{c}</option>)}</select></label>
+            <label className="field">구·군<select value={f.gu} onChange={set('gu')} style={{ minHeight: 56, font: 'inherit' }}><option value="">골라 주세요</option>{REGIONS[f.city].map((a) => <option key={a}>{a}</option>)}</select></label>
+            <label className="field">해 보신 일 <span className="small muted" style={{ fontWeight: 400 }}>(한 줄, 선택)</span><input value={f.exp} onChange={set('exp')} placeholder="예: 식당 주방 10년, 인테리어 현장 3년" /></label>
             <div className="card">
               <b>사장님께 보이는 내 기록</b>
               <ul className="small" style={{ margin: 0, paddingLeft: '1.1em' }}>
@@ -78,7 +84,7 @@ export default function Onboard() {
           <>
             <label className="field">가게 이름<input value={f.store} onChange={set('store')} /></label>
             <label className="field">업종<select value={f.cat} onChange={set('cat')} style={{ minHeight: 50, font: 'inherit' }}><option value="">골라 주세요</option>{CATS.map((a) => <option key={a}>{a}</option>)}</select></label>
-            <label className="field">가게 주소<input value={f.addr} onChange={set('addr')} placeholder="서울 마포구 …" /></label>
+            <label className="field">가게 주소<input value={f.addr} onChange={set('addr')} placeholder="예: 대구 중구 큰장로26길 …" /></label>
             <label className="field">사업자등록번호<input value={f.biz} onChange={set('biz')} inputMode="numeric" placeholder="000-00-00000" /></label>
             <button className="ghost" type="button" onClick={() => navigator.geolocation.getCurrentPosition((p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
               {pos ? '가게 위치 저장됨 ✓' : '지금 가게에 있어요, 위치 저장'}

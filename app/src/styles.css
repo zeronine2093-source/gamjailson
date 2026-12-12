@@ -50,3 +50,5 @@ button{font:inherit;color:inherit}
 .err{color:var(--err);font-weight:700}
 .center{text-align:center;align-items:center}
 .round{width:220px;height:220px;border-radius:50%;border:none;background:var(--leaf);color:#fff;font:44px Jua,sans-serif;box-shadow:0 8px 0 rgba(0,0,0,.25);cursor:pointer}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:420px;width:calc(100% - 32px);background:#3a2a10;color:#fff;padding:14px 16px;border-radius:14px;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:50}

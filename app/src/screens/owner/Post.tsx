@@ -7,7 +7,7 @@ import { MIN_HOURLY_WAGE } from '../../domain/wage';
 import { getPayout } from '../../payment';
 import { TabBar, ownerTabs } from '../../components/ui';
 
-const TASKS = ['주방 보조', '설거지', '급식 배식', '홀 서빙', '재료 손질', '기타'];
+const TASKS = ['주방 보조', '설거지', '급식 배식', '홀 서빙', '재료 손질', '매장 보조(진열·포장)', '짐 운반·상하차', '현장 보조(인테리어·시공)', '청소·정리', '기타'];
 
 export default function Post() {
   const nav = useNavigate();

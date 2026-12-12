@@ -1,3 +1,4 @@
+import { AppError } from './errors';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
@@ -17,8 +18,8 @@ const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.c
 export function createSupabaseApi(db: SupabaseClient): Api {
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach((fn) => fn());
-  const must = <T>(res: { data: T | null; error: { message: string } | null }): T => {
-    if (res.error) throw new Error(res.error.message);
+  const must = <T>(res: { data: T | null; error: { message: string; code?: string } | null }): T => {
+    if (res.error) throw new AppError(res.error);
     return res.data as T;
   };
   const rpc = async <T = unknown>(fn: string, args: Record<string, unknown> = {}) => must<T>(await db.rpc(fn, args));
