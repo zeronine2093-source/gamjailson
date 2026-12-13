@@ -218,7 +218,7 @@ export default function Post() {
               <button type="button" className="ghost" style={d.workLat ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={saveHere}>
                 <Icon name="pin" />{d.workLat ? '현장 위치 저장됨' : '지금 현장에 있어요, 위치 저장'}
               </button>
-              <div className="small muted">{d.workLat ? '일하시는 분이 현장 근처(1km 안)에서 버튼만 누르면 출근돼요.' : '위치를 저장하지 않으면, 일하시는 분이 사장님 휴대폰에 띄운 출근 QR을 찍어서 출근해요.'} 이 주소는 공고에 보여요. 집 호수 같은 자세한 주소는 확정 뒤에 알려 주세요.</div>
+              <div className="small muted">{d.workLat ? '일하시는 분이 현장 200m 안에서 버튼만 누르면 출근돼요.' : '위치를 저장하지 않으면, 일하시는 분이 사장님 휴대폰에 띄운 출근 QR을 찍어서 출근해요.'} 이 주소는 공고에 보여요. 집 호수 같은 자세한 주소는 확정 뒤에 알려 주세요.</div>
             </>
           )}
         </div>

@@ -19,5 +19,5 @@ describe('가까운 순', () => {
     expect(distanceLabel(2345)).toBe('2.3km');
     expect(distanceLabel(240_000)).toBe('240km');
   });
-  it('출근 확인 거리는 1km', () => expect(CHECKIN_RADIUS_M).toBe(1000));
+  it('출근 확인 거리는 200m', () => expect(CHECKIN_RADIUS_M).toBe(200));
 });
