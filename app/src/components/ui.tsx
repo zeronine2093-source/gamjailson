@@ -40,6 +40,7 @@ const icons = {
   person: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   clock: <><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>,
+  home: <path d="M4 11l8-7 8 7v9H4z" />,
   chart: <path d="M4 19h16M7 16V9M12 16V5M17 16v-4" />,
   doc: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h7" /></>,
 };
@@ -49,7 +50,7 @@ export function TabBar({ items }: { items: { to: string; label: string; icon: ke
     <nav className="tabbar" aria-label="메뉴" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it) => (
         <NavLink key={it.to} to={it.to} end className={({ isActive }) => (isActive ? 'active' : '')}>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {icons[it.icon]}
           </svg>
           {it.label}
@@ -66,8 +67,8 @@ export const seniorTabs = [
 ];
 
 export const ownerTabs = [
-  { to: '/o/post', label: '공고 올리기', icon: 'plus' as const },
-  { to: '/o/today', label: '오늘 근무', icon: 'clock' as const },
+  { to: '/o/today', label: '오늘', icon: 'home' as const },
+  { to: '/o/post', label: '일손 구하기', icon: 'plus' as const },
   { to: '/o/jobs', label: '내 공고', icon: 'chart' as const },
   { to: '/o/docs', label: '서류함', icon: 'doc' as const },
 ];
@@ -134,7 +135,7 @@ export const TASK_FILTERS: { kind: TaskKind | 'all'; label: string }[] = [
 export function TaskIcon({ task, kind, size = 56 }: { task?: string; kind?: TaskKind; size?: number }) {
   const st = TASK_STYLE[kind ?? taskKind(task ?? '')];
   return (
-    <span className="icon-tile" style={{ background: st.bg, color: st.fg, width: size, height: size, borderRadius: size * 0.3 }} aria-hidden="true">
+    <span className="icon-tile" style={{ background: st.bg, color: st.fg, width: size, height: size, borderRadius: '50%' }} aria-hidden="true">
       <svg width={size * 0.5} height={size * 0.5} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{st.path}</svg>
     </span>
   );

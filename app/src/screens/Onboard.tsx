@@ -74,7 +74,7 @@ export default function Onboard() {
   const accent = role === 'owner' ? 'var(--owner)' : 'var(--leaf)';
   const tint = role === 'owner' ? 'var(--owner-tint)' : 'var(--leaf-tint)';
   const pick = (t: string) => setTasks(tasks.includes(t) ? tasks.filter((x) => x !== t) : tasks.length < 3 ? [...tasks, t] : tasks);
-  const tile = (on: boolean): React.CSSProperties => ({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 104, borderRadius: 18, border: `2px solid ${on ? accent : 'var(--line)'}`, background: on ? tint : 'var(--paper)', fontWeight: 700, fontSize: 16, cursor: 'pointer', boxShadow: on ? 'none' : 'var(--sh-1)' });
+  const tile = (on: boolean): React.CSSProperties => ({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 104, borderRadius: 22, border: `2px solid ${on ? accent : 'var(--line)'}`, background: on ? tint : 'var(--paper)', fontWeight: 700, fontSize: 16, cursor: 'pointer', boxShadow: on ? 'none' : 'var(--sh-1)' });
   const Title = ({ t, sub }: { t: React.ReactNode; sub?: string }) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '6px 2px 6px' }}>
       <h1 style={{ fontSize: 24 }}>{t}</h1>
@@ -177,7 +177,7 @@ export default function Onboard() {
             <div className="field">업종
               <div className="grid3">
                 {CATS.map(([c, t]) => (
-                  <button key={c} type="button" onClick={() => setF({ ...f, cat: c })} style={{ ...tile(f.cat === c), minHeight: 92, fontSize: 14 }}>
+                  <button key={c} type="button" onClick={() => setF({ ...f, cat: c })} style={{ ...tile(f.cat === c), minHeight: 92, fontSize: 15.5 }}>
                     <TaskIcon task={t} size={36} />{c}
                   </button>
                 ))}

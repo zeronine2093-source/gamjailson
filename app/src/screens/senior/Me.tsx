@@ -33,7 +33,7 @@ export default function Me() {
             {stats.map(([l, v]) => (
               <div key={l} style={{ textAlign: 'center' }}>
                 <div style={{ fontWeight: 800, fontSize: 20 }}>{v}</div>
-                <div className="small muted" style={{ fontSize: 13.5 }}>{l}</div>
+                <div className="small muted" style={{ fontSize: 15 }}>{l}</div>
               </div>
             ))}
           </div>

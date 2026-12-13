@@ -131,17 +131,17 @@ export default function Detail() {
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
           <TaskIcon task={job.task} size={72} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {(badges.length > 0 || auto || store.bizStatus === 'verified' || mkt) && <div className="pills">{auto && <span className="pill green">{auto}</span>}{store.bizStatus === 'verified' && <span className="pill lgreen">사업자 확인</span>}{mkt && <span className="pill yolk">{mkt}</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
-            <h1 style={{ fontSize: 26 }}>{job.task}</h1>
+            {(badges.length > 0 || auto || store.bizStatus === 'verified' || mkt) && <div className="pills">{auto && <span className="pill green">{auto}</span>}{store.bizStatus === 'verified' && <span className="pill lgreen">사업자 확인</span>}{mkt && <span className="pill yolk">{mkt}</span>}{badges.slice(0, Math.max(1, 3 - [auto, store.bizStatus === 'verified', mkt].filter(Boolean).length)).map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+            <h1 style={{ fontSize: 32 }}>{job.task}</h1>
             <div className="muted" style={{ fontWeight: 600, fontSize: 16 }}>{store.name} · {store.category}</div>
           </div>
         </div>
       </div>
       <div className="body">
         <div className="grid3">
-          <div className="stat"><span>받는 돈</span><b style={{ color: 'var(--leaf)' }}>{won(jobPay(job))}</b></div>
+          <div className="stat yolk"><span>받는 돈</span><b>{won(jobPay(job))}</b></div>
           <div className="stat"><span>일하는 시간</span><b>{hoursLabel(min)}</b></div>
-          <div className="stat"><span>거리</span><b>{distanceLabel}</b></div>
+          {distanceLabel ? <div className="stat"><span>거리</span><b>{distanceLabel}</b></div> : <div className="stat"><span>모집</span><b>{job.headcount}명</b></div>}
         </div>
 
         <div className="card" style={{ gap: 12 }}>
@@ -156,7 +156,7 @@ export default function Detail() {
           <div style={{ display: 'flex', gap: 12 }}>
             <span style={{ color: 'var(--leaf)' }}><Icon name="pin" size={22} /></span>
             <div style={{ flex: 1 }}>
-              {place.site && <span className="pill violet" style={{ marginBottom: 4 }}>가게가 아닌 현장에서 일해요</span>}
+              {place.site && <div style={{ marginBottom: 4 }}><span className="pill violet">가게가 아닌 현장에서 일해요</span></div>}
               <b>{place.address}</b>
               <div><a href={mapUrl(place, store.name)} target="_blank" rel="noreferrer" className="small" style={{ fontWeight: 700, color: 'var(--leaf)' }}>지도로 길 보기</a></div>
             </div>
@@ -168,22 +168,20 @@ export default function Detail() {
         </div>
 
         <div className="card" style={{ gap: 8 }}>
-          <h2 style={{ fontSize: 18 }}>할 일 목록</h2>
-          {(job.todos?.length ? job.todos : []).map((t) => (
-            <div key={t} style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 600 }}><span style={{ color: 'var(--leaf)' }}>✓</span>{t}</div>
-          ))}
+          <h2 style={{ fontSize: 19 }}>하는 일</h2>
+          {!!job.todos?.length && <div className="task-chips">{job.todos.map((t) => <span key={t}>{t}</span>)}</div>}
           <div className={job.todos?.length ? 'small muted' : ''}>{job.note || (job.todos?.length ? '' : '가게에서 알려 드려요.')}</div>
           {pay.night + pay.overtime > 0 && <div className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>밤·연장 근무 가산 {won(pay.night + pay.overtime)} 포함된 금액이에요</div>}
         </div>
 
         {chainCard}
-        <div className="card">
-          <div className="row"><h2 style={{ fontSize: 18 }}>이 가게에서 일해 본 분들</h2><span style={{ color: '#e0a100' }}><Icon name="star" size={20} /></span></div>
+        <div className="note-green">
+          <b>이 가게에서 일해 본 분들</b>
           <div>{storeLine}</div>
-          <div className="small muted">평가는 누가 남겼는지 알 수 없게 모아서만 보여 드려요.</div>
+          <div className="small" style={{ opacity: 0.85 }}>누가 남겼는지 알 수 없게 모아서만 보여 드려요.</div>
         </div>
 
-        <div className="card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', background: 'var(--leaf-tint)', borderColor: '#cfe9da', boxShadow: 'none' }}>
+        <div className="card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', background: '#fff', boxShadow: 'none' }}>
           <span style={{ color: 'var(--leaf)' }}><Icon name="shield" size={26} /></span>
           <div className="small">근로계약서는 앱이 자동으로 만들어요. 일한 기록도 차곡차곡 쌓여서 다음 일 구할 때 도움이 돼요.</div>
         </div>
