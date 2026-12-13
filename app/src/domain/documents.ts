@@ -3,6 +3,7 @@
 //    (근로기준법상 일용직도 근로조건을 서면으로 주어야 해요)
 // 2) 일용근로소득 원천징수 계산 + 월별 지급명세서 자료 (홈택스 제출용 정리)
 // 세법 수치는 2026년 기준. 해마다 확인 필요. 세무사 검토 전 참고용.
+import { workPlace } from './place';
 import { jobPay, minutesBetween } from './fees';
 import type { Job, SeniorProfile, Store } from './types';
 
@@ -43,7 +44,7 @@ export function dailyContract(job: Job, store: Store, senior: Pick<SeniorProfile
       ['근무일', job.date],
       ['근무 시간', `${job.start} ~ ${job.end}${breakMin ? ` (휴게 ${breakMin}분 포함)` : ''}`],
       ['하는 일', job.task],
-      ['일하는 곳', store.address],
+      ['일하는 곳', workPlace(job, store).address],
       ['임금', `시급 ${job.hourlyWage.toLocaleString('ko-KR')}원, 이날 합계 ${wage.toLocaleString('ko-KR')}원${job.fivePlus ? ' (5인 이상 사업장: 야간·연장 50% 가산 포함)' : ''}`],
       ['지급', '근무 당일, 근로자 본인 계좌로 전액'],
     ],

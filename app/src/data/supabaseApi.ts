@@ -9,12 +9,12 @@ import { getPayout } from '../payment';
 import type { Api, ApplicantView, JobView, MyShift } from './api';
 
 // DB 행 → 앱 모델
-type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status']; five_plus?: boolean; todos?: string[]; series_id?: string | null; priority_until?: string | null };
+type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status']; five_plus?: boolean; todos?: string[]; series_id?: string | null; priority_until?: string | null; work_address?: string | null; work_lat?: number | null; work_lng?: number | null };
 type StoreRow = { id: string; name: string; category: string; address: string; lat: number; lng: number; plan: OwnerPlan; auto_confirm_first?: boolean; auto_confirm_regulars?: boolean; five_plus?: boolean; biz_status?: Store['bizStatus']; market_id?: string | null };
 const hm = (t: string) => t.slice(0, 5);
-const toJob = (r: JobRow): Job => ({ id: r.id, storeId: r.store_id, task: r.task, date: r.date, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, status: r.status, fivePlus: !!r.five_plus, todos: r.todos ?? [], seriesId: r.series_id ?? undefined, priorityUntil: r.priority_until ?? undefined });
-type SeriesRow = { id: string; store_id: string; task: string; weekdays: number[]; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; todos: string[]; priority_hours: number; until: string; active: boolean };
-const toSeries = (r: SeriesRow): JobSeries => ({ id: r.id, storeId: r.store_id, task: r.task, weekdays: r.weekdays, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, todos: r.todos, priorityHours: r.priority_hours, until: r.until, active: r.active });
+const toJob = (r: JobRow): Job => ({ id: r.id, storeId: r.store_id, task: r.task, date: r.date, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, status: r.status, fivePlus: !!r.five_plus, todos: r.todos ?? [], seriesId: r.series_id ?? undefined, priorityUntil: r.priority_until ?? undefined, workAddress: r.work_address ?? undefined, workLat: r.work_lat ?? undefined, workLng: r.work_lng ?? undefined });
+type SeriesRow = { id: string; store_id: string; task: string; weekdays: number[]; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; todos: string[]; priority_hours: number; until: string; active: boolean; work_address?: string | null; work_lat?: number | null; work_lng?: number | null };
+const toSeries = (r: SeriesRow): JobSeries => ({ id: r.id, storeId: r.store_id, task: r.task, weekdays: r.weekdays, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, todos: r.todos, priorityHours: r.priority_hours, until: r.until, active: r.active, workAddress: r.work_address ?? undefined, workLat: r.work_lat ?? undefined, workLng: r.work_lng ?? undefined });
 const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat, lng: r.lng, autoFirst: !!r.auto_confirm_first, autoRegulars: !!r.auto_confirm_regulars, fivePlus: !!r.five_plus, bizStatus: r.biz_status, marketId: r.market_id ?? undefined });
 
 export function createSupabaseApi(db: SupabaseClient): Api {
@@ -90,17 +90,17 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     async ackJobChange(id) { await mutate('ack_job_change', { p_app: id }); },
     async cancelApplication(id) { await mutate('cancel_application', { p_app: id }); },
     async updateJob(jobId, i) {
-      const r = must(await db.from('jobs').update({ task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [] }).eq('id', jobId).select('*').single()) as JobRow;
+      const r = must(await db.from('jobs').update({ task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], work_address: i.workAddress || null, work_lat: i.workAddress ? i.workLat ?? null : null, work_lng: i.workAddress ? i.workLng ?? null : null }).eq('id', jobId).select('*').single()) as JobRow;
       changed();
       return toJob(r);
     },
     async createJob(storeId, i) {
-      const r = must(await db.from('jobs').insert({ store_id: storeId, task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], priority_until: i.priorityHours ? new Date(Date.now() + i.priorityHours * 3_600_000).toISOString() : null }).select('*').single()) as JobRow;
+      const r = must(await db.from('jobs').insert({ store_id: storeId, task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], priority_until: i.priorityHours ? new Date(Date.now() + i.priorityHours * 3_600_000).toISOString() : null, work_address: i.workAddress || null, work_lat: i.workAddress ? i.workLat ?? null : null, work_lng: i.workAddress ? i.workLng ?? null : null }).select('*').single()) as JobRow;
       changed();
       return toJob(r);
     },
     async createSeries(storeId, i) {
-      const r = must(await db.from('job_series').insert({ store_id: storeId, task: i.task, weekdays: i.weekdays, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], priority_hours: i.priorityHours ?? 0, until: i.until }).select('*').single()) as SeriesRow;
+      const r = must(await db.from('job_series').insert({ store_id: storeId, task: i.task, weekdays: i.weekdays, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], priority_hours: i.priorityHours ?? 0, until: i.until, work_address: i.workAddress || null, work_lat: i.workAddress ? i.workLat ?? null : null, work_lng: i.workAddress ? i.workLng ?? null : null }).select('*').single()) as SeriesRow;
       await rpc('ensure_series_jobs');
       changed();
       return toSeries(r);

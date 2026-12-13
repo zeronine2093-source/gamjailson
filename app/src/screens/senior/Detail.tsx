@@ -4,6 +4,7 @@ import type { Application } from '../../domain/types';
 import { toKorean } from '../../data/errors';
 import { chainCandidates } from '../../domain/chain';
 import { marketName } from '../../domain/markets';
+import { mapUrl, workPlace } from '../../domain/place';
 import { api, needsLogin, session } from '../../data';
 import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { getPayout } from '../../payment';
@@ -26,6 +27,7 @@ export default function Detail() {
   const min = minutesBetween(job.start, job.end);
   const applied = mine?.some((s) => s.application.jobId === job.id);
   const badges = jobBadges(job);
+  const place = workPlace(job, store);
   const pay = payBreakdown(job.hourlyWage, job.start, job.end, job.fivePlus);
 
   const chain = sameDay ? chainCandidates(v, sameDay) : [];
@@ -89,7 +91,7 @@ export default function Detail() {
   if (step === 'check') {
     const items = [
       `${dayLabel(job.date)} ${timeRange(job.start, job.end)}에 갈 수 있어요`,
-      `일하는 곳(${store.address})을 확인했어요`,
+      `일하는 곳(${place.address})을 확인했어요`,
       `하는 일(${job.task})을 확인했어요`,
     ];
     const examples = ['시간 꼭 지킬게요', '비슷한 일 해 봤어요', '처음이지만 열심히 할게요', '집이 가까워요'];
@@ -154,8 +156,9 @@ export default function Detail() {
           <div style={{ display: 'flex', gap: 12 }}>
             <span style={{ color: 'var(--leaf)' }}><Icon name="pin" size={22} /></span>
             <div style={{ flex: 1 }}>
-              <b>{store.address}</b>
-              <div><a href={`https://map.naver.com/p/search/${encodeURIComponent(store.address + ' ' + store.name)}`} target="_blank" rel="noreferrer" className="small" style={{ fontWeight: 700, color: 'var(--leaf)' }}>지도로 길 보기</a></div>
+              {place.site && <span className="pill violet" style={{ marginBottom: 4 }}>가게가 아닌 현장에서 일해요</span>}
+              <b>{place.address}</b>
+              <div><a href={mapUrl(place, store.name)} target="_blank" rel="noreferrer" className="small" style={{ fontWeight: 700, color: 'var(--leaf)' }}>지도로 길 보기</a></div>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 12 }}>

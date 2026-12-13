@@ -11,6 +11,7 @@ export function seed() {
   const stores: Store[] = [
     { id: 'store-1', name: '망원 국수집', category: '한식·일반 식당', address: '서울 마포구 망원동', lat: 37.556, lng: 126.905, bizStatus: 'verified', marketId: 'se-mangwon' },
     { id: 'store-4', name: '망원시장 반찬가게', category: '판매·반찬', address: '서울 마포구 망원시장', lat: 37.5558, lng: 126.9063, bizStatus: 'verified', marketId: 'se-mangwon' },
+    { id: 'store-5', name: '수성 바른인테리어', category: '인테리어·시공', address: '대구 수성구 동대구로 (사무실)', lat: 35.858, lng: 128.63, bizStatus: 'verified' },
     { id: 'store-2', name: '성산동 어린이집 급식실', category: '급식소·구내식당', address: '서울 마포구 성산동', lat: 37.566, lng: 126.91 },
     { id: 'store-3', name: '합정 한식당', category: '한식·일반 식당', address: '서울 마포구 합정동', lat: 37.549, lng: 126.914 },
   ];
@@ -18,6 +19,7 @@ export function seed() {
     { id: 'job-1', storeId: 'store-1', task: '주방 보조', date: d, start: '11:00', end: '14:00', headcount: 1, hourlyWage: 11000, note: '편한 신발만 신고 오세요. 앞치마는 가게에 있어요.', status: 'open', todos: ['채소·재료 손질', '배식·그릇 담기', '주방 정리'] },
     { id: 'job-2', storeId: 'store-2', task: '급식 배식·정리', date: d, start: '11:30', end: '13:30', headcount: 1, hourlyWage: 10800, note: '위생모와 장갑은 드려요.', status: 'open' },
     { id: 'job-4', storeId: 'store-4', task: '매장 보조(진열·포장)', date: d, start: '14:30', end: '17:30', headcount: 1, hourlyWage: 11200, note: '반찬 포장과 진열을 도와주세요.', status: 'open', todos: ['상품 진열', '포장'] },
+    { id: 'job-5', storeId: 'store-5', task: '현장 보조(인테리어·시공)', date: d, start: '08:00', end: '17:00', headcount: 2, hourlyWage: 13000, note: '안전화는 저희가 빌려 드려요. 점심 제공.', status: 'open', todos: ['자재 나르기', '현장 청소'], workAddress: '대구 수성구 범어동 ○○아파트', workLat: 35.859, workLng: 128.625 },
     { id: 'job-3', storeId: 'store-3', task: '설거지', date: d, start: '17:00', end: '21:00', headcount: 1, hourlyWage: 11500, note: '저녁 식사 드려요.', status: 'open' },
   ];
   const seniors: SeniorProfile[] = [

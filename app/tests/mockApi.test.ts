@@ -46,7 +46,7 @@ describe('연락처 공개와 흐름', () => {
 
   it('오늘 일 목록', async () => {
     const api = createMockApi(mem());
-    expect((await api.listJobs('sen-1', today(), today())).length).toBe(4);
+    expect((await api.listJobs('sen-1', today(), today())).length).toBe(5);
   });
 });
 

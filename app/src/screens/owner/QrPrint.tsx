@@ -22,7 +22,7 @@ export default function QrPrint() {
       <div className="top brown no-print">
         <Back to="/o/today">오늘 근무</Back>
         <h1 style={{ fontSize: 26 }}>출근 QR 인쇄</h1>
-        <div className="sub">A4 한 장으로 나와요. 가게 입구나 주방 벽에 붙여 두세요.</div>
+        <div className="sub">A4 한 장으로 나와요. 가게 입구나 주방 벽에 붙여 두세요. 현장 일이면 이 화면을 일하시는 분께 보여 주면 돼요.</div>
       </div>
       <div className="body">
         <div className="print-sheet">

@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { mapUrl, workPlace } from '../../domain/place';
 import { toKorean } from '../../data/errors';
 import { timeRange } from '../../components/ui';
 import { won, jobPay } from '../../domain/fees';
@@ -50,7 +51,7 @@ export default function Shifts() {
             <div key={a.id} className={`card${active ? ' on' : ''}`}>
               {b && <span className={`pill ${b.cls}`}>{b.text}</span>}
               <h2>{dayLabel(job.date)} {job.start} · {job.task}</h2>
-              <div>{store.name} · {distanceLabel}</div>
+              <div>{store.name}{job.workAddress ? ` · 현장: ${job.workAddress}` : distanceLabel ? ` · ${distanceLabel}` : ''}</div>
               {a.jobChangedAt && (a.status === 'applied' || a.status === 'confirmed') && (
                 <div style={{ background: '#fff7df', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <b>📢 사장님이 조건을 바꿨어요</b>
@@ -67,7 +68,7 @@ export default function Shifts() {
                 <>
                   <div className="grid2">
                     {ownerPhone && <a className="ghost" href={`tel:${ownerPhone}`}>사장님 전화</a>}
-                    <a className="ghost" href={`https://map.naver.com/p/search/${encodeURIComponent(store.address + ' ' + store.name)}`} target="_blank" rel="noreferrer">가는 길</a>
+                    <a className="ghost" href={mapUrl(workPlace(job, store), store.name)} target="_blank" rel="noreferrer">가는 길</a>
                   </div>
                   <Link className="big" to={`/s/work/${a.id}`} style={{ minHeight: 64, fontSize: 24 }}>
                     {a.status === 'confirmed' ? '도착했어요, 출근하기' : '일하는 중 · 퇴근하기'}

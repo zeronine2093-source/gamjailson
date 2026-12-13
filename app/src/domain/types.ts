@@ -40,6 +40,10 @@ export interface Job {
   seriesId?: string;
   /** 이 시각까지는 이 가게에서 일해 본 분께만 보여요 */
   priorityUntil?: string;
+  /** 일하는 곳 (비우면 가게 주소). 인테리어처럼 현장이 바뀌는 업종용 */
+  workAddress?: string;
+  workLat?: number;
+  workLng?: number;
 }
 
 export interface JobSeries {
@@ -56,6 +60,9 @@ export interface JobSeries {
   priorityHours: number;
   until: string;
   active: boolean;
+  workAddress?: string;
+  workLat?: number;
+  workLng?: number;
 }
 
 export type ApplicationStatus =
