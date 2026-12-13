@@ -66,9 +66,10 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     },
     async apply(_s, jobId, message) {
       // 가게가 바로 확정을 켜 두었으면 DB 트리거가 confirmed 로 바꿔요
-      const r = must(await db.from('applications').insert({ job_id: jobId, senior_id: await me(), message: message ?? null }).select('id').single()) as { id: string };
+      // 마감·지난 공고·단골 먼저 공개 규칙은 서버 함수가 확인해요
+      const id = await rpc<string>('apply_job', { p_job: jobId, p_message: message ?? null });
       changed();
-      return getAppRow(r.id);
+      return getAppRow(id);
     },
     async myShifts() {
       const rows = await rpc<{ application_id: string; status: ApplicationStatus; check_in_at: string | null; check_out_at: string | null; check_in_method: string | null; contract_agreed_at: string | null; job_id: string; owner_phone: string | null }[]>('my_shifts');
@@ -127,6 +128,9 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     },
     async storeQr(storeId) {
       return rpc<string>('my_store_qr', { p_store: storeId });
+    },
+    async rotateStoreQr(storeId) {
+      return rpc<string>('rotate_store_qr', { p_store: storeId });
     },
     async checkInByQr(_s, storeId, secret) {
       const id = await rpc<string>('check_in_by_qr', { p_store: storeId, p_secret: secret });
@@ -208,8 +212,9 @@ export function createSupabaseApi(db: SupabaseClient): Api {
         return undefined;
       }
     },
-    async rate(id, from, rating) {
-      must(await db.from('reviews').upsert({ application_id: id, from_role: from, author_id: await me(), rating }));
+    async rate(id, _from, rating) {
+      // 평가는 그 근무의 당사자만, 근무가 끝난 뒤에만 (역할은 서버가 정해요)
+      await rpc('submit_review', { p_app: id, p_rating: rating });
       changed();
     },
     async myRating(id, from) {

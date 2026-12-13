@@ -7,6 +7,7 @@ import { BIZ_STATUS_LABEL, type BizStatus } from '../../domain/bizno';
 
 type Overview = { seniors: number; owners: number; stores: number; open_jobs: number; applications: number; completed: number };
 type AdminStore = { id: string; name: string; category: string; address: string; biz_no: string; biz_status: BizStatus };
+type UnconfirmSignal = { store_id: string; store_name: string; cnt: number; last_at: string };
 type Signal = { store_id: string; senior_id: string; shifts: number; last_date: string; quiet_days: number; store_still_posting: boolean };
 
 const ICON = {
@@ -18,6 +19,7 @@ export default function Admin() {
   const nav = useNavigate();
   const [ov, setOv] = useState<Overview>();
   const [signals, setSignals] = useState<Signal[]>();
+  const [unconfirms, setUnconfirms] = useState<UnconfirmSignal[]>();
   const [err, setErr] = useState('');
   const [stores, setStores] = useState<AdminStore[]>();
   const loadStores = () => supabase?.rpc('admin_stores').then(({ data, error }) => (error ? setErr(toKorean(error)) : setStores(data as AdminStore[])));
@@ -32,6 +34,7 @@ export default function Admin() {
     supabase.rpc('admin_overview').then(({ data, error }) => (error ? setErr(toKorean(error)) : setOv((data as Overview[])[0])));
     loadStores();
     supabase.rpc('admin_dropoff_signals').then(({ data, error }) => (error ? setErr(toKorean(error)) : setSignals(data as Signal[])));
+    supabase.rpc('admin_unconfirm_signals').then(({ data, error }) => (error ? setErr(toKorean(error)) : setUnconfirms(data as UnconfirmSignal[])));
   }, []);
 
   const preview = (to: string) => {
@@ -108,6 +111,16 @@ export default function Admin() {
             <div key={s.store_id + s.senior_id} className="row small" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
               <span>가게 {s.store_id.slice(0, 6)} · 일하는 분 {s.senior_id.slice(0, 6)}</span>
               <span className={`pill ${s.store_still_posting ? 'rose' : 'gray'}`}>{s.shifts}번 · {s.quiet_days}일째 조용</span>
+            </div>
+          ))}
+        </div>
+        <div className="section-title"><h2>확정 취소가 잦은 가게</h2><span>{unconfirms ? `${unconfirms.length}곳` : ''}</span></div>
+        <div className="card">
+          {unconfirms?.length === 0 && <div className="muted small">지금은 없어요. 최근 30일에 확정을 3번 넘게 취소한 가게가 여기에 떠요. 확정하면 전화번호가 보이기 때문에, 번호만 받아 가는지 살펴보세요. 일주일에 10번이 넘으면 자동으로 막혀요.</div>}
+          {unconfirms?.map((u) => (
+            <div key={u.store_id} className="row small" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+              <span>{u.store_name}</span>
+              <span className="pill rose">{u.cnt}번 취소</span>
             </div>
           ))}
         </div>

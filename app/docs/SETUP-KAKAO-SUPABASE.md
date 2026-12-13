@@ -5,7 +5,7 @@
 
 ## 1. Supabase 프로젝트
 1. https://supabase.com/dashboard → New project → 이름 `gamjailson`, 지역 Northeast Asia (Seoul), 무료 플랜
-2. SQL Editor 에서 `supabase/migrations/` 의 파일을 번호 순서대로 붙여 넣고 실행 (0001 → 0004)
+2. SQL Editor 에서 `supabase/migrations/` 의 파일을 번호 순서대로 붙여 넣고 실행 (0001 → 마지막 번호까지. 보안 규칙은 0015)
 3. Project Settings → API 에서 **Project URL** 과 **anon(publishable) key** 확인
 
 ## 2. 카카오 개발자 앱

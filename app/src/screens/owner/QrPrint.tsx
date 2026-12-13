@@ -10,8 +10,21 @@ const MONTH_HOURS = 209; // 주 40시간 + 주휴 8시간 기준 월 소정근�
 /** 출근 QR 인쇄용 한 장: QR + 최저임금 고지 */
 export default function QrPrint() {
   const store = useData(() => api.storeInfo(session.storeId), []);
-  const secret = useData(() => api.storeQr(session.storeId), []);
+  const loaded = useData(() => api.storeQr(session.storeId), []);
+  const [fresh, setFresh] = useState<string>();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const secret = fresh ?? loaded;
   const [img, setImg] = useState('');
+  async function rotate() {
+    setBusy(true);
+    try {
+      setFresh(await api.rotateStoreQr(session.storeId));
+      setAsking(false);
+    } finally {
+      setBusy(false);
+    }
+  }
   const url = secret ? `${location.origin}${location.pathname}#/s/qr?c=${session.storeId}&k=${secret}` : '';
   useEffect(() => {
     if (url) QRCode.toDataURL(url, { width: 640, margin: 1, errorCorrectionLevel: 'M' }).then(setImg);
@@ -42,6 +55,19 @@ export default function QrPrint() {
         </div>
         <button className="big brown no-print" type="button" onClick={() => { localStorage.setItem('gamjailson-qr-printed', '1'); window.print(); }} disabled={!img}>인쇄하기 (PDF로 저장도 돼요)</button>
         <p className="small muted no-print" style={{ margin: 0 }}>QR은 우리 가게 전용이에요. 사진으로 찍어 다른 곳에 올리지 마세요.</p>
+        <div className="card no-print" style={{ gap: 10 }}>
+          <b>QR이 밖으로 퍼진 것 같나요?</b>
+          <div className="small muted">새로 만들면 예전 QR(찍어 간 사진 포함)로는 더 이상 출근할 수 없어요. 새 QR을 다시 인쇄해 붙여 주세요.</div>
+          {fresh && <div className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>새 QR을 만들었어요. 위 종이를 다시 인쇄해 주세요.</div>}
+          {!asking ? (
+            <button className="ghost" type="button" onClick={() => setAsking(true)}>QR 새로 만들기</button>
+          ) : (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="ghost" type="button" onClick={() => setAsking(false)} disabled={busy} style={{ flex: 1 }}>그만두기</button>
+              <button className="big brown" type="button" onClick={rotate} disabled={busy} style={{ flex: 1, minHeight: 52, fontSize: 18 }}>{busy ? '만드는 중…' : '네, 새로 만들어요'}</button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
