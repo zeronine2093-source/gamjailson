@@ -210,7 +210,7 @@ export default function Onboard() {
             <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => navigator.geolocation.getCurrentPosition((p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
               <Icon name="pin" />{pos ? '가게 위치 저장됨' : '지금 가게에 있어요, 위치 저장'}
             </button>
-            <div className="small muted">일하시는 분 출근 확인(가게 200m 안)에 쓰여요.</div>
+            <div className="small muted">일하시는 분 출근 확인(가게 1km 안)과 가까운 순 정렬에 쓰여요.</div>
           </>
         )}
         {err && <p className="err">{err}</p>}
