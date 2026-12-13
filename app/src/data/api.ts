@@ -41,6 +41,10 @@ export interface NewJobInput {
   todos?: string[];
   /** 이 시간 동안은 우리 가게에서 일해 본 분께만 먼저 보여요 */
   priorityHours?: number;
+  /** 일하는 곳 (비우면 가게 주소) */
+  workAddress?: string;
+  workLat?: number;
+  workLng?: number;
 }
 
 export interface NewSeriesInput extends NewJobInput {

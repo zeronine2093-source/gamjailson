@@ -1,11 +1,11 @@
 // 공고 수정 규칙 (DB 0010 guard_job_update 와 같은 규칙)
 import type { Job } from './types';
 
-export type JobEdit = Pick<Job, 'task' | 'date' | 'start' | 'end' | 'headcount' | 'hourlyWage' | 'note'> & { todos?: string[] };
+export type JobEdit = Pick<Job, 'task' | 'date' | 'start' | 'end' | 'headcount' | 'hourlyWage' | 'note'> & { todos?: string[]; workAddress?: string };
 
 /** 지원자에게 다시 확인받아야 하는 변경인지 */
 export function isCoreChange(before: JobEdit, after: JobEdit): boolean {
-  return before.date !== after.date || before.start !== after.start || before.end !== after.end || before.hourlyWage !== after.hourlyWage || before.task !== after.task;
+  return before.date !== after.date || before.start !== after.start || before.end !== after.end || before.hourlyWage !== after.hourlyWage || before.task !== after.task || (before.workAddress ?? '') !== (after.workAddress ?? '');
 }
 
 /** 고칠 수 없는 이유 (없으면 null) */

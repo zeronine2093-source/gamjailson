@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { siteFirstCategory } from '../../domain/place';
 import { WEEKDAY_LABEL, addDays, seriesDates, weekdaysLabel } from '../../domain/series';
 import { editBlockReason, isCoreChange } from '../../domain/jobEdit';
 import { toKorean } from '../../data/errors';
@@ -14,7 +15,7 @@ import { Icon, TabBar, TaskIcon, dayLabel, hoursLabel, ownerTabs, timeRange, use
 const TASKS = ['주방 보조', '설거지', '급식 배식', '홀 서빙', '재료 손질', '매장 보조(진열·포장)', '짐 운반·상하차', '현장 보조(인테리어·시공)', '청소·정리', '기타'];
 const DRAFT_KEY = 'gamjailson-post-draft';
 
-type Draft = { task: string; date: string; start: string; end: string; headcount: number; wage: number; note: string; todos: string[] };
+type Draft = { task: string; date: string; start: string; end: string; headcount: number; wage: number; note: string; todos: string[]; site?: boolean; workAddress?: string; workLat?: number; workLng?: number };
 const initial: Draft = { task: '주방 보조', date: today(), start: '11:00', end: '14:00', headcount: 1, wage: 11000, note: '편한 신발만 신고 오세요.', todos: ['채소·재료 손질', '주방 정리'] };
 
 export default function Post() {
@@ -44,17 +45,27 @@ export default function Post() {
   });
   useEffect(() => {
     if (editing && !loadedEdit) {
-      setD({ task: editing.task, date: editing.date, start: editing.start, end: editing.end, headcount: editing.headcount, wage: editing.hourlyWage, note: editing.note, todos: editing.todos ?? [] });
+      setD({ task: editing.task, date: editing.date, start: editing.start, end: editing.end, headcount: editing.headcount, wage: editing.hourlyWage, note: editing.note, todos: editing.todos ?? [], site: !!editing.workAddress, workAddress: editing.workAddress, workLat: editing.workLat, workLng: editing.workLng });
       setLoadedEdit(true);
     }
   }, [editing, loadedEdit]);
   useEffect(() => {
-    if (copying) setD({ task: copying.task, date: today(), start: copying.start, end: copying.end, headcount: copying.headcount, wage: copying.hourlyWage, note: copying.note, todos: copying.todos ?? [] });
+    if (copying) setD({ task: copying.task, date: today(), start: copying.start, end: copying.end, headcount: copying.headcount, wage: copying.hourlyWage, note: copying.note, todos: copying.todos ?? [], site: !!copying.workAddress, workAddress: copying.workAddress, workLat: copying.workLat, workLng: copying.workLng });
   }, [copying]);
   useEffect(() => { if (!editId) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }, [d, editId]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD({ ...d, [k]: v });
 
   const st = useData(() => (session.storeId && !session.guest ? api.storeInfo(session.storeId) : Promise.resolve(undefined)), []);
+  useEffect(() => {
+    if (st && d.site === undefined && !editId && !copyId) setD((x) => ({ ...x, site: siteFirstCategory(st.category) }));
+  }, [st]); // eslint-disable-line react-hooks/exhaustive-deps
+  function saveHere() {
+    navigator.geolocation.getCurrentPosition(
+      (p) => setD((x) => ({ ...x, workLat: p.coords.latitude, workLng: p.coords.longitude })),
+      () => setSaveErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'),
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }
   const min = minutesBetween(d.start, d.end);
   const payout = getPayout();
   const pay = payBreakdown(d.wage, d.start, d.end, !!st?.fivePlus);
@@ -71,10 +82,12 @@ export default function Post() {
     confirmed: apps?.filter((x) => ['confirmed', 'checked_in', 'checked_out', 'completed'].includes(x.application.status)).length ?? 0,
     started: apps?.filter((x) => ['checked_in', 'checked_out', 'completed', 'no_show'].includes(x.application.status)).length ?? 0,
   };
-  const after = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note };
+  const place = d.site ? { workAddress: d.workAddress?.trim() || undefined, workLat: d.workLat, workLng: d.workLng } : { workAddress: undefined, workLat: undefined, workLng: undefined };
+  const after = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, ...place };
   const core = !!editing && isCoreChange(editing, after);
   const errors = [
     editing && editBlockReason(editing, after, counts),
+    d.site && !d.workAddress?.trim() && '일하는 곳 주소를 적어 주세요.',
     mode === 'multi' && dates.length === 0 && '날짜를 하나 이상 골라 주세요.',
     mode === 'weekly' && weekdays.length === 0 && '반복할 요일을 골라 주세요.',
     min <= 0 && '끝나는 시간이 시작보다 늦어야 해요.',
@@ -108,14 +121,14 @@ export default function Post() {
           }
           if (editId) {
             try {
-              await api.updateJob(editId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos });
+              await api.updateJob(editId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, ...place });
               nav(`/o/jobs/${editId}`);
             } catch (er) {
               setSaveErr(toKorean(er as Error));
             }
             return;
           }
-          const base = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, priorityHours: priority ? 2 : 0 };
+          const base = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, priorityHours: priority ? 2 : 0, ...place };
           try {
             if (mode === 'weekly') {
               await api.createSeries(session.storeId, { ...base, weekdays, until });
@@ -191,6 +204,24 @@ export default function Post() {
             <label className="field">끝<input type="time" value={d.end} onChange={(e) => set('end', e.target.value)} /></label>
           </div>
         </div>
+        <div className="card" style={{ gap: 10 }}>
+          <b>어디서 일하나요?</b>
+          <div className="seg3" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <button type="button" aria-pressed={!d.site} onClick={() => set('site', false)}>우리 가게</button>
+            <button type="button" aria-pressed={!!d.site} onClick={() => set('site', true)}>다른 곳 (현장)</button>
+          </div>
+          {!d.site ? (
+            <div className="small muted">{st?.address ?? '가입할 때 적은 가게 주소'}에서 일해요.</div>
+          ) : (
+            <>
+              <label className="field">일하는 곳 주소<input value={d.workAddress ?? ''} onChange={(e) => setD({ ...d, workAddress: e.target.value, workLat: undefined, workLng: undefined })} placeholder="예: 대구 수성구 범어동 ○○아파트" /></label>
+              <button type="button" className="ghost" style={d.workLat ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={saveHere}>
+                <Icon name="pin" />{d.workLat ? '현장 위치 저장됨' : '지금 현장에 있어요, 위치 저장'}
+              </button>
+              <div className="small muted">{d.workLat ? '일하시는 분이 현장 200m 안에서 버튼만 누르면 출근돼요.' : '위치를 저장하지 않으면, 일하시는 분이 사장님 휴대폰에 띄운 출근 QR을 찍어서 출근해요.'} 이 주소는 공고에 보여요. 집 호수 같은 자세한 주소는 확정 뒤에 알려 주세요.</div>
+            </>
+          )}
+        </div>
         <div className="card" style={{ gap: 12 }}>
           <b>시급과 안내</b>
           <label className="field">시급 (원)<input type="number" step={100} value={d.wage} onChange={(e) => set('wage', Number(e.target.value))} /></label>
@@ -212,7 +243,7 @@ export default function Post() {
             <TaskIcon task={d.task} />
             <div className="meta">
               <div className="title">{d.task}</div>
-              <div className="store">{st?.name ?? '우리 가게'}{st?.category ? ` · ${st.category}` : ''}</div>
+              <div className="store">{st?.name ?? '우리 가게'}{st?.category ? ` · ${st.category}` : ''}{d.site && d.workAddress ? ` · 현장: ${d.workAddress}` : ''}</div>
               <div className="when"><Icon name="clock" size={16} />{mode === "once" || editId ? dayLabel(d.date) : whenLabel} {timeRange(d.start, d.end)}{min > 0 ? ` · ${hoursLabel(min)}` : ''}</div>
               <div className="bottom"><div><div className="small muted">시급 {won(d.wage)}</div><div className="money">{won(pay.total)}</div></div></div>
             </div>

@@ -1,4 +1,5 @@
 import { toKorean } from '../../data/errors';
+import { workPlace } from '../../domain/place';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data';
@@ -27,6 +28,8 @@ export default function Work() {
   }, []);
   if (!s) return <div className="phone"><div className="body">불러오는 중…</div></div>;
   const { application: a, view: { job, store } } = s;
+  const place = workPlace(job, store);
+  const canGps = place.lat != null && place.lng != null;
 
   async function byLocation() {
     setBusy(true);
@@ -39,8 +42,9 @@ export default function Work() {
         setMsg('위치를 찾지 못했어요. 가게 입구의 QR을 찍어 주세요.');
         return;
       }
-      const d = distanceMeters(pos, store);
-      if (d > CHECKIN_RADIUS_M) setMsg(`가게와 ${Math.round(d)}m 떨어져 있어요. 가게에 도착하시면 다시 눌러 주시거나, 가게 QR을 찍어 주세요.`);
+      const d = distanceMeters(pos, { lat: place.lat!, lng: place.lng! });
+      const where = place.site ? '현장' : '가게';
+      if (d > CHECKIN_RADIUS_M) setMsg(`${where}와 ${Math.round(d)}m 떨어져 있어요. 도착하시면 다시 눌러 주시거나, 출근 QR을 찍어 주세요.`);
       else await api.checkIn(a.id, 'location');
     } catch (e) {
       setMsg(toKorean(e));
@@ -68,13 +72,20 @@ export default function Work() {
       )}
       {a.status === 'confirmed' && a.contractAgreedAt && (
         <div className="body center" style={{ gap: 20 }}>
-          <h2 style={{ fontSize: 30, marginTop: 12 }}>가게에 도착하셨나요?</h2>
-          <p className="muted" style={{ margin: 0 }}>가게 근처에 계시면 아래 버튼만 누르시면 돼요</p>
-          <button className="round" type="button" onClick={byLocation} disabled={busy}>{busy ? '확인 중' : '출근'}</button>
+          <h2 style={{ fontSize: 30, marginTop: 12 }}>{place.site ? '현장에 도착하셨나요?' : '가게에 도착하셨나요?'}</h2>
+          {place.site && <div className="small muted">{place.address}</div>}
+          {canGps ? (
+            <>
+              <p className="muted" style={{ margin: 0 }}>{place.site ? '현장' : '가게'} 근처에 계시면 아래 버튼만 누르시면 돼요</p>
+              <button className="round" type="button" onClick={byLocation} disabled={busy}>{busy ? '확인 중' : '출근'}</button>
+            </>
+          ) : (
+            <p style={{ margin: 0, fontWeight: 700 }}>이 현장은 사장님 휴대폰에 띄운 출근 QR로 출근해요</p>
+          )}
           {msg && <p className="err" style={{ margin: 0 }} role="alert">{msg}</p>}
           <div className="card" style={{ width: '100%', flexDirection: 'row', gap: 12, alignItems: 'center', textAlign: 'left', boxShadow: 'none' }}>
             <span style={{ fontSize: 30 }}>📷</span>
-            <div className="small">위치가 안 잡히면 <b>휴대폰 카메라</b>로 가게에 붙은 <b>감자일손 출근 QR</b>을 비추고, 뜨는 링크를 눌러 주세요.</div>
+            <div className="small">{canGps ? '위치가 안 잡히면 ' : ''}<b>휴대폰 카메라</b>로 {place.site ? '사장님 휴대폰 화면의' : '가게에 붙은'} <b>감자일손 출근 QR</b>을 비추고, 뜨는 링크를 눌러 주세요.</div>
           </div>
         </div>
       )}

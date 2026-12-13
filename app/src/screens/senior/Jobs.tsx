@@ -18,7 +18,7 @@ function JobCard({ v }: { v: JobView }) {
     <Link to={`/s/jobs/${job.id}`} className="card job">
       <TaskIcon task={job.task} />
       <div className="meta">
-        {(badges.length > 0 || workedHere || mkt) && <div className="pills">{workedHere && <span className="pill green">일해 본 가게</span>}{mkt && <span className="pill yolk">{mkt}</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+        {(badges.length > 0 || workedHere || mkt || job.workAddress) && <div className="pills">{workedHere && <span className="pill green">일해 본 가게</span>}{job.workAddress && <span className="pill violet">현장 근무</span>}{mkt && <span className="pill yolk">{mkt}</span>}{badges.map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
         <div className="title">{job.task}</div>
         <div className="store">{store.name} · {store.category}{store.bizStatus === 'verified' && <span style={{ color: 'var(--leaf)', fontWeight: 700 }}> · <Icon name="shield" size={14} /> 사업자 확인</span>}</div>
         <div className="when"><Icon name="clock" size={16} />{dayLabel(job.date)} {timeRange(job.start, job.end)} · {hoursLabel(min)}</div>
@@ -27,7 +27,7 @@ function JobCard({ v }: { v: JobView }) {
             <div className="small muted">시급 {won(job.hourlyWage)}</div>
             <div className="money">{won(jobPay(job))}</div>
           </div>
-          <span className="pill lgreen"><Icon name="pin" size={14} />{distanceLabel}</span>
+          <span className="pill lgreen"><Icon name="pin" size={14} />{job.workAddress ? job.workAddress.split(' ').slice(0, 3).join(' ') : distanceLabel}</span>
         </div>
       </div>
     </Link>

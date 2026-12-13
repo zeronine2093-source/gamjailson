@@ -53,7 +53,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       if (!sr.active) continue;
       for (const d of seriesDates(sr.weekdays, today(), sr.until)) {
         if (state.jobs.some((j) => j.seriesId === sr.id && j.date === d)) continue;
-        state.jobs.push({ id: id('job'), storeId: sr.storeId, seriesId: sr.id, task: sr.task, date: d, start: sr.start, end: sr.end, headcount: sr.headcount, hourlyWage: sr.hourlyWage, note: sr.note, todos: sr.todos, status: 'open', fivePlus: !!store(sr.storeId).fivePlus, priorityUntil: sr.priorityHours ? new Date(Date.now() + sr.priorityHours * 3_600_000).toISOString() : undefined });
+        state.jobs.push({ id: id('job'), storeId: sr.storeId, seriesId: sr.id, task: sr.task, date: d, start: sr.start, end: sr.end, headcount: sr.headcount, hourlyWage: sr.hourlyWage, note: sr.note, todos: sr.todos, status: 'open', workAddress: sr.workAddress, workLat: sr.workLat, workLng: sr.workLng, fivePlus: !!store(sr.storeId).fivePlus, priorityUntil: sr.priorityHours ? new Date(Date.now() + sr.priorityHours * 3_600_000).toISOString() : undefined });
       }
     }
   }
@@ -188,7 +188,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async createSeries(storeId, input) {
       const { weekdays, until, priorityHours, ...rest } = input;
-      const sr: JobSeries = { id: id('series'), storeId, weekdays, until, priorityHours: priorityHours ?? 0, active: true, todos: rest.todos ?? [], task: rest.task, start: rest.start, end: rest.end, headcount: rest.headcount, hourlyWage: rest.hourlyWage, note: rest.note };
+      const sr: JobSeries = { id: id('series'), storeId, weekdays, until, priorityHours: priorityHours ?? 0, active: true, todos: rest.todos ?? [], task: rest.task, start: rest.start, end: rest.end, headcount: rest.headcount, hourlyWage: rest.hourlyWage, note: rest.note, workAddress: rest.workAddress, workLat: rest.workLat, workLng: rest.workLng };
       state.series = [...(state.series ?? []), sr];
       ensureSeries();
       save();
