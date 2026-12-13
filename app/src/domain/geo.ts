@@ -1,5 +1,5 @@
-/** 출근 버튼 확인 거리: GPS 오차(실내·큰 현장)를 넉넉히 감안 */
-export const CHECKIN_RADIUS_M = 1000;
+/** 출근 버튼 확인 거리 (사용자 결정 2026-12-13: 200m 유지) */
+export const CHECKIN_RADIUS_M = 200;
 
 export interface LatLng { lat: number; lng: number }
 
