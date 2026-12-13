@@ -20,9 +20,12 @@ export default function Today() {
   const showMissions = !!prog && !!store && (prog.confirmed === 0 || store.bizStatus !== 'verified');
   return (
     <div className="phone owner">
-      <div className="top brown">
-        <div style={{ fontWeight: 700, opacity: 0.9 }}>{store?.name ?? ''}</div>
-        <h1 style={{ fontSize: 30 }}>오늘 근무</h1>
+      <div className="top brown" style={{ gap: 14 }}>
+        <div>
+          <div style={{ fontWeight: 500, color: '#fbe3cf' }}>{store?.name ? `${store.name} 사장님` : ''}</div>
+          <h1>{list?.length ? `오늘 일손 ${list.length}명이에요` : '오늘 확정된 일손이 없어요'}</h1>
+        </div>
+        <Link to="/o/post" className="big yolk"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>일손 구하기</Link>
       </div>
       <div className="body">
         {showMissions && (
@@ -35,7 +38,7 @@ export default function Today() {
             })}
           </div>
         )}
-        {list?.length === 0 && <p className="muted">오늘 확정된 분이 없어요.</p>}
+        {!!list?.length && <div className="section-title"><h2>오늘 근무</h2></div>}
         {list?.map(({ application: a, senior }) => {
           const j = jobOf(a.jobId);
           const status = { confirmed: ['출근 전', 'orange'], checked_in: ['일하는 중', 'green'], checked_out: ['퇴근함 · 확인 필요', 'green'], completed: ['확인 완료', 'lgreen'], no_show: ['안 오심', 'orange'] }[a.status as string] ?? ['', ''];
@@ -50,7 +53,7 @@ export default function Today() {
               <div className="grid2">
                 {senior.phone && <a className="ghost" href={`tel:${senior.phone}`}>전화하기</a>}
                 {a.status !== 'completed' && a.status !== 'no_show' && (
-                  <Link className="ghost" to={`/o/review/${a.id}`} style={{ background: 'var(--owner)', color: '#fff', border: 'none' }}>
+                  <Link className="ghost" to={`/o/review/${a.id}`} style={{ background: 'var(--owner)', color: '#fff', borderColor: 'var(--owner)' }}>
                     {a.status === 'confirmed' ? '안 오셨어요' : '퇴근 확인'}
                   </Link>
                 )}
@@ -59,7 +62,8 @@ export default function Today() {
             </div>
           );
         })}
-        <div className="card" style={{ border: 'none' }}>
+        <Link to="/o/jobs" className="owner-cta">지난 공고 그대로 다시 올리기<Icon name="chev" size={22} /></Link>
+        <div className="card">
           <h2 style={{ fontSize: 20 }}>가게 출근용 QR</h2>
           <div className="small muted">인쇄해서 주방 입구에 붙여 두세요. 위치가 안 잡힐 때 일하시는 분이 휴대폰 카메라로 찍으면 출근돼요. 최저임금 안내도 같이 들어가요.</div>
           <Link className="ghost" to="/o/qr" style={{ borderColor: 'var(--owner)', color: 'var(--owner)' }}>출근 QR 인쇄하기</Link>

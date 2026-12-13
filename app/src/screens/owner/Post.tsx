@@ -248,7 +248,7 @@ export default function Post() {
               <div className="bottom"><div><div className="small muted">시급 {won(d.wage)}</div><div className="money">{won(pay.total)}</div></div></div>
             </div>
           </div>
-          <div className="small" style={{ background: 'var(--owner-tint)', borderRadius: 12, padding: '10px 12px', lineHeight: 1.6 }}>{sentence}</div>
+          <div className="small" style={{ background: 'var(--owner-tint)', borderRadius: 18, padding: '12px 14px', lineHeight: 1.6 }}>{sentence}</div>
         </div>
         {!editId && (
           <label className={`check-row${priority ? ' on owner-on' : ''}`} style={{ padding: 12, fontSize: 16 }}>

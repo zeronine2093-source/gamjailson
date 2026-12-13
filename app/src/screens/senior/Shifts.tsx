@@ -53,7 +53,7 @@ export default function Shifts() {
               <h2>{dayLabel(job.date)} {job.start} · {job.task}</h2>
               <div>{store.name}{job.workAddress ? ` · 현장: ${job.workAddress}` : distanceLabel ? ` · ${distanceLabel}` : ''}</div>
               {a.jobChangedAt && (a.status === 'applied' || a.status === 'confirmed') && (
-                <div style={{ background: '#fff7df', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ background: '#fff7df', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <b>📢 사장님이 조건을 바꿨어요</b>
                   <div className="small">바뀐 조건: {dayLabel(job.date)} {timeRange(job.start, job.end)} · 시급 {won(job.hourlyWage)} · 이날 {won(jobPay(job))}</div>
                   {a.status === 'confirmed' && <div className="small muted">계속하시려면 바뀐 계약서에 다시 동의해 주세요. 못 하시면 불이익 없이 취소돼요.</div>}
