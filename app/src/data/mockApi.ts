@@ -221,6 +221,9 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     async storeQr(storeId) {
       return `demo-${storeId}`;
     },
+    async rotateStoreQr(storeId) {
+      return `demo-${storeId}`; // 예시 데이터에서는 그대로
+    },
     async checkInByQr(seniorId, storeId, secret) {
       if (secret !== `demo-${storeId}`) throw new Error('QR이 맞지 않아요');
       const a = state.applications.find((x) => x.seniorId === seniorId && x.status === 'confirmed' && job(x.jobId)?.storeId === storeId && job(x.jobId)?.date === today());

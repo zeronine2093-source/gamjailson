@@ -89,6 +89,8 @@ export interface Api {
   ownerProgress(storeId: string): Promise<{ jobs: number; confirmed: number }>;
   /** 출근 QR에 넣을 가게 비밀값 (사장님 본인만) */
   storeQr(storeId: string): Promise<string>;
+  /** QR 새로 만들기: 예전 QR(사진 포함)은 바로 못 써요. 새 값을 돌려줘요 */
+  rotateStoreQr(storeId: string): Promise<string>;
   /** 휴대폰 카메라로 가게 QR을 찍으면 오늘 확정된 일에 출근. 신청 id를 돌려줘요 */
   checkInByQr(seniorId: string, storeId: string, secret: string): Promise<string>;
   confirm(applicationId: string): Promise<Application>;
