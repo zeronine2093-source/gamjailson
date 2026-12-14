@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { HashRouter, MemoryRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
-import { live, loadSession, needsLogin, session, stopPreview, takeNext } from './data';
+import { live, loadSession, needsLogin, rememberNext, session, stopPreview, takeNext } from './data';
 import { useLocation } from 'react-router-dom';
 import { supabase } from './data/supabase';
 import { toKorean } from './data/errors';
@@ -8,6 +8,9 @@ import Onboard from './screens/Onboard';
 import QrPrint from './screens/owner/QrPrint';
 import QrCheckin from './screens/senior/QrCheckin';
 import Verify from './screens/Verify';
+import Legal from './screens/Legal';
+import Consent from './screens/Consent';
+import Withdraw from './screens/Withdraw';
 import Admin, { PreviewBar } from './screens/admin/Admin';
 import Start from './screens/senior/Start';
 import Jobs from './screens/senior/Jobs';
@@ -68,6 +71,8 @@ function SessionGate({ children }: { children: ReactElement }) {
     loadSession().then((s) => {
       setDone(true);
       const atHome = location.hash === '' || location.hash === '#/';
+      // 약관·개인정보처리방침은 로그인 없이 누구나 (스토어 등록·가입 전 확인용)
+      if (location.hash.startsWith('#/legal')) return;
       if (s === 'none') {
         // 가입한 회원만 둘러볼 수 있어요: 하려던 화면은 기억해 두고 로그인부터
         if (!atHome) {
@@ -75,7 +80,10 @@ function SessionGate({ children }: { children: ReactElement }) {
           nav('/', { replace: true });
         }
       } else if (s === 'onboard') nav('/onboard', { replace: true });
-      else if (s === 'admin') { if (!session.preview) nav('/admin', { replace: true }); }
+      else if (s === 'consent') {
+        if (!atHome && !location.hash.startsWith('#/consent')) rememberNext(location.hash.slice(1));
+        nav('/consent', { replace: true });
+      } else if (s === 'admin') { if (!session.preview) nav('/admin', { replace: true }); }
       else {
         const next = takeNext();
         if (next) nav(next, { replace: true });
@@ -115,6 +123,9 @@ function AppRoutes() {
     <Routes>
       <Route path="/onboard" element={<Onboard />} />
       <Route path="/verify" element={<Verify />} />
+      <Route path="/legal/:doc" element={<Legal />} />
+      <Route path="/consent" element={<Consent />} />
+      <Route path="/withdraw" element={<Need><Withdraw /></Need>} />
       <Route path="/admin" element={<AdminRoute />} />
       <Route path="/" element={<Start />} />
       <Route path="/s/jobs" element={<Jobs />} />

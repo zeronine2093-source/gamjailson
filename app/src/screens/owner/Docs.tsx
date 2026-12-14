@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, session } from '../../data';
 import { statementCsv } from '../../domain/documents';
 import { won } from '../../domain/fees';
+import AccountCard from '../../components/AccountCard';
 import { TabBar, ownerTabs, useData } from '../../components/ui';
 
 export default function Docs() {
@@ -57,6 +58,8 @@ export default function Docs() {
           <button className="ghost" type="button" onClick={download} disabled={!rows?.length}>엑셀(CSV)로 내려받기</button>
           <div className="small muted">다음 달 말일까지 홈택스에 내면 돼요. 인건비 비용 처리 근거가 돼요. (세무사 확인 전 참고용)</div>
         </div>
+        <div className="section-title"><h2>내 계정</h2></div>
+        <AccountCard />
       </div>
       <TabBar items={ownerTabs} />
     </div>

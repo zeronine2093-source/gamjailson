@@ -2,6 +2,7 @@ import type { Api } from './api';
 import { createMockApi } from './mockApi';
 import { supabase } from './supabase';
 import { createSupabaseApi } from './supabaseApi';
+import { TERMS_VERSION } from '../legal/docs';
 
 export const live = !!supabase;
 
@@ -43,6 +44,10 @@ export function takeNext(): string | null {
   return v;
 }
 
+export function rememberNext(next: string) {
+  localStorage.setItem(NEXT_KEY, next);
+}
+
 export function peekNext(): string | null {
   return localStorage.getItem(NEXT_KEY);
 }
@@ -62,7 +67,7 @@ export function stopPreview(adminId: string) {
   session.storeId = '';
 }
 
-export async function loadSession(): Promise<'none' | 'onboard' | 'ready' | 'admin'> {
+export async function loadSession(): Promise<'none' | 'onboard' | 'consent' | 'ready' | 'admin'> {
   if (!supabase) return 'ready';
   // 기기에 저장된 로그인부터 확인 (네트워크가 잠깐 느려도 로그아웃된 것처럼 보이지 않게)
   const user = (await supabase.auth.getSession()).data.session?.user ?? null;
@@ -71,7 +76,7 @@ export async function loadSession(): Promise<'none' | 'onboard' | 'ready' | 'adm
     return 'none';
   }
   session.guest = false;
-  const prof = (await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()).data as { role: 'senior' | 'owner' | 'admin' } | null;
+  const prof = (await supabase.from('profiles').select('role, terms_version').eq('id', user.id).maybeSingle()).data as { role: 'senior' | 'owner' | 'admin'; terms_version: string | null } | null;
   if (!prof) return 'onboard';
   session.role = prof.role;
   if (session.preview) return prof.role === 'admin' ? 'admin' : 'ready';
@@ -82,5 +87,24 @@ export async function loadSession(): Promise<'none' | 'onboard' | 'ready' | 'adm
     if (!st) return 'onboard';
     session.storeId = st.id;
   }
+  // 약관이 새로 나왔거나 약관 도입 전에 가입한 분은 한 번 동의받아요
+  if (prof.terms_version !== TERMS_VERSION) return 'consent';
   return 'ready';
+}
+
+/** 약관 다시 동의 (약관 도입 전 가입자, 약관 개정 때) */
+export async function agreeTerms() {
+  if (!supabase || session.preview) return;
+  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const { error } = await supabase.from('profiles').update({ terms_version: TERMS_VERSION, location_agreed_at: new Date().toISOString() }).eq('id', uid);
+  if (error) throw error;
+}
+
+/** 회원 탈퇴: 서버가 연락처를 지우고 로그인 계정을 없애요. 근로 기록은 법정 기간 보관 */
+export async function withdrawAccount() {
+  if (!supabase) return;
+  const { error } = await supabase.rpc('withdraw_account');
+  if (error) throw error;
+  await supabase.auth.signOut({ scope: 'local' });
+  for (const k of Object.keys(localStorage)) if (k.startsWith('gamjailson')) localStorage.removeItem(k);
 }

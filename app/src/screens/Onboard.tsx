@@ -9,6 +9,8 @@ import { loadSession, peekNext, takeNext } from '../data';
 import { supabase } from '../data/supabase';
 import { DISCLOSURE } from '../domain/disclosure';
 import { Icon, TaskIcon } from '../components/ui';
+import { ConsentList, allConsented } from './Legal';
+import { TERMS_VERSION } from '../legal/docs';
 
 // 주 대상은 시니어지만 나이 제한은 두지 않아요 (만 18세 이상).
 const AGES = ['20대 이하 (만 18세 이상)', '30대', '40대', '50대', '60대', '70세 이상'];
@@ -28,6 +30,7 @@ export default function Onboard() {
   const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '', five: '', market: '' });
   const [pos, setPos] = useState<{ lat: number; lng: number }>();
   const [agree, setAgree] = useState(false);
+  const [consents, setConsents] = useState<string[]>([]);
   const [err, setErr] = useState('');
   const [step, setStep] = useState(role ? 1 : 0);
   const [tasks, setTasks] = useState<string[]>([]);
@@ -44,7 +47,7 @@ export default function Onboard() {
       }
       if (!supabase) return;
       const uid = (await supabase.auth.getUser()).data.user!.id;
-      const p = await supabase.from('profiles').upsert({ id: uid, role, name: f.name.trim(), phone: f.phone.trim() });
+      const p = await supabase.from('profiles').upsert({ id: uid, role, name: f.name.trim(), phone: f.phone.trim(), terms_version: TERMS_VERSION, location_agreed_at: new Date().toISOString() });
       if (p.error) throw p.error;
       if (role === 'senior') {
         const s = await supabase.from('seniors').upsert({ id: uid, age_band: f.age, district: `${f.city} ${f.gu}`, experience: f.exp, wanted_tasks: tasks, disclosure_agreed_at: new Date().toISOString() });
@@ -62,13 +65,13 @@ export default function Onboard() {
     }
   }
 
-  const steps = role === 'owner' ? 3 : 4; // 역할 고르기 다음 단계 수
+  const steps = 4; // 역할 고르기 다음 단계 수
   const okStep = [
     !!role,
     !!f.name.trim() && phoneOk,
     role === 'owner' ? !!(f.store && f.cat) : !!(f.age && f.gu),
     role === 'owner' ? !!(f.addr && validBizNo(f.biz) && f.five && pos) : tasks.length > 0,
-    agree,
+    (role === 'owner' || agree) && allConsented(consents),
   ][step];
   const last = step === steps;
   const accent = role === 'owner' ? 'var(--owner)' : 'var(--leaf)';
@@ -154,7 +157,7 @@ export default function Onboard() {
 
         {step === 4 && role === 'senior' && (
           <>
-            <Title t={<>마지막으로,<br />내 기록 공개를 확인해 주세요</>} sub="일한 기록이 쌓이면 다음 일을 구하기 쉬워져요." />
+            <Title t={<>마지막으로,<br />기록 공개와 약관을 확인해 주세요</>} sub="일한 기록이 쌓이면 다음 일을 구하기 쉬워져요." />
             <div className="card" style={{ background: 'var(--bg)', boxShadow: 'none' }}>
               <b>사장님께 보이는 내 기록</b>
               <ul className="small" style={{ margin: 0, paddingLeft: '1.1em' }}>
@@ -165,8 +168,16 @@ export default function Onboard() {
             </div>
             <label className="card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', fontWeight: 700, cursor: 'pointer', border: agree ? '2px solid var(--leaf)' : undefined }}>
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--leaf)' }} />
-              읽었고 동의합니다
+              기록 공개를 읽었고 동의합니다
             </label>
+            <ConsentList checked={consents} onChange={setConsents} />
+          </>
+        )}
+
+        {step === 4 && role === 'owner' && (
+          <>
+            <Title t={<>마지막으로,<br />약관을 확인해 주세요</>} sub="일하시는 분과 맺는 근로계약은 사장님과 그분이 직접 맺어요. 감자일손은 이어 주고 기록을 도와요." />
+            <ConsentList checked={consents} onChange={setConsents} accent="var(--owner)" />
           </>
         )}
 
