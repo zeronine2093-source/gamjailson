@@ -10,3 +10,11 @@ psql -q -d gt -f supabase/tests/security-attack.sql
 
 `(막혀야 함)` 아래에는 한국어 오류나 `permission denied`가, `(돼야 함)` 아래에는 결과가 나와야 해요.
 `local-auth-stub.sql`은 Supabase의 `auth.uid()`와 역할(anon/authenticated)을 흉내 내는 시험용 파일이에요. 실제 서버에는 넣지 마세요.
+
+## 회원 탈퇴 시험
+
+위 공격 시험 다음에 이어서 실행해요. 진행 중 근무가 있으면 막히고, 탈퇴하면 로그인 계정·전화번호는 지워지고 근무 기록과 (일한 기록이 있으면) 이름은 3년 보관되는지 확인해요.
+
+```sh
+psql -q -d gt -f supabase/tests/withdraw.sql
+```

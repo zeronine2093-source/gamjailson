@@ -1,12 +1,11 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
 import { resetMock } from '../../data/mockApi';
-import { signOut } from '../../data/supabase';
 import { won } from '../../domain/fees';
+import AccountCard from '../../components/AccountCard';
 import { Icon, TabBar, TaskIcon, seniorTabs, useData } from '../../components/ui';
 
 export default function Me() {
-  const nav = useNavigate();
   const month = new Date().toISOString().slice(0, 7);
   const earn = useData(() => api.myEarnings(session.seniorId, month), []);
   const rec = useData(() => api.myRecord(session.seniorId), []);
@@ -78,9 +77,8 @@ export default function Me() {
           ))}
         </div>
 
-        {live && !session.preview ? (
-          <button className="link" type="button" onClick={() => signOut().then(() => nav('/', { replace: true }))}>로그아웃</button>
-        ) : (
+        <AccountCard />
+        {!(live && !session.preview) && (
           <>
             <Link to="/o/jobs" className="small center" style={{ color: 'var(--owner)', fontWeight: 700 }}>사장님 화면으로 바꿔 보기 (시험용)</Link>
             <button className="link" type="button" onClick={() => { resetMock(); location.reload(); }}>예시 데이터 처음으로 되돌리기 (시험용)</button>
