@@ -8,6 +8,7 @@ import { mapUrl, workPlace } from '../../domain/place';
 import { api, needsLogin, session } from '../../data';
 import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { getPayout } from '../../payment';
+import { PushCard } from '../../components/Notify';
 import { Back, Icon, TaskIcon, dayLabel, hoursLabel, jobBadges, timeRange, useData } from '../../components/ui';
 
 export default function Detail() {
@@ -78,6 +79,7 @@ export default function Detail() {
             <div style={{ fontSize: 18 }}>{dayLabel(job.date)} {timeRange(job.start, job.end)}<br /><b>{store.name}</b> · {job.task}</div>
             <div className="muted">{ok ? '사장님 연락처와 근로계약서는 내 일정에서 볼 수 있어요. 출근 전에 계약서에 동의해 주세요.' : '사장님이 지원자를 보고 고르면 바로 알려 드려요. 그동안 다른 일도 둘러보세요.'}</div>
           </div>
+          <PushCard role="senior" compact />
           {chainCard}
         </div>
         <div className="foot">

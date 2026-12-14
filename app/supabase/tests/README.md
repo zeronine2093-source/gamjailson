@@ -18,3 +18,11 @@ psql -q -d gt -f supabase/tests/security-attack.sql
 ```sh
 psql -q -d gt -f supabase/tests/withdraw.sql
 ```
+
+## 알림 시험
+
+새 DB에 `local-auth-stub.sql`과 migrations를 넣은 뒤 단독으로 실행해요. 신청·확정·확정 취소·출근·퇴근·완료·결근·조건 변경 알림, 리마인더 중복 없음, 남의 알림 못 보기·직접 못 만들기를 확인해요.
+
+```sh
+psql -q -d gt -f supabase/tests/notifications.sql
+```

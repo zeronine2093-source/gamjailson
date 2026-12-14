@@ -5,12 +5,12 @@ import { jobPay } from '../domain/fees';
 import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
 import { seniorRecord, storeRecord, storeRecordLine } from '../domain/reputation';
-import type { Application, ApplicationStatus, Job, JobSeries } from '../domain/types';
+import type { Application, ApplicationStatus, Job, JobSeries, Role } from '../domain/types';
 import { seriesDates } from '../domain/series';
-import type { Api, ApplicantView, JobView, MyShift, NewJobInput } from './api';
+import type { Api, AppNotification, ApplicantView, JobView, MyShift, NewJobInput } from './api';
 import { distanceLabels, ownerPhones, seed, today } from './seed';
 
-type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[] };
+type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[] };
 
 const KEY = 'gamjailson-mock-v6';
 /** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
@@ -83,9 +83,30 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     return state.plans?.[storeId] ?? 'basic';
   }
 
+  /** 서버 트리거(0017)와 같은 알림을 예시 데이터에서도 만들어요 */
+  function note(role: Role, kind: string, title: string, body: string, link: string) {
+    state.notes = [{ id: id('note'), role, kind, title, body, link, createdAt: new Date().toISOString() }, ...(state.notes ?? [])].slice(0, 50);
+  }
+  function noteFor(a: Application, from: ApplicationStatus | 'new') {
+    const j = job(a.jobId);
+    if (!j) return;
+    const place = `${store(j.storeId).name} · ${j.task}`;
+    const when = `${j.date.slice(5).replace('-', '/')} ${j.start}`;
+    if (a.status === 'confirmed' && (from === 'new' || from === 'applied')) note('senior', 'confirmed', `확정됐어요! ${when}`, `${place}\n출근 전에 내 일정에서 근로계약서에 동의해 주세요.`, '/s/shifts');
+    if (a.status === 'applied' && from === 'new') note('owner', 'new_applicant', '새 지원자가 있어요', `${when} ${j.task} 공고에 1명이 신청했어요. 보고 확정해 주세요.`, `/o/jobs/${j.id}`);
+    if (a.status === 'applied' && from === 'confirmed') note('senior', 'unconfirmed', '확정이 취소됐어요', `${place} · ${when}\n사장님이 확정을 취소했어요. 다른 일을 찾아보세요.`, '/s/jobs');
+    if (a.status === 'checked_in' && from === 'confirmed') note('owner', 'checked_in', '일손이 출근했어요', `${j.task} · 출근`, '/o/today');
+    if (a.status === 'checked_out' && from !== 'checked_out') note('owner', 'checked_out', '일손이 퇴근했어요', `${j.task} · 근무 시간을 확인해 주세요.`, `/o/review/${a.id}`);
+    if (a.status === 'completed' && from !== 'completed') note('senior', 'completed', '수고하셨어요! 근무 확인이 끝났어요', `${place}\n급여는 사장님이 직접 보내 드려요.`, '/s/me');
+    if (a.status === 'no_show' && from !== 'no_show') note('senior', 'no_show', '결근으로 처리됐어요', `${place} · ${when}\n잘못됐다면 사장님께 연락해 주세요.`, '/s/shifts');
+    if (a.status === 'cancelled' && from !== 'cancelled') note('owner', 'cancelled', '지원이 취소됐어요', `${when} ${j.task} 공고에서 1명이 신청을 취소했어요.`, `/o/jobs/${j.id}`);
+  }
+
   function setStatus(aid: string, status: ApplicationStatus, extra: Partial<Application> = {}) {
     const a = app(aid);
+    const from = a.status;
     Object.assign(a, { status }, extra);
+    noteFor(a, from);
     save();
     return { ...a };
   }
@@ -118,6 +139,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
         a.status = 'confirmed';
         if (taken + 1 >= j.headcount) j.status = 'filled';
       }
+      noteFor(a, 'new');
       save();
       return a;
     },
@@ -331,6 +353,14 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async myRecord(seniorId) {
       return seniorRecord(seniorId, state.applications, state.jobs, state.reviews);
+    },
+    async notifications(role) {
+      return (state.notes ?? []).filter((n) => n.role === role).map(({ role: _r, ...n }) => n);
+    },
+    async markNotificationsRead(role, ids) {
+      const at = new Date().toISOString();
+      for (const n of state.notes ?? []) if (n.role === role && !n.readAt && (!ids || ids.includes(n.id))) n.readAt = at;
+      save();
     },
     subscribe(fn) {
       listeners.add(fn);

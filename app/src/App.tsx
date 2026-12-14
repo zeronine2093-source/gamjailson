@@ -11,6 +11,8 @@ import Verify from './screens/Verify';
 import Legal from './screens/Legal';
 import Consent from './screens/Consent';
 import Withdraw from './screens/Withdraw';
+import Alarms from './screens/Alarms';
+import { syncPush } from './data/push';
 import Admin, { PreviewBar } from './screens/admin/Admin';
 import Start from './screens/senior/Start';
 import Jobs from './screens/senior/Jobs';
@@ -85,6 +87,7 @@ function SessionGate({ children }: { children: ReactElement }) {
         nav('/consent', { replace: true });
       } else if (s === 'admin') { if (!session.preview) nav('/admin', { replace: true }); }
       else {
+        syncPush();
         const next = takeNext();
         if (next) nav(next, { replace: true });
         else if (atHome) nav(session.role === 'owner' ? '/o/today' : '/s/jobs', { replace: true });
@@ -125,6 +128,7 @@ function AppRoutes() {
       <Route path="/verify" element={<Verify />} />
       <Route path="/legal/:doc" element={<Legal />} />
       <Route path="/consent" element={<Consent />} />
+      <Route path="/alarms" element={<Need><Alarms /></Need>} />
       <Route path="/withdraw" element={<Need><Withdraw /></Need>} />
       <Route path="/admin" element={<AdminRoute />} />
       <Route path="/" element={<Start />} />

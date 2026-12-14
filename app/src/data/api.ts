@@ -47,6 +47,18 @@ export interface NewJobInput {
   workLng?: number;
 }
 
+/** 알림함 한 줄 (서버가 만들어요) */
+export interface AppNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  /** 앱 안 주소, 예: /s/shifts */
+  link: string;
+  createdAt: string;
+  readAt?: string;
+}
+
 export interface NewSeriesInput extends NewJobInput {
   weekdays: number[];
   until: string;
@@ -116,5 +128,10 @@ export interface Api {
   myRecord(seniorId: string): Promise<SeniorRecord>;
   /** month = YYYY-MM, 완료(사장님 확인)된 일 기준 */
   myEarnings(seniorId: string, month: string): Promise<{ count: number; total: number }>;
+  // 알림
+  /** 내 알림 (최근 50개). role 은 예시 데이터에서만 써요 */
+  notifications(role: Role): Promise<AppNotification[]>;
+  /** 읽음 표시 (ids 없으면 전부) */
+  markNotificationsRead(role: Role, ids?: string[]): Promise<void>;
   subscribe(fn: () => void): () => void;
 }

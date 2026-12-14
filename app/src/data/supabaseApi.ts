@@ -6,7 +6,7 @@ import { dailyContract } from '../domain/documents';
 import { storeRecordLine, summarize, type SeniorRecord } from '../domain/reputation';
 import type { Application, ApplicationStatus, Job, JobSeries, Rating, Store } from '../domain/types';
 import { getPayout } from '../payment';
-import type { Api, ApplicantView, JobView, MyShift } from './api';
+import type { Api, AppNotification, ApplicantView, JobView, MyShift } from './api';
 
 // DB 행 → 앱 모델
 type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status']; five_plus?: boolean; todos?: string[]; series_id?: string | null; priority_until?: string | null; work_address?: string | null; work_lat?: number | null; work_lng?: number | null };
@@ -227,6 +227,14 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     async myEarnings(_s, month) {
       const [r] = await rpc<{ cnt: number; total: number }[]>('my_earnings', { p_month: `${month}-01` });
       return { count: r?.cnt ?? 0, total: r?.total ?? 0 };
+    },
+    async notifications() {
+      type Row = { id: string; kind: string; title: string; body: string; link: string; created_at: string; read_at: string | null };
+      const rows = must(await db.from('notifications').select('id,kind,title,body,link,created_at,read_at').order('created_at', { ascending: false }).limit(50)) as Row[];
+      return rows.map((r): AppNotification => ({ id: r.id, kind: r.kind, title: r.title, body: r.body, link: r.link, createdAt: r.created_at, readAt: r.read_at ?? undefined }));
+    },
+    async markNotificationsRead(_role, ids) {
+      await rpc('mark_notifications_read', { p_ids: ids ?? null });
     },
     subscribe(fn) {
       listeners.add(fn);

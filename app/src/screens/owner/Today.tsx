@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { api, session } from '../../data';
 import { today } from '../../data/seed';
 import { Icon, TabBar, clock, ownerTabs, useData } from '../../components/ui';
+import { Bell, PushCard } from '../../components/Notify';
 
 export default function Today() {
   const list = useData(() => api.todayShifts(session.storeId, today()), []);
@@ -21,13 +22,17 @@ export default function Today() {
   return (
     <div className="phone owner">
       <div className="top brown" style={{ gap: 14 }}>
-        <div>
+        <div className="row" style={{ alignItems: 'flex-start' }}>
+          <div>
           <div style={{ fontWeight: 500, color: '#fbe3cf' }}>{store?.name ? `${store.name} 사장님` : ''}</div>
           <h1>{list?.length ? `오늘 일손 ${list.length}명이에요` : '오늘 확정된 일손이 없어요'}</h1>
+          </div>
+          <Bell role="owner" light />
         </div>
         <Link to="/o/post" className="big yolk"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>일손 구하기</Link>
       </div>
       <div className="body">
+        {(prog?.jobs ?? 0) > 0 && <PushCard role="owner" compact />}
         {showMissions && (
           <div className="card" style={{ gap: 4 }}>
             <div className="row"><h2 style={{ fontSize: 20 }}>시작 미션</h2><span className="pill orange">{doneCount}/{missions.length}</span></div>
