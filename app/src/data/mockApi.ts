@@ -1,4 +1,6 @@
 import { shouldAutoConfirm } from '../domain/confirm';
+import { OWNER_CANCEL_SHOW_DAYS, canMarkNoShow, cancelKind, penalty, startOf, type CancelKind, type StrikeEvent } from '../domain/cancel';
+import type { MyReport } from '../domain/report';
 import { editBlockReason, isCoreChange } from '../domain/jobEdit';
 import { dailyContract, monthlyStatement } from '../domain/documents';
 import { jobPay } from '../domain/fees';
@@ -10,7 +12,7 @@ import { seriesDates } from '../domain/series';
 import type { Api, AppNotification, ApplicantView, JobView, MyShift, NewJobInput } from './api';
 import { distanceLabels, ownerPhones, seed, today } from './seed';
 
-type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[] };
+type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[]; reports?: MyReport[]; ownerCancels?: { storeId: string; at: string; kind: CancelKind }[] };
 
 const KEY = 'gamjailson-mock-v6';
 /** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
@@ -65,6 +67,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       distanceLabel: distanceLabels[j.storeId] ?? '',
       ownerPhone: a && CONTACT_VISIBLE.includes(a.status) ? ownerPhones[j.storeId] : undefined,
       storeLine: storeRecordLine(storeRecord(j.storeId, state.applications, state.jobs, state.reviews)),
+      ownerLateCancels: lateCancelsOf(j.storeId),
     };
   }
 
@@ -77,6 +80,27 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       senior: CONTACT_VISIBLE.includes(a.status) ? { ...rest, phone } : rest,
       record: disclose(stats, planOf(store(job(a.jobId)!.storeId).id)),
     };
+  }
+
+  function lateCancelsOf(storeId: string) {
+    const since = Date.now() - OWNER_CANCEL_SHOW_DAYS * 86_400_000;
+    return (state.ownerCancels ?? []).filter((c) => c.storeId === storeId && c.kind !== 'free' && new Date(c.at).getTime() > since).length;
+  }
+
+  function startsAt(jobId: string) {
+    const j = job(jobId)!;
+    return startOf(j.date, j.start);
+  }
+
+  function penaltyOf(seniorId: string) {
+    const events: StrikeEvent[] = state.applications
+      .filter((a) => a.seniorId === seniorId && (a.status === 'no_show' || (a.status === 'cancelled' && (a.cancelKind === 'late' || a.cancelKind === 'very_late'))))
+      .map((a) => ({
+        kind: a.status === 'no_show' ? 'no_show' : (a.cancelKind as 'late' | 'very_late'),
+        at: a.status === 'no_show' ? startsAt(a.jobId) : new Date(a.cancelledAt ?? Date.now()),
+        excused: !!a.excusedAt,
+      }));
+    return penalty(events);
   }
 
   function planOf(storeId: string): OwnerPlan {
@@ -98,8 +122,9 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     if (a.status === 'checked_in' && from === 'confirmed') note('owner', 'checked_in', '일손이 출근했어요', `${j.task} · 출근`, '/o/today');
     if (a.status === 'checked_out' && from !== 'checked_out') note('owner', 'checked_out', '일손이 퇴근했어요', `${j.task} · 근무 시간을 확인해 주세요.`, `/o/review/${a.id}`);
     if (a.status === 'completed' && from !== 'completed') note('senior', 'completed', '수고하셨어요! 근무 확인이 끝났어요', `${place}\n급여는 사장님이 직접 보내 드려요.`, '/s/me');
-    if (a.status === 'no_show' && from !== 'no_show') note('senior', 'no_show', '결근으로 처리됐어요', `${place} · ${when}\n잘못됐다면 사장님께 연락해 주세요.`, '/s/shifts');
-    if (a.status === 'cancelled' && from !== 'cancelled') note('owner', 'cancelled', '지원이 취소됐어요', `${when} ${j.task} 공고에서 1명이 신청을 취소했어요.`, `/o/jobs/${j.id}`);
+    if (a.status === 'no_show' && from !== 'no_show') note('senior', 'no_show', '노쇼(결근)로 기록됐어요', `${place} · ${when}\n30일 안에 2번이면 7일 동안 신청을 못 해요. 사정이 있었다면 눌러서 알려 주세요.`, `/report?t=application&id=${a.id}&k=inquiry`);
+    if (a.status === 'cancelled' && from === 'confirmed') note('owner', 'cancelled', '확정된 일손 1명이 못 온대요', `${when} ${j.task}\n공고를 다시 모집 중으로 열었어요.`, `/o/jobs/${j.id}`);
+    else if (a.status === 'cancelled' && from !== 'cancelled') note('owner', 'cancelled', '지원이 취소됐어요', `${when} ${j.task} 공고에서 1명이 신청을 취소했어요.`, `/o/jobs/${j.id}`);
   }
 
   function setStatus(aid: string, status: ApplicationStatus, extra: Partial<Application> = {}) {
@@ -129,6 +154,8 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     async apply(seniorId, jobId, message) {
       const existing = state.applications.find((a) => a.jobId === jobId && a.seniorId === seniorId && a.status !== 'cancelled');
       if (existing) return existing;
+      const pen = penaltyOf(seniorId);
+      if (pen.blockedUntil) throw new Error(`최근 30일에 노쇼가 쌓여서 ${pen.blockedUntil.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} 까지 신청할 수 없어요. 사정이 있었다면 고객센터에 알려 주세요`);
       const a: Application = { id: id('app'), jobId, seniorId, status: 'applied', message };
       state.applications.push(a);
       const j = job(jobId)!;
@@ -157,10 +184,31 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async cancelApplication(aid) {
       const a = app(aid);
-      if (!(a.status === 'applied' || (a.status === 'confirmed' && a.jobChangedAt))) throw new Error('확정된 일은 사장님께 먼저 연락해 주세요');
+      const start = startsAt(a.jobId);
+      let kind: CancelKind;
+      if (a.status === 'applied' || (a.status === 'confirmed' && a.jobChangedAt)) kind = 'free';
+      else if (a.status === 'confirmed') {
+        if (start <= new Date()) throw new Error('이미 시작 시간이 지났어요. 사장님께 전화로 알려 주세요');
+        kind = cancelKind(start);
+      } else throw new Error('이미 출근했거나 끝난 일은 취소할 수 없어요');
       const j = job(a.jobId)!;
-      if (j.status === 'filled') j.status = 'open';
-      setStatus(aid, 'cancelled');
+      if (j.status === 'filled' && start > new Date()) j.status = 'open';
+      setStatus(aid, 'cancelled', { cancelledAt: new Date().toISOString(), cancelKind: kind });
+      return kind;
+    },
+    async myPenalty(seniorId) {
+      const p = penaltyOf(seniorId);
+      return { strikes: p.strikes, noShows: p.noShows, lateCancels: p.lateCancels, blockedUntil: p.blockedUntil?.toISOString() };
+    },
+    async submitReport(i) {
+      const j = i.target === 'job' ? job(i.targetId ?? '') : i.target === 'application' ? job(app(i.targetId ?? '').jobId) : undefined;
+      const label = i.target === 'store' ? store(i.targetId ?? '')?.name : j ? `${store(j.storeId).name} · ${j.task} (${j.date.slice(5).replace('-', '/')})` : undefined;
+      const r: MyReport = { id: id('rep'), kind: i.kind, reason: i.reason, detail: i.detail, status: 'received', createdAt: new Date().toISOString(), targetLabel: label };
+      state.reports = [r, ...(state.reports ?? [])];
+      save();
+    },
+    async myReports() {
+      return state.reports ?? [];
     },
     async updateJob(jobId, input) {
       const j = job(jobId)!;
@@ -287,6 +335,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     async unconfirm(aid) {
       const a = app(aid);
       const j = job(a.jobId)!;
+      if (a.status === 'confirmed') state.ownerCancels = [...(state.ownerCancels ?? []), { storeId: j.storeId, at: new Date().toISOString(), kind: cancelKind(startsAt(j.id)) }];
       j.status = 'open';
       return setStatus(aid, 'applied');
     },
@@ -298,6 +347,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       return setStatus(aid, 'completed');
     },
     async markNoShow(aid) {
+      if (!canMarkNoShow(startsAt(app(aid).jobId))) throw new Error('근무 시작 30분 뒤부터 누를 수 있어요. 먼저 전화해 보세요');
       return setStatus(aid, 'no_show');
     },
     async proposeHire(storeId, seniorId, monthlyWage) {

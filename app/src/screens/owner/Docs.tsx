@@ -61,7 +61,7 @@ export default function Docs() {
         </div>
         <div className="section-title"><h2>내 계정</h2></div>
         <Link to="/alarms?r=owner" className="card row" style={{ textDecoration: 'none' }}><b>알림·휴대폰 알림 설정</b><Icon name="chev" /></Link>
-        <AccountCard />
+        <AccountCard role="owner" />
       </div>
       <TabBar items={ownerTabs} />
     </div>

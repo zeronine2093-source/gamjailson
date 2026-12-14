@@ -9,6 +9,8 @@ export default function Me() {
   const month = new Date().toISOString().slice(0, 7);
   const earn = useData(() => api.myEarnings(session.seniorId, month), []);
   const rec = useData(() => api.myRecord(session.seniorId), []);
+  const pen = useData(() => api.myPenalty(session.seniorId), []);
+  const until = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   const stats: [string, string][] = [
     ['일한 횟수', rec ? `${rec.worked}번` : '…'],
@@ -41,6 +43,13 @@ export default function Me() {
       </div>
 
       <div className="body">
+        {pen && (pen.blockedUntil || pen.suspendedUntil || pen.strikes > 0 || pen.lateCancels > 0) && (
+          <div className="card" style={{ background: '#fff7df', border: 'none' }}>
+            <b>{pen.suspendedUntil ? `운영자가 ${until(pen.suspendedUntil)}까지 이용을 멈췄어요` : pen.blockedUntil ? `${until(pen.blockedUntil)}까지 신청할 수 없어요` : '최근 30일에 노쇼·늦은 취소가 있어요'}</b>
+            <div className="small">노쇼 {pen.noShows}번 · 늦은 취소 {pen.lateCancels}번 (30일 안에 노쇼 2번이면 7일 동안 신청을 못 해요. 늦은 취소 3번은 노쇼 1번)</div>
+            <Link to="/help?r=senior" className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>사정이 있었다면 고객센터에 알려 주세요</Link>
+          </div>
+        )}
         <div className="card">
           <div className="row"><b>이번 달 번 돈</b><span className="small muted">{earn?.count ?? 0}번 일함</span></div>
           <div style={{ fontWeight: 800, fontSize: 32, color: 'var(--leaf)', letterSpacing: '-.02em' }}>{earn ? won(earn.total) : '…'}</div>

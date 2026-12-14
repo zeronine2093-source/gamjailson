@@ -9,6 +9,7 @@ const ICON: Record<string, string> = {
   confirmed: '🎉', auto_confirmed: '🎉', new_applicant: '🙋', unconfirmed: '😢', cancelled: '↩️',
   checked_in: '✅', checked_out: '🏠', late: '⏰', confirm_hours: '📝', completed: '💰', no_show: '⚠️',
   job_changed: '✏️', remind_tomorrow: '📅', remind_soon: '⏰', hire_proposal: '🤝',
+  report_new: '📮', report_reply: '💬', excused: '🧹', suspension: '⛔',
 };
 
 /** 알림함: 최근 알림 + 휴대폰 알림 설정 */
