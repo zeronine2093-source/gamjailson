@@ -3,7 +3,8 @@ import { api, session } from '../../data';
 import { statementCsv } from '../../domain/documents';
 import { won } from '../../domain/fees';
 import AccountCard from '../../components/AccountCard';
-import { TabBar, ownerTabs, useData } from '../../components/ui';
+import { Link } from 'react-router-dom';
+import { Icon, TabBar, ownerTabs, useData } from '../../components/ui';
 
 export default function Docs() {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
@@ -59,6 +60,7 @@ export default function Docs() {
           <div className="small muted">다음 달 말일까지 홈택스에 내면 돼요. 인건비 비용 처리 근거가 돼요. (세무사 확인 전 참고용)</div>
         </div>
         <div className="section-title"><h2>내 계정</h2></div>
+        <Link to="/alarms?r=owner" className="card row" style={{ textDecoration: 'none' }}><b>알림·휴대폰 알림 설정</b><Icon name="chev" /></Link>
         <AccountCard />
       </div>
       <TabBar items={ownerTabs} />

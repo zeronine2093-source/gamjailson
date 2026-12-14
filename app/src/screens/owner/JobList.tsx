@@ -9,6 +9,7 @@ import { MARKETS } from '../../domain/markets';
 import { addDays, weekdaysLabel } from '../../domain/series';
 import { today } from '../../data/seed';
 import { TabBar, dayLabel, ownerTabs, timeRange, useData } from '../../components/ui';
+import { Bell } from '../../components/Notify';
 
 export default function JobList() {
   const jobs = useData(() => api.ownerJobs(session.storeId), []);
@@ -47,7 +48,7 @@ export default function JobList() {
   const past = jobs?.filter((j) => j.date < t0).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 5);
   return (
     <div className="phone owner">
-      <div className="top brown"><h1 style={{ fontSize: 30 }}>내 공고</h1></div>
+      <div className="top brown"><div className="row"><h1 style={{ fontSize: 30 }}>내 공고</h1><Bell role="owner" light /></div></div>
       <div className="body">
         {upcoming?.length === 0 && <p className="muted">올린 공고가 없어요.</p>}
         {series && series.length > 0 && (

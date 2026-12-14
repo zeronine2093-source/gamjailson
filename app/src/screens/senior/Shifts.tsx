@@ -7,6 +7,7 @@ import { won, jobPay } from '../../domain/fees';
 import { api, session } from '../../data';
 import type { ApplicationStatus } from '../../domain/types';
 import { TabBar, dayLabel, seniorTabs, useData } from '../../components/ui';
+import { Bell, PushCard } from '../../components/Notify';
 
 const badge: Partial<Record<ApplicationStatus, { text: string; cls: string }>> = {
   applied: { text: '확정 기다리는 중', cls: 'orange' },
@@ -37,8 +38,9 @@ export default function Shifts() {
   }
   return (
     <div className="phone">
-      <div className="top yolk"><h1>내 일정</h1></div>
+      <div className="top yolk"><div className="row"><h1>내 일정</h1><Bell role="senior" /></div></div>
       <div className="body">
+        {!!shifts?.length && <PushCard role="senior" compact />}
         {shifts?.length === 0 && (
           <p className="muted">
             아직 신청한 일이 없어요. <Link to="/s/jobs" style={{ fontWeight: 700, color: 'var(--leaf)' }}>일 찾으러 가기</Link>

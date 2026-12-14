@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
+import { Bell } from '../../components/Notify';
 import { isoDate } from '../../data/seed';
 import { marketName } from '../../domain/markets';
 import { jobPay, minutesBetween, won } from '../../domain/fees';
@@ -68,7 +69,10 @@ export default function Jobs() {
           {live && session.guest ? (
             <Link to="/" className="pill" style={{ background: 'var(--ink)', color: '#fff', textDecoration: 'none', padding: '8px 14px', fontSize: 15 }}>로그인</Link>
           ) : (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button type="button" className="pill" onClick={locate} style={{ background: me ? 'var(--leaf)' : 'rgba(255,255,255,.7)', color: me ? '#fff' : 'var(--ink)', padding: '6px 12px', border: 0, fontFamily: 'inherit', cursor: 'pointer' }}><Icon name="pin" size={14} />{me ? '가까운 순' : '내 주변 보기'}</button>
+            <Bell role="senior" />
+            </span>
           )}
         </div>
         <h1 style={{ marginTop: 4 }}>오늘, 집 근처에서<br />할 수 있는 일</h1>

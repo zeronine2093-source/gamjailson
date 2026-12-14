@@ -209,3 +209,13 @@ a.card:active{transform:scale(.985)}
 .owner-cta{display:flex;align-items:center;justify-content:space-between;min-height:60px;padding:0 20px;border-radius:24px;background:var(--owner-tint);color:var(--owner-2);font-size:18px;font-weight:700;text-decoration:none}
 textarea{border-radius:18px!important}
 .top.brown .brand{color:#fff}
+
+/* 알림 (2026-12-14) */
+.bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;text-decoration:none;flex:none}
+.bell-badge{position:absolute;top:-2px;right:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:99px;background:var(--rose-ink);color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.note{flex-direction:row;align-items:flex-start;gap:12px;border:none;font:inherit;color:inherit;cursor:pointer;width:100%;position:relative}
+.note.new{background:#fffbea;box-shadow:0 0 0 2px var(--yolk-2),var(--sh-1)}
+.note-ico{font-size:28px;line-height:1;width:44px;height:44px;border-radius:50%;background:var(--yolk-tint);display:flex;align-items:center;justify-content:center;flex:none}
+.note-dot{position:absolute;top:12px;left:12px;width:10px;height:10px;border-radius:50%;background:var(--rose-ink)}
+.push-ico{font-size:30px;width:52px;height:52px;border-radius:50%;background:var(--yolk-tint);display:flex;align-items:center;justify-content:center;flex:none}
+.top.brown .back{color:#fff}

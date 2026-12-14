@@ -69,7 +69,7 @@ export default function Me() {
         )}
 
         <div className="card" style={{ padding: '6px 4px' }}>
-          {([['/s/shifts', '근로계약서·내 일정', 'clock'], ['/s/jobs', '일자리 둘러보기', 'pin']] as const).map(([to, l, ic]) => (
+          {([['/alarms?r=senior', '알림·휴대폰 알림 설정', 'bolt'], ['/s/shifts', '근로계약서·내 일정', 'clock'], ['/s/jobs', '일자리 둘러보기', 'pin']] as const).map(([to, l, ic]) => (
             <Link key={l} to={to} className="row" style={{ minHeight: 54, padding: '0 14px', textDecoration: 'none' }}>
               <span style={{ display: 'flex', gap: 12, alignItems: 'center', fontWeight: 700 }}><Icon name={ic} size={20} />{l}</span>
               <Icon name="chev" />
