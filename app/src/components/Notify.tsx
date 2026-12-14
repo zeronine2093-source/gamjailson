@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, live } from '../data';
 import { toKorean } from '../data/errors';
-import { enablePush, pushState, pushSupport, type PushState } from '../data/push';
+import { enablePush, pushState, pushSupport, sendTestPush, type PushState } from '../data/push';
 import type { Role } from '../domain/types';
 import type { AppNotification } from '../data/api';
 
@@ -47,6 +47,7 @@ export function PushCard({ role, compact }: { role: Role; compact?: boolean }) {
   const [state, setState] = useState<PushState>();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [sent, setSent] = useState('');
   useEffect(() => { pushState().then(setState); }, []);
   if (!state) return null;
   if (compact && (state === 'on' || support === 'preview' || support === 'unsupported' || localStorage.getItem('gamjailson-push-later') === '1')) return null;
@@ -66,8 +67,23 @@ export function PushCard({ role, compact }: { role: Role; compact?: boolean }) {
     }
   }
 
+  async function test() {
+    setErr('');
+    try {
+      setSent((await sendTestPush()) ? '보냈어요. 몇 초 안에 휴대폰 알림이 떠요.' : '방금 보냈어요. 1분 뒤에 다시 해 주세요.');
+    } catch (e) {
+      setErr(toKorean(e as Error));
+    }
+  }
+
   let action;
-  if (state === 'on') action = <div className="pill lgreen" style={{ fontSize: 16 }}>✓ 이 휴대폰으로 알림을 받고 있어요</div>;
+  if (state === 'on') action = (
+    <>
+      <div className="pill lgreen" style={{ fontSize: 16 }}>✓ 이 휴대폰으로 알림을 받고 있어요</div>
+      {!compact && <button className="ghost" type="button" onClick={test}>시험 알림 보내기</button>}
+      {sent && <div className="small" style={{ fontWeight: 700 }}>{sent}</div>}
+    </>
+  );
   else if (support === 'ios-install') action = <div className="small">아이폰은 <b>홈 화면에 추가한 감자일손</b>에서만 알림을 받을 수 있어요. 사파리 아래 <b>공유 버튼 → 홈 화면에 추가</b>를 누른 뒤, 홈 화면의 감자일손을 열어 여기서 켜 주세요.</div>;
   else if (support === 'inapp') action = <div className="small">카카오톡 안에서는 알림을 받을 수 없어요. 오른쪽 위 <b>⋮ → 다른 브라우저로 열기</b>로 크롬·사파리에서 열어 주세요.</div>;
   else if (support === 'unsupported') action = <div className="small muted">이 브라우저는 휴대폰 알림을 지원하지 않아요. 크롬이나 사파리를 써 주세요. 알림은 앱 안 알림함에서도 볼 수 있어요.</div>;
