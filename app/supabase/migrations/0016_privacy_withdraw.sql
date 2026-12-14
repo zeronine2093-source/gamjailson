@@ -31,7 +31,14 @@ create trigger trg_stamp_terms before insert or update on profiles for each row 
 
 -- ───────── 탈퇴해도 기록은 남도록: 로그인 계정과 프로필의 연쇄 삭제 끊기 ─────────
 -- (프로필 → 일하는 분 → 신청 → 정산까지 줄줄이 지워지면 근로계약서 보관 의무를 못 지켜요)
-alter table profiles drop constraint if exists profiles_id_fkey;
+do $$
+declare c record;
+begin
+  for c in select conname from pg_constraint
+            where conrelid = 'public.profiles'::regclass and contype = 'f' and confrelid = 'auth.users'::regclass loop
+    execute format('alter table public.profiles drop constraint %I', c.conname);
+  end loop;
+end $$;
 
 -- ───────── 회원 탈퇴 ─────────
 create or replace function withdraw_account() returns void
