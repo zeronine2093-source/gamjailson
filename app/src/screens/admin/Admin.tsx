@@ -1,3 +1,4 @@
+import { PushCard } from '../../components/Notify';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { startPreview } from '../../data';
@@ -80,7 +81,10 @@ export default function Admin() {
           <button type="button" className="ghost" onClick={() => preview('/onboard')}>가입 화면 점검</button>
           <button type="button" className="ghost" onClick={() => preview('/')}>첫 화면(로그인) 점검</button>
         </div>
-        <p className="small muted" style={{ margin: '-4px 2px 0' }}>점검 중 입력한 내용은 저장되지 않아요.</p>
+        <p className="small muted" style={{ margin: '-4px 2px 0' }}>점검 중 입력한 내용은 저장되지 않아요. 예시 화면에서는 진짜 알림이 생기지 않아요.</p>
+
+        <div className="section-title"><h2>휴대폰 알림 시험</h2></div>
+        <PushCard role="senior" />
 
         <div className="grid3">
           {stats.map(([label, n]) => (

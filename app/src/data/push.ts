@@ -72,6 +72,13 @@ export async function disablePush(): Promise<PushState> {
   return 'off';
 }
 
+/** 시험 알림: 나에게만 하나 보내요 (1분에 한 번). 예시 화면에서도 실제 서버로 보내요 */
+export async function sendTestPush(): Promise<boolean> {
+  const { data, error } = await supabase!.rpc('send_test_notification');
+  if (error) throw error;
+  return !!data;
+}
+
 /** 로그인할 때마다: 이 휴대폰에 켜 둔 알림을 지금 계정으로 다시 연결해요 (계정 바꿔 로그인 대비) */
 export async function syncPush() {
   try {
