@@ -8,6 +8,7 @@ import { api, session } from '../../data';
 import type { ApplicationStatus } from '../../domain/types';
 import { TabBar, dayLabel, seniorTabs, useData } from '../../components/ui';
 import { Bell, PushCard } from '../../components/Notify';
+import { CANCEL_COPY, cancelKind, startOf, type CancelKind } from '../../domain/cancel';
 
 const badge: Partial<Record<ApplicationStatus, { text: string; cls: string }>> = {
   applied: { text: '확정 기다리는 중', cls: 'orange' },
@@ -23,6 +24,9 @@ export default function Shifts() {
   const shifts = useData(() => api.myShifts(session.seniorId), [tick]);
   const nav = useNavigate();
   const [err, setErr] = useState('');
+  /** '못 가게 됐어요'를 누른 신청 (확인 단계) */
+  const [asking, setAsking] = useState<string>();
+  const [done, setDone] = useState<CancelKind>();
   async function accept(id: string, confirmed: boolean) {
     try {
       await api.ackJobChange(id);
@@ -32,7 +36,9 @@ export default function Shifts() {
   }
   async function cancel(id: string) {
     try {
-      await api.cancelApplication(id);
+      const kind = await api.cancelApplication(id);
+      setAsking(undefined);
+      setDone(kind);
       setTick(tick + 1);
     } catch (e) { setErr(toKorean(e as Error)); }
   }
@@ -41,6 +47,12 @@ export default function Shifts() {
       <div className="top yolk"><div className="row"><h1>내 일정</h1><Bell role="senior" /></div></div>
       <div className="body">
         {!!shifts?.length && <PushCard role="senior" compact />}
+        {done && (
+          <div className="card" style={{ background: 'var(--leaf-tint)', border: 'none' }}>
+            <b>취소했어요 · {CANCEL_COPY[done].title.replace('돼요', '됐어요')}</b>
+            <div className="small">사장님께 알려 드렸어요.</div>
+          </div>
+        )}
         {shifts?.length === 0 && (
           <p className="muted">
             아직 신청한 일이 없어요. <Link to="/s/jobs" style={{ fontWeight: 700, color: 'var(--leaf)' }}>일 찾으러 가기</Link>
@@ -65,7 +77,15 @@ export default function Shifts() {
                   </div>
                 </div>
               )}
-              {a.status === 'applied' && <div className="small muted">사장님이 확정하면 문자로 알려 드려요.</div>}
+              {a.status === 'applied' && (
+                <div className="row">
+                  <span className="small muted">사장님이 확정하면 알려 드려요.</span>
+                  <button className="link" type="button" onClick={() => cancel(a.id)}>신청 취소</button>
+                </div>
+              )}
+              {a.status === 'no_show' && (
+                <Link className="ghost" to={`/report?t=application&id=${a.id}&k=inquiry&r=senior`}>사정이 있었어요 · 알리기</Link>
+              )}
               {active && (
                 <>
                   <div className="grid2">
@@ -77,6 +97,23 @@ export default function Shifts() {
                   </Link>
                 </>
               )}
+              {a.status === 'confirmed' && !a.jobChangedAt && (() => {
+                const start = startOf(job.date, job.start);
+                if (start <= new Date()) return null;
+                if (asking !== a.id) return <button className="link" type="button" onClick={() => { setAsking(a.id); setErr(''); }}>못 가게 됐어요</button>;
+                const c = CANCEL_COPY[cancelKind(start)];
+                return (
+                  <div style={{ background: '#fff7df', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <b>지금 취소하면 {c.title}</b>
+                    <div className="small">{c.body}</div>
+                    <div className="grid2">
+                      <button className="ghost" type="button" onClick={() => setAsking(undefined)}>갈 수 있어요</button>
+                      <button className="ghost" type="button" style={{ borderColor: 'var(--rose, #c0392b)', color: 'var(--rose, #c0392b)' }} onClick={() => cancel(a.id)}>취소할게요</button>
+                    </div>
+                  </div>
+                );
+              })()}
+              {a.status !== 'applied' && <Link to={`/report?t=application&id=${a.id}&r=senior`} className="small" style={{ color: 'var(--soft)', fontWeight: 700, alignSelf: 'flex-end' }}>문제가 있었나요? 신고하기</Link>}
               {(a.status === 'checked_out' || a.status === 'completed') && (
                 <Link className="ghost" to={`/s/done/${a.id}`}>받을 돈·평가 보기</Link>
               )}
@@ -85,7 +122,7 @@ export default function Shifts() {
         })}
         {err && <p className="err">{err}</p>}
         <div className="card small" style={{ border: 'none' }}>
-          일하는 날 아침 8시에 한 번 더 문자 드려요.
+          일하는 전날 저녁과 1시간 전에 알림을 드려요. 못 가게 되면 미리 취소해 주세요. 24시간 전까지는 기록이 남지 않아요.
         </div>
       </div>
       <TabBar items={seniorTabs} />

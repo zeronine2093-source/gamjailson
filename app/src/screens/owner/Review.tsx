@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
 import { conversionFee } from '../../domain/conversion';
 import { jobPay, minutesBetween, platformFee, won } from '../../domain/fees';
@@ -7,6 +7,7 @@ import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
 import { Back, clock, hoursLabel, useData } from '../../components/ui';
 import { RATINGS } from '../senior/Done';
+import { NO_SHOW_AFTER_MIN, canMarkNoShow, startOf } from '../../domain/cancel';
 
 export default function Review() {
   const { id = '' } = useParams();
@@ -25,12 +26,18 @@ export default function Review() {
   const payout = getPayout();
 
   if (a.status === 'confirmed') {
+    const start = startOf(job.date, job.start);
+    const ready = canMarkNoShow(start);
+    const at = new Date(start.getTime() + NO_SHOW_AFTER_MIN * 60_000).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
     return (
       <div className="phone owner">
         <div className="top brown"><Back to="/o/today">오늘 근무</Back><h1 style={{ fontSize: 26 }}>{senior?.name} 님이 안 오셨나요?</h1></div>
         <div className="body">
           <p style={{ margin: 0 }}>먼저 전화해 보시고, 연락이 안 되면 아래를 눌러 주세요. 노쇼 기록은 집계로만 남아요.</p>
-          <button className="big brown" type="button" onClick={async () => { await api.markNoShow(a.id); nav('/o/today'); }}>안 오셨어요 (노쇼)</button>
+          {senior?.phone && <a className="ghost" href={`tel:${senior.phone}`}>{senior.name} 님께 전화하기</a>}
+          <button className="big brown" type="button" disabled={!ready} onClick={async () => { await api.markNoShow(a.id); nav('/o/today'); }}>안 오셨어요 (노쇼)</button>
+          {!ready && <p className="small muted" style={{ margin: 0 }}>근무 시작 30분 뒤({at})부터 누를 수 있어요. 길이 막히거나 늦을 수 있으니 조금만 기다려 주세요.</p>}
+          <Link to={`/report?t=application&id=${a.id}&r=owner`} className="small" style={{ color: 'var(--soft)', fontWeight: 700 }}>다른 문제가 있었나요? 신고하기</Link>
         </div>
       </div>
     );
@@ -72,6 +79,7 @@ export default function Review() {
             ))}
           </div>
           <div className="small muted">일하신 분은 누가 어떤 평가를 남겼는지 볼 수 없어요.</div>
+          <Link to={`/report?t=application&id=${a.id}&r=owner`} className="small" style={{ color: 'var(--soft)', fontWeight: 700 }}>문제가 있었나요? 신고하기</Link>
         </div>
         <div className="card" style={{ border: '2px dashed var(--line)' }}>
           <b>계속 함께하고 싶으세요? 앱에서 정식 채용하면</b>

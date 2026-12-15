@@ -12,6 +12,8 @@ import Legal from './screens/Legal';
 import Consent from './screens/Consent';
 import Withdraw from './screens/Withdraw';
 import Alarms from './screens/Alarms';
+import Help from './screens/Help';
+import Report from './screens/Report';
 import { syncPush } from './data/push';
 import Admin, { PreviewBar } from './screens/admin/Admin';
 import Start from './screens/senior/Start';
@@ -130,6 +132,8 @@ function AppRoutes() {
       <Route path="/consent" element={<Consent />} />
       <Route path="/alarms" element={<Need><Alarms /></Need>} />
       <Route path="/withdraw" element={<Need><Withdraw /></Need>} />
+      <Route path="/help" element={<Need><Help /></Need>} />
+      <Route path="/report" element={<Need><Report /></Need>} />
       <Route path="/admin" element={<AdminRoute />} />
       <Route path="/" element={<Start />} />
       <Route path="/s/jobs" element={<Jobs />} />

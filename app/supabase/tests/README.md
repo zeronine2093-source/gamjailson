@@ -26,3 +26,11 @@ psql -q -d gt -f supabase/tests/withdraw.sql
 ```sh
 psql -q -d gt -f supabase/tests/notifications.sql
 ```
+
+## 취소·노쇼 규칙, 신고·문의 시험
+
+새 DB에 `local-auth-stub.sql`과 migrations를 넣은 뒤 단독으로 실행해요. 확정 후 취소가 24시간/3시간 기준으로 기록되는지, 노쇼는 시작 30분 뒤부터만 되는지, 노쇼 2번이면 신청이 막히고 운영자가 기록을 지우면 풀리는지, 신고가 운영자에게만 보이고 답변이 알림으로 가는지, 이용 정지가 공고·신청을 막는지 확인해요.
+
+```sh
+psql -q -d gt -f supabase/tests/cancel_report.sql
+```

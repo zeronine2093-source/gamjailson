@@ -59,7 +59,8 @@ export function seniorRecord(seniorId: string, apps: Application[], jobs: Job[],
   const mine = apps.filter((a) => a.seniorId === seniorId);
   const jobOf = (id: string) => jobs.find((j) => j.id === id)!;
   const worked = mine.filter((a) => WORKED.includes(a.status));
-  const noShow = mine.filter((a) => a.status === 'no_show').length;
+  // 노쇼 = 연락 없이 안 옴 + 근무 3시간 안 취소 (운영자가 지운 건 빼고)
+  const noShow = mine.filter((a) => !a.excusedAt && (a.status === 'no_show' || (a.status === 'cancelled' && a.cancelKind === 'very_late'))).length;
   const ids = new Set(mine.map((a) => a.id));
   const ownerReviews = reviews.filter((r) => r.from === 'owner' && ids.has(r.applicationId));
   const taskOf = (appId: string) => jobOf(mine.find((a) => a.id === appId)!.jobId).task;

@@ -6,6 +6,8 @@ import { dailyContract } from '../domain/documents';
 import { storeRecordLine, summarize, type SeniorRecord } from '../domain/reputation';
 import type { Application, ApplicationStatus, Job, JobSeries, Rating, Store } from '../domain/types';
 import { getPayout } from '../payment';
+import type { CancelKind } from '../domain/cancel';
+import type { MyReport } from '../domain/report';
 import type { Api, AppNotification, ApplicantView, JobView, MyShift } from './api';
 
 // DB 행 → 앱 모델
@@ -37,8 +39,13 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     return storeRecordLine({ completedShifts: 0, rating: { ...s, count: r?.total ?? 0, good: r?.goods ?? 0, goodPercent: r?.good_pct ?? undefined } });
   }
 
+  async function lateCancels(storeId: string) {
+    return ((await db.rpc('store_late_cancels', { p_store: storeId })).data as number | null) ?? undefined;
+  }
+
   async function jobView(row: JobRow & { stores: StoreRow }, ownerPhone?: string): Promise<JobView> {
-    return { job: toJob(row), store: toStore(row.stores), distanceLabel: '', ownerPhone, storeLine: await storeLine(row.store_id) };
+    const [line, late] = await Promise.all([storeLine(row.store_id), lateCancels(row.store_id)]);
+    return { job: toJob(row), store: toStore(row.stores), distanceLabel: '', ownerPhone, storeLine: line, ownerLateCancels: late };
   }
 
   async function getAppRow(id: string): Promise<Application> {
@@ -89,7 +96,23 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     async undoCheckIn(id) { await mutate('undo_check_in', { p_app: id }); return getAppRow(id); },
     async checkOut(id) { await mutate('check_out', { p_app: id }); return getAppRow(id); },
     async ackJobChange(id) { await mutate('ack_job_change', { p_app: id }); },
-    async cancelApplication(id) { await mutate('cancel_application', { p_app: id }); },
+    async cancelApplication(id) {
+      const kind = await rpc<CancelKind>('cancel_application', { p_app: id });
+      changed();
+      return kind;
+    },
+    async myPenalty() {
+      const [r] = await rpc<{ strikes: number; no_shows: number; late_cancels: number; blocked_until: string | null; suspended_until: string | null }[]>('my_penalty');
+      return { strikes: r?.strikes ?? 0, noShows: r?.no_shows ?? 0, lateCancels: r?.late_cancels ?? 0, blockedUntil: r?.blocked_until ?? undefined, suspendedUntil: r?.suspended_until ?? undefined };
+    },
+    async submitReport(i) {
+      await rpc('submit_report', { p_kind: i.kind, p_target: i.target, p_target_id: i.targetId ?? null, p_reason: i.reason, p_detail: i.detail });
+    },
+    async myReports() {
+      type Row = { id: string; kind: MyReport['kind']; reason: string; detail: string; status: MyReport['status']; reply: string | null; created_at: string; target_label: string };
+      const rows = await rpc<Row[]>('my_reports');
+      return rows.map((r) => ({ id: r.id, kind: r.kind, reason: r.reason, detail: r.detail, status: r.status, reply: r.reply ?? undefined, createdAt: r.created_at, targetLabel: r.target_label || undefined }));
+    },
     async updateJob(jobId, i) {
       const r = must(await db.from('jobs').update({ task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], work_address: i.workAddress || null, work_lat: i.workAddress ? i.workLat ?? null : null, work_lng: i.workAddress ? i.workLng ?? null : null }).eq('id', jobId).select('*').single()) as JobRow;
       changed();

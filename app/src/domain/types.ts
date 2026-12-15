@@ -86,6 +86,11 @@ export interface Application {
   message?: string; // 지원할 때 남긴 한마디
   /** 사장님이 날짜·시간·시급·업무를 바꾼 시각 (다시 확인 전까지 남아요) */
   jobChangedAt?: string;
+  /** 취소한 시각과 기록 종류 (src/domain/cancel.ts) */
+  cancelledAt?: string;
+  cancelKind?: 'free' | 'late' | 'very_late';
+  /** 운영자가 사정을 인정해 지운 노쇼·늦은 취소 */
+  excusedAt?: string;
 }
 
 export interface SeniorProfile {

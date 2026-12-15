@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
 import { recordLines } from '../../domain/disclosure';
+import { OWNER_CANCEL_COPY, cancelKind, startOf } from '../../domain/cancel';
 import { Back, dayLabel, timeRange, useData } from '../../components/ui';
 
 export default function Applicants() {
@@ -10,6 +11,7 @@ export default function Applicants() {
   const jobs = useData(() => api.ownerJobs(session.storeId), []);
   const list = useData(() => api.applicants(id), [id]);
   const [err, setErr] = useState('');
+  const [asking, setAsking] = useState<string>();
   const job = jobs?.find((j) => j.id === id);
   // 우리 가게·같은 시장에서 일해 본 분을 위로 (확정된 분은 그대로)
   const sorted = list ? [...list].sort((a, b) => ((b.storeShifts ?? 0) * 100 + (b.marketShifts ?? 0)) - ((a.storeShifts ?? 0) * 100 + (a.marketShifts ?? 0))) : list;
@@ -46,10 +48,24 @@ export default function Applicants() {
               {a.message && <div className="small" style={{ background: '#fff7df', borderRadius: 10, padding: '8px 10px', fontWeight: 600 }}>💬 “{a.message}”</div>}
               {recordLines(record).map((l) => <div key={l} className="small muted">{l}</div>)}
               {on ? (
-                <div className="row" style={{ background: 'var(--leaf-tint)', borderRadius: 12, padding: '8px 12px', color: 'var(--leaf)', fontWeight: 700 }}>
-                  <span>확정했어요 · {senior.phone && <a href={`tel:${senior.phone}`}>{senior.phone}</a>}</span>
-                  {a.status === 'confirmed' && <button className="link" type="button" onClick={() => api.unconfirm(a.id)}>취소</button>}
-                </div>
+                <>
+                  <div className="row" style={{ background: 'var(--leaf-tint)', borderRadius: 12, padding: '8px 12px', color: 'var(--leaf)', fontWeight: 700 }}>
+                    <span>{a.status === 'no_show' ? '안 오셨어요 (노쇼)' : '확정했어요'} · {senior.phone && <a href={`tel:${senior.phone}`}>{senior.phone}</a>}</span>
+                    {a.status === 'confirmed' && asking !== a.id && <button className="link" type="button" onClick={() => setAsking(a.id)}>취소</button>}
+                  </div>
+                  {a.status === 'confirmed' && asking === a.id && (
+                    <div style={{ background: '#fff7df', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <b>확정을 취소할까요?</b>
+                      <div className="small">{OWNER_CANCEL_COPY[cancelKind(startOf(job.date, job.start))]}</div>
+                      <div className="grid2">
+                        <button className="ghost" type="button" onClick={() => setAsking(undefined)}>그대로 둘게요</button>
+                        <button className="ghost" type="button" style={{ borderColor: 'var(--owner)', color: 'var(--owner)' }}
+                          onClick={() => api.unconfirm(a.id).then(() => setAsking(undefined)).catch((e: Error) => setErr(toKorean(e)))}>취소할게요</button>
+                      </div>
+                    </div>
+                  )}
+                  <Link to={`/report?t=application&id=${a.id}&r=owner`} className="small" style={{ color: 'var(--soft)', fontWeight: 700, alignSelf: 'flex-end' }}>문제가 있었나요? 신고하기</Link>
+                </>
               ) : (
                 !full && (
                   <button className="ghost" type="button" style={{ borderColor: 'var(--owner)', color: 'var(--owner)', font: '20px Jua, sans-serif' }}

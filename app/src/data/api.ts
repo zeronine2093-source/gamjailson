@@ -3,6 +3,8 @@ import type { DailyContract, StatementRow } from '../domain/documents';
 import type { DisclosedRecord, OwnerPlan } from '../domain/disclosure';
 import type { SeniorRecord } from '../domain/reputation';
 import type { ConfirmSettings } from '../domain/confirm';
+import type { CancelKind, PenaltyView } from '../domain/cancel';
+import type { MyReport, NewReport } from '../domain/report';
 import type { Application, Job, JobSeries, Rating, Role, SeniorProfile, Store } from '../domain/types';
 
 export interface JobView {
@@ -13,6 +15,8 @@ export interface JobView {
   storeLine: string; // 어르신들이 남긴 가게 평가 집계 (개별 평가는 비공개)
   /** 내가 전에 일해 본 가게 */
   workedHere?: boolean;
+  /** 최근 90일 '사장님 늦은 취소' (근무 24시간 안 확정 취소) */
+  ownerLateCancels?: number;
 }
 
 export interface MyShift {
@@ -77,8 +81,10 @@ export interface Api {
   checkOut(applicationId: string): Promise<Application>;
   /** 바뀐 조건 확인했어요 */
   ackJobChange(applicationId: string): Promise<void>;
-  /** 신청 취소 (확정 전, 또는 사장님이 조건을 바꾼 확정 건) */
-  cancelApplication(applicationId: string): Promise<void>;
+  /** 신청 취소. 확정된 일도 취소할 수 있고, 어떻게 기록됐는지 돌려줘요 (src/domain/cancel.ts) */
+  cancelApplication(applicationId: string): Promise<CancelKind>;
+  /** 내 노쇼·늦은 취소 경고와 신청 제한 */
+  myPenalty(seniorId: string): Promise<PenaltyView>;
   // 사장님
   createJob(storeId: string, input: NewJobInput): Promise<Job>;
   ownerJobs(storeId: string): Promise<Job[]>;
@@ -128,6 +134,9 @@ export interface Api {
   myRecord(seniorId: string): Promise<SeniorRecord>;
   /** month = YYYY-MM, 완료(사장님 확인)된 일 기준 */
   myEarnings(seniorId: string, month: string): Promise<{ count: number; total: number }>;
+  // 신고·문의
+  submitReport(input: NewReport): Promise<void>;
+  myReports(): Promise<MyReport[]>;
   // 알림
   /** 내 알림 (최근 50개). role 은 예시 데이터에서만 써요 */
   notifications(role: Role): Promise<AppNotification[]>;

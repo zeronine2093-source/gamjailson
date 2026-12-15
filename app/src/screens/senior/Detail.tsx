@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import type { Application } from '../../domain/types';
 import { toKorean } from '../../data/errors';
 import { chainCandidates } from '../../domain/chain';
@@ -24,7 +24,7 @@ export default function Detail() {
   const sameDay = useData(() => (v ? api.listJobs(session.seniorId, v.job.date, v.job.date) : Promise.resolve([])), [v?.job.id]);
   const mine = useData(() => (session.guest ? Promise.resolve([]) : api.myShifts(session.seniorId)), []);
   if (!v) return <div className="phone"><div className="body muted">불러오는 중…</div></div>;
-  const { job, store, distanceLabel, storeLine } = v;
+  const { job, store, distanceLabel, storeLine, ownerLateCancels } = v;
   const min = minutesBetween(job.start, job.end);
   const applied = mine?.some((s) => s.application.jobId === job.id);
   const badges = jobBadges(job);
@@ -180,6 +180,7 @@ export default function Detail() {
         <div className="note-green">
           <b>이 가게에서 일해 본 분들</b>
           <div>{storeLine}</div>
+          {!!ownerLateCancels && <div style={{ fontWeight: 700 }}>최근 90일 사장님 늦은 취소 {ownerLateCancels}번</div>}
           <div className="small" style={{ opacity: 0.85 }}>누가 남겼는지 알 수 없게 모아서만 보여 드려요.</div>
         </div>
 
@@ -187,6 +188,7 @@ export default function Detail() {
           <span style={{ color: 'var(--leaf)' }}><Icon name="shield" size={26} /></span>
           <div className="small">근로계약서는 앱이 자동으로 만들어요. 일한 기록도 차곡차곡 쌓여서 다음 일 구할 때 도움이 돼요.</div>
         </div>
+        {!session.guest && <Link to={`/report?t=job&id=${job.id}&r=senior`} className="small center" style={{ color: 'var(--soft)', fontWeight: 700 }}>이 공고가 이상해요 · 신고하기</Link>}
       </div>
       <div className="foot">
         {applied ? (
