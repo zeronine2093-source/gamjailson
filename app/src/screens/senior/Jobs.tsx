@@ -10,6 +10,7 @@ import type { JobView } from '../../data/api';
 import { distanceLabel as distLabel, distanceMeters, sortByDistance, type LatLng } from '../../domain/geo';
 import { workPlace } from '../../domain/place';
 import { refreshPosition, savedPosition } from '../../data/position';
+import { CoupangBanner } from '../../components/CoupangBanner';
 
 /** 내 위치에서 공고 근무지까지 거리 표시 (모르면 기존 표시) */
 function distText(v: JobView, me: LatLng | null): string {
@@ -122,6 +123,8 @@ export default function Jobs() {
           </div>
         )}
         {shown?.map((v) => <JobCard key={v.job.id} v={v} me={me} />)}
+
+        {shown && shown.length > 0 && <CoupangBanner where="jobs" />}
 
         <Link to="/o/post" className="owner-cta">
           <span>사장님이세요? <span style={{ fontWeight: 500 }}>3분이면 공고를 올려요</span></span>

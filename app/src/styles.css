@@ -219,3 +219,9 @@ textarea{border-radius:18px!important}
 .note-dot{position:absolute;top:12px;left:12px;width:10px;height:10px;border-radius:50%;background:var(--rose-ink)}
 .push-ico{font-size:30px;width:52px;height:52px;border-radius:50%;background:var(--yolk-tint);display:flex;align-items:center;justify-content:center;flex:none}
 .top.brown .back{color:#fff}
+
+/* 쿠팡파트너스 광고 */
+.ad-box { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ad-head { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: var(--faint); }
+.ad-tag { flex: none; font-size: 12px; font-weight: 700; color: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+.ad-empty { height: 100px; display: grid; place-items: center; border: 2px dashed var(--line); border-radius: 12px; color: var(--faint); font-size: 15px; }

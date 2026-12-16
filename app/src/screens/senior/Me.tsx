@@ -4,6 +4,7 @@ import { resetMock } from '../../data/mockApi';
 import { won } from '../../domain/fees';
 import AccountCard from '../../components/AccountCard';
 import { Icon, TabBar, TaskIcon, seniorTabs, useData } from '../../components/ui';
+import { CoupangBanner } from '../../components/CoupangBanner';
 
 export default function Me() {
   const month = new Date().toISOString().slice(0, 7);
@@ -86,6 +87,7 @@ export default function Me() {
           ))}
         </div>
 
+        <CoupangBanner where="me" />
         <AccountCard />
         {!(live && !session.preview) && (
           <>
