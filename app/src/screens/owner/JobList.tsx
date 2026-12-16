@@ -10,6 +10,7 @@ import { addDays, weekdaysLabel } from '../../domain/series';
 import { today } from '../../data/seed';
 import { TabBar, dayLabel, ownerTabs, timeRange, useData } from '../../components/ui';
 import { Bell } from '../../components/Notify';
+import { CoupangBanner } from '../../components/CoupangBanner';
 
 export default function JobList() {
   const jobs = useData(() => api.ownerJobs(session.storeId), []);
@@ -120,6 +121,7 @@ export default function JobList() {
             {plan === 'plus' ? '기본으로 바꿔 보기 (시험용)' : '플러스로 바꿔 보기 (시험용)'}
           </button>
         </div>
+        <CoupangBanner where="owner-jobs" />
         <Link to="/s/jobs" className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>일하는 분 화면으로 바꿔 보기 (시험용)</Link>
       </div>
       <TabBar items={ownerTabs} />
