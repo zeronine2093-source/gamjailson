@@ -2,7 +2,7 @@
 // 배너 번호(id)와 추적 코드(trackingCode)는 쿠팡파트너스 > 다이나믹 배너에서 만든 코드에 들어 있어요.
 // 예) new PartnersCoupang.G({"id":123456,"trackingCode":"AF1234567", ...})
 // 두 값을 .env.production 의 VITE_COUPANG_ID / VITE_COUPANG_TRACKING 에 넣으면 진짜 배너가 나와요.
-// 값이 없으면 '광고 자리' 안내만 보여요. (비밀값 아님: 화면에 공개되는 코드예요)
+// 값이 없으면 개발 화면에서만 '광고 자리' 안내가 보이고, 공개 링크에는 아무것도 안 보여요. (비밀값 아님: 화면에 공개되는 코드예요)
 
 const ID = import.meta.env.VITE_COUPANG_ID as string | undefined;
 const TRACKING = import.meta.env.VITE_COUPANG_TRACKING as string | undefined;
@@ -18,6 +18,8 @@ export function coupangSrc(id: string, tracking: string, width = 320, height = 1
 
 export function CoupangBanner({ where }: { where: string }) {
   const ready = !!(ID && TRACKING);
+  // 공개 링크에는 코드가 들어오기 전까지 빈 광고 칸을 보이지 않아요. (개발 화면에서만 자리 표시)
+  if (!ready && !import.meta.env.DEV) return null;
   return (
     <aside className="ad-box" aria-label="광고" data-where={where}>
       <div className="ad-head"><span className="ad-tag">광고</span><span>{COUPANG_NOTICE}</span></div>
