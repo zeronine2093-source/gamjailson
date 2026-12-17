@@ -12,6 +12,7 @@
     "build:pages": "tsc --noEmit && vite build --outDir ../play --emptyOutDir"
   },
   "dependencies": {
+    "@portone/browser-sdk": "^0.2.3",
     "@supabase/supabase-js": "^2.120.0",
     "pretendard": "^1.3.9",
     "qrcode": "^1.5.4",

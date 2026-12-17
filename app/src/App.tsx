@@ -77,6 +77,8 @@ function SessionGate({ children }: { children: ReactElement }) {
       const atHome = location.hash === '' || location.hash === '#/';
       // 약관·개인정보처리방침은 로그인 없이 누구나 (스토어 등록·가입 전 확인용)
       if (location.hash.startsWith('#/legal')) return;
+      // 본인인증 화면(휴대폰에서 인증하고 돌아온 경우 포함)은 가입을 마친 사람이면 그대로 둬요
+      if (location.hash.startsWith('#/verify') && (s === 'ready' || s === 'admin')) return;
       if (s === 'none') {
         // 가입한 회원만 둘러볼 수 있어요: 하려던 화면은 기억해 두고 로그인부터
         if (!atHome) {
