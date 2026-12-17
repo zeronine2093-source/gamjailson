@@ -4,6 +4,7 @@ import { statementCsv } from '../../domain/documents';
 import { won } from '../../domain/fees';
 import AccountCard from '../../components/AccountCard';
 import { Link } from 'react-router-dom';
+import { isNative, shareTextFile } from '../../data/native';
 import { Icon, TabBar, ownerTabs, useData } from '../../components/ui';
 
 export default function Docs() {
@@ -13,11 +14,13 @@ export default function Docs() {
 
   function download() {
     if (!rows) return;
+    const name = `일용근로소득_지급명세_${month}.csv`;
+    if (isNative()) return void shareTextFile(name, '\uFEFF' + statementCsv(month, rows)); // 앱 안에서는 내려받기가 안 돼서 공유 창으로
     const blob = new Blob(['﻿' + statementCsv(month, rows)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `일용근로소득_지급명세_${month}.csv`;
+    link.download = name;
     link.click();
     URL.revokeObjectURL(url);
   }
