@@ -10,7 +10,10 @@
 
 GitHub가 자동으로 만들어 줘요.
 
-1. 저장소의 **Actions** 탭 → **안드로이드 시험 앱 만들기**
+1. 휴대폰에서 https://github.com/zeronine2093-source/gamjailson/releases/download/test-apk/gamjailson-test.apk 열기 (바로 내려받아져요)
+2. 내려받은 파일을 눌러 설치 ("출처를 알 수 없는 앱" 허용)
+
+또는 저장소의 **Actions** 탭 → **안드로이드 시험 앱 만들기**
 2. 가장 위의 초록 체크 작업을 열고, 맨 아래 **Artifacts → gamjailson-debug-apk** 를 내려받기
 3. 압축을 풀고 `app-debug.apk` 를 안드로이드 휴대폰으로 옮겨 설치 ("출처를 알 수 없는 앱" 허용 필요)
 
