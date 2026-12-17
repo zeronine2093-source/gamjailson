@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">감자일손</string>
+    <string name="title_activity_main">감자일손</string>
+    <string name="package_name">com.gamjailson.app</string>
+    <string name="custom_url_scheme">com.gamjailson.app</string>
+</resources>
