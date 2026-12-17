@@ -68,7 +68,7 @@ export default function Applicants() {
                 </>
               ) : (
                 !full && (
-                  <button className="ghost" type="button" style={{ borderColor: 'var(--owner)', color: 'var(--owner)', font: '20px Jua, sans-serif' }}
+                  <button className="ghost" type="button" style={{ borderColor: 'var(--owner)', color: 'var(--owner)', fontSize: 19, fontWeight: 800 }}
                     onClick={() => api.confirm(a.id).catch((e: Error) => setErr(toKorean(e)))}>
                     이분으로 확정
                   </button>

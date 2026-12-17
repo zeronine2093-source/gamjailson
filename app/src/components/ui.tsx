@@ -135,7 +135,7 @@ export const TASK_FILTERS: { kind: TaskKind | 'all'; label: string }[] = [
 export function TaskIcon({ task, kind, size = 56 }: { task?: string; kind?: TaskKind; size?: number }) {
   const st = TASK_STYLE[kind ?? taskKind(task ?? '')];
   return (
-    <span className="icon-tile" style={{ background: st.bg, color: st.fg, width: size, height: size, borderRadius: '50%' }} aria-hidden="true">
+    <span className="icon-tile" style={{ background: st.bg, color: st.fg, width: size, height: size, borderRadius: Math.round(size * 0.3) }} aria-hidden="true">
       <svg width={size * 0.5} height={size * 0.5} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{st.path}</svg>
     </span>
   );

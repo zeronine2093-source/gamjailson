@@ -95,7 +95,7 @@ export default function Work() {
           <h2 style={{ fontSize: 30 }}>수고 많으세요!</h2>
           <div className="card" style={{ width: '100%', border: 'none' }}>
             <div className="muted">지금까지 일한 시간</div>
-            <div style={{ font: '52px Jua, sans-serif', color: 'var(--leaf)' }}>{hoursLabel(worked)}</div>
+            <div className="num" style={{ fontSize: 52, color: 'var(--leaf)' }}>{hoursLabel(worked)}</div>
             <div className="small muted">{job.end}에 퇴근 시간 알림을 드려요</div>
           </div>
           <button className="big brown" type="button" onClick={async () => { await api.checkOut(a.id); nav(`/s/done/${a.id}`); }} style={{ minHeight: 72, fontSize: 28 }}>

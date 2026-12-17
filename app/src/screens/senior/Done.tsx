@@ -35,7 +35,7 @@ export default function Done() {
       <div className="body">
         <div className="card" style={{ border: 'none' }}>
           <b className="muted">받으실 돈</b>
-          <div style={{ font: '44px Jua, sans-serif', color: 'var(--leaf)' }}>{won(wage)}</div>
+          <div className="num" style={{ fontSize: 44, color: 'var(--leaf)' }}>{won(wage)}</div>
           <div className="small muted">
             {Math.round(min / 6) / 10}시간 × 시급 {won(job.hourlyWage)}
             <br />
@@ -56,7 +56,7 @@ export default function Done() {
         {earn && (
           <div className="card row" style={{ border: 'none', flexDirection: 'row' }}>
             <div><b className="muted small">이번 달 번 돈</b><div className="small">{earn.count}번 일했어요</div></div>
-            <div style={{ font: '28px Jua, sans-serif' }}>{won(earn.total)}</div>
+            <div className="num" style={{ fontSize: 28 }}>{won(earn.total)}</div>
           </div>
         )}
       </div>
