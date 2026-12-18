@@ -9,6 +9,9 @@ export const EFFECTIVE = '2026년 12월 14일';
 /** 개인정보 삭제·문의 요청서 (전용 이메일이 생기기 전까지) */
 export const REQUEST_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScrKsB7FR6lsjfS-SVMNYZrXx5jsX2BXP_qHdzVdlRqDuR1xA/viewform';
 
+/** 대표 전화 (네이버 스마트플레이스 안심번호) */
+export const CONTACT_PHONE = '0507-1359-2093';
+
 export type LegalKey = 'terms' | 'privacy' | 'location';
 
 export interface Section {
@@ -143,7 +146,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
       { h: '8. 만 14세 미만', p: ['감자일손은 만 18세 이상만 가입할 수 있어서 만 14세 미만 아동의 정보는 받지 않아요.'] },
       { h: '9. 개인정보 보호책임자와 문의', p: [
         '개인정보 보호책임자: [이름·직책 기재]',
-        '연락처: [전용 이메일 생기면 기재] · 지금은 아래 요청서로 받아요.',
+        `전화: ${CONTACT_PHONE} · 이메일은 생기면 기재해요. 아래 요청서로도 받아요.`,
         `요청서: ${REQUEST_FORM}`,
         '개인정보 침해 신고·상담: 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972)',
       ] },
@@ -172,8 +175,8 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
       { h: '제5조 (위치정보 보관)', p: ['회사는 위치기반서비스 이용·제공 사실 확인자료를 [위치정보법 제16조에 따라 6개월 이상] 보관해요. 출근 위치 좌표 자체는 저장하지 않아요.'] },
       { h: '제6조 (만 14세 미만)', p: ['만 18세 이상만 가입할 수 있어서 만 14세 미만 아동에게는 서비스하지 않아요.'] },
       { h: '제7조 (사업자 정보와 위치정보관리책임자)', p: [
-        `사업자: ${OPERATOR}`,
-        '위치정보관리책임자: [이름 기재] · 문의: 개인정보처리방침의 요청서',
+        `사업자: ${OPERATOR} · 전화: ${CONTACT_PHONE}`,
+        `위치정보관리책임자: [이름 기재] · 문의: ${CONTACT_PHONE} 또는 개인정보처리방침의 요청서`,
         '[위치기반서비스사업 신고(또는 소상공인 신고 면제 해당 여부)는 확인 뒤 기재]',
       ] },
       { h: '부칙', p: [`이 약관은 ${EFFECTIVE}부터 시행해요. (시범 운영용 초안)`] },
