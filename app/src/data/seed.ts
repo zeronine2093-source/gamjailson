@@ -1,8 +1,9 @@
+import { kstDate } from '../domain/kst';
 import type { ReviewRow } from '../domain/reputation';
 import type { Application, Job, Rating, SeniorProfile, Store } from '../domain/types';
 
 // 화면 시안과 같은 예시 데이터 (실제 가게·인물 아님)
-export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+export const isoDate = kstDate;
 export const today = () => isoDate(new Date());
 const daysAgo = (n: number) => isoDate(new Date(Date.now() - n * 86_400_000));
 

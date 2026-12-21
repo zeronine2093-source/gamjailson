@@ -22,7 +22,7 @@ export default function JobList() {
     if (!cs) return;
     const next = { ...cs, [k]: !cs[k] };
     setCs(next);
-    api.setConfirmSettings(session.storeId, next).catch(() => setCs(cs));
+    api.setConfirmSettings(session.storeId, next).catch((e) => { setCs(cs); throw e; });
   }
   const [store, setStore] = useState<Store>();
   useEffect(() => { api.storeInfo(session.storeId).then(setStore); }, []);
@@ -35,13 +35,13 @@ export default function JobList() {
   async function pickMarket(id: string) {
     if (!store) return;
     setStore({ ...store, marketId: id || undefined });
-    await api.setMarket(session.storeId, id || null);
+    await api.setMarket(session.storeId, id || null).catch((e) => { setStore(store); throw e; });
   }
   async function toggleFive() {
     if (!store) return;
     const v = !store.fivePlus;
     setStore({ ...store, fivePlus: v });
-    await api.setFivePlus(session.storeId, v).catch(() => setStore(store));
+    await api.setFivePlus(session.storeId, v).catch((e) => { setStore(store); throw e; });
   }
   const t0 = today();
   const weekLater = addDays(t0, 7);
@@ -74,7 +74,7 @@ export default function JobList() {
                 {j.priorityUntil && j.priorityUntil > new Date().toISOString() && <span className="pill sky">단골 먼저 공개 중</span>}
               </div>
             </Link>
-            <Link to={`/o/post?copy=${j.id}`} className="small" style={{ color: 'var(--owner)', fontWeight: 700, alignSelf: 'flex-end' }}>복사해서 다시 올리기</Link>
+            <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700, alignSelf: 'flex-end' }}>복사해서 다시 올리기</Link>
           </div>
         ))}
         {past && past.length > 0 && (
@@ -83,7 +83,7 @@ export default function JobList() {
             {past.map((j) => (
               <div key={j.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
                 <span><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{j.date} {timeRange(j.start, j.end)}</span></span>
-                <Link to={`/o/post?copy=${j.id}`} className="small" style={{ color: 'var(--owner)', fontWeight: 700 }}>복사해서 올리기</Link>
+                <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700 }}>복사해서 올리기</Link>
               </div>
             ))}
           </div>

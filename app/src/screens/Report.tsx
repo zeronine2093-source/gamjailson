@@ -94,12 +94,12 @@ export default function Report() {
             </div>
             <div className="card">
               <b>자세히 적어 주세요 {reason === '기타' ? '' : '(선택)'}</b>
-              <textarea value={detail} onChange={(e) => setDetail(e.target.value.slice(0, DETAIL_MAX))} rows={5}
+              <textarea aria-label="자세한 내용" value={detail} onChange={(e) => setDetail(e.target.value.slice(0, DETAIL_MAX))} rows={5}
                 placeholder={kind === 'report' ? '언제, 무슨 일이 있었는지 적어 주세요. 전화번호·주민번호 같은 개인정보는 적지 마세요.' : '궁금한 점이나 사정을 적어 주세요.'}
                 style={{ width: '100%', fontSize: 17, padding: 12, borderRadius: 14, border: '2px solid var(--line)', fontFamily: 'inherit', boxSizing: 'border-box' }} />
               <div className="small faint" style={{ textAlign: 'right' }}>{detail.length}/{DETAIL_MAX}</div>
             </div>
-            {err && <p className="err">{err}</p>}
+            {err && <p role="alert" className="err">{err}</p>}
             <button className={`big${owner ? ' brown' : ''}`} type="button" disabled={busy || !reason} onClick={send} style={{ minHeight: 60, fontSize: 22 }}>
               {busy ? '보내는 중…' : kind === 'report' ? '신고 보내기' : '보내기'}
             </button>

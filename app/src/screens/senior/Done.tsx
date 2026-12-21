@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
+import { kstMonth } from '../../domain/kst';
 import { jobPay, minutesBetween, won } from '../../domain/fees';
 import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
@@ -15,7 +16,7 @@ export const RATINGS: { id: Rating; label: string }[] = [
 export default function Done() {
   const { id = '' } = useParams();
   const s = useData(() => api.getApplication(id), [id]);
-  const month = new Date().toISOString().slice(0, 7);
+  const month = kstMonth();
   const earn = useData(() => api.myEarnings(session.seniorId, month), [month]);
   const [rating, setRating] = useState<Rating>();
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function Done() {
           <h2 style={{ fontSize: 24 }}>가게는 어떠셨어요?</h2>
           <div className="seg" role="group" aria-label="가게 평가">
             {RATINGS.map((r) => (
-              <button key={r.id} type="button" aria-pressed={rating === r.id} onClick={async () => { setRating(r.id); await api.rate(a.id, 'senior', r.id); }} style={{ minHeight: 72 }}>
+              <button key={r.id} type="button" aria-pressed={rating === r.id} onClick={async () => { await api.rate(a.id, 'senior', r.id); setRating(r.id); }} style={{ minHeight: 72 }}>
                 {r.label}
               </button>
             ))}

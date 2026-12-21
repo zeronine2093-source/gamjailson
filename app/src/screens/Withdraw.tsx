@@ -70,7 +70,7 @@ export default function Withdraw() {
           <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--err)' }} />
           위 내용을 확인했고, 탈퇴할게요
         </label>
-        {err && <p className="err">{err}</p>}
+        {err && <p role="alert" className="err">{err}</p>}
         <div className="small muted">문제가 있으면 <a href={REQUEST_FORM} target="_blank" rel="noopener">요청서</a>로 알려 주세요.</div>
       </div>
       <div className="foot">

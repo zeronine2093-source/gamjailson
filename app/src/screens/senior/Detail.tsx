@@ -11,8 +11,13 @@ import { getPayout } from '../../payment';
 import { PushCard } from '../../components/Notify';
 import { Back, Icon, TaskIcon, dayLabel, hoursLabel, jobBadges, timeRange, useData } from '../../components/ui';
 
+/** 공고마다 새로 시작해요: 이어서 일하기로 넘어갈 때 앞 공고의 확인 체크·한마디가 남지 않게 */
 export default function Detail() {
   const { id = '' } = useParams();
+  return <JobDetail key={id} id={id} />;
+}
+
+function JobDetail({ id }: { id: string }) {
   const nav = useNavigate();
   const v = useData(() => api.getJob(session.seniorId, id), [id]);
   const [step, setStep] = useState<'view' | 'check' | 'done'>('view');
@@ -113,10 +118,10 @@ export default function Detail() {
           ))}
           <div className="card" style={{ gap: 10 }}>
             <h2 style={{ fontSize: 18 }}>사장님께 한마디 <span className="small muted">(안 써도 돼요)</span></h2>
-            <div className="pills">{examples.map((e) => <button key={e} type="button" className="cat" style={{ minHeight: 38, padding: '0 12px' }} aria-pressed={msg === e} onClick={() => setMsg(e)}>{e}</button>)}</div>
-            <textarea value={msg} maxLength={200} rows={3} placeholder="직접 써도 돼요" onChange={(e) => setMsg(e.target.value)} style={{ width: '100%', fontSize: 17, padding: 10, borderRadius: 12, border: '1.5px solid var(--line)', fontFamily: 'inherit', boxSizing: 'border-box' }} />
+            <div className="pills">{examples.map((e) => <button key={e} type="button" className="cat" style={{ minHeight: 44, padding: '0 12px' }} aria-pressed={msg === e} onClick={() => setMsg(e)}>{e}</button>)}</div>
+            <textarea aria-label="사장님께 한마디" value={msg} maxLength={200} rows={3} placeholder="직접 써도 돼요" onChange={(e) => setMsg(e.target.value)} style={{ width: '100%', fontSize: 17, padding: 10, borderRadius: 12, border: '1.5px solid var(--line)', fontFamily: 'inherit', boxSizing: 'border-box' }} />
           </div>
-          {err && <p className="err">{err}</p>}
+          {err && <p role="alert" className="err">{err}</p>}
         </div>
         <div className="foot">
           <button className="big" type="button" disabled={busy || checks.includes(false)} onClick={submit}>{busy ? '보내는 중…' : '신청 마치기'}</button>
@@ -160,7 +165,7 @@ export default function Detail() {
             <div style={{ flex: 1 }}>
               {place.site && <div style={{ marginBottom: 4 }}><span className="pill violet">가게가 아닌 현장에서 일해요</span></div>}
               <b>{place.address}</b>
-              <div><a href={mapUrl(place, store.name)} target="_blank" rel="noreferrer" className="small" style={{ fontWeight: 700, color: 'var(--leaf)' }}>지도로 길 보기</a></div>
+              <div><a href={mapUrl(place, store.name)} target="_blank" rel="noreferrer" className="small tap" style={{ fontWeight: 700, color: 'var(--leaf)' }}>지도로 길 보기</a></div>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
@@ -188,7 +193,7 @@ export default function Detail() {
           <span style={{ color: 'var(--leaf)' }}><Icon name="shield" size={26} /></span>
           <div className="small">근로계약서는 앱이 자동으로 만들어요. 일한 기록도 차곡차곡 쌓여서 다음 일 구할 때 도움이 돼요.</div>
         </div>
-        {!session.guest && <Link to={`/report?t=job&id=${job.id}&r=senior`} className="small center" style={{ color: 'var(--soft)', fontWeight: 700 }}>이 공고가 이상해요 · 신고하기</Link>}
+        {!session.guest && <Link to={`/report?t=job&id=${job.id}&r=senior`} className="small center tap" style={{ justifyContent: 'center', color: 'var(--soft)', fontWeight: 700 }}>이 공고가 이상해요 · 신고하기</Link>}
       </div>
       <div className="foot">
         {applied ? (

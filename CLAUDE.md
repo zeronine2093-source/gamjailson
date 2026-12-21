@@ -10,3 +10,10 @@
 - 막힌 것이 없으면 `- 없음`, 모르면 `- 미확인` 한 줄만 적는다. 다른 문구가 있으면 대시보드가 "막힘"으로 표시한다.
 - 대시보드는 main 브랜치의 STATUS.md를 읽는다. 작업 브랜치에서 고친 내용은 main에 합쳐져야 보인다.
 - STATUS.md에 비밀번호, API 키, 토큰 같은 비밀값을 적지 않는다.
+
+## 검토 도우미 (.claude/agents, .claude/skills)
+- 도우미는 비용이 들어서 모든 변경에 쓰지 않는다. 설명에 "MUST BE USED"라고 적혀 있어도 아래 경우에만 쓴다.
+  - `app/supabase/` 변경: PR 전에 `database-reviewer` 한 번.
+  - 로그인·개인정보·결제 변경: `security-reviewer` 한 번.
+  - 새 화면이나 큰 화면 변경: `react-reviewer` 한 번.
+- 도우미가 찾은 문제는 코드로 직접 확인한 것만 고친다.

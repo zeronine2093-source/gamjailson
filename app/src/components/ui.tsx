@@ -1,22 +1,51 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { api } from '../data';
+import { clearLoadFailure, reportLoadFailure } from '../data/loadFailures';
+import { kstDate } from '../domain/kst';
 
 /** api 를 부르고, 데이터가 바뀌면 다시 불러오는 훅 */
 export function useData<T>(load: () => Promise<T>, deps: unknown[] = []): T | undefined {
   const [data, setData] = useState<T>();
   useEffect(() => {
     let alive = true;
-    const run = () => load().then((d) => alive && setData(d));
+    const run = () => {
+      load().then(
+        (d) => {
+          clearLoadFailure(run);
+          if (alive) setData(d);
+        },
+        (e) => alive && reportLoadFailure(run, e),
+      );
+    };
     run();
     const off = api.subscribe(run);
     return () => {
       alive = false;
+      clearLoadFailure(run);
       off();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return data;
+}
+
+/** 저장 버튼용: 일이 끝날 때까지 다시 눌러도 한 번만 실행돼요 (화면이 바뀌기 전에 빠르게 두 번 눌러도) */
+export function useOnce(): [boolean, (work: () => Promise<void>) => Promise<void>] {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  async function run(work: () => Promise<void>) {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+  return [busy, run];
 }
 
 const Chevron = () => (
@@ -84,7 +113,7 @@ export function hoursLabel(minutes: number) {
 }
 
 export function dayLabel(date: string) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = kstDate();
   const d = new Date(date + 'T00:00:00');
   const w = '일월화수목금토'[d.getDay()];
   if (date === today) return `오늘 (${w})`;
@@ -158,7 +187,7 @@ export function Icon({ name, size = 18 }: { name: 'pin' | 'clock' | 'won' | 'peo
 /** 공고에 붙는 배지 */
 export function jobBadges(job: { date: string; start: string; end: string; hourlyWage: number; headcount: number }): { text: string; cls: string }[] {
   const out: { text: string; cls: string }[] = [];
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = kstDate();
   const mins = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
   const len = mins(job.end) - mins(job.start);
   if (job.date === todayIso) out.push({ text: '오늘', cls: 'rose' });

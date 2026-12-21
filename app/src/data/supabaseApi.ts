@@ -68,8 +68,9 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       return Promise.all(visible.map(async (r) => ({ ...(await jobView(r)), workedHere: worked.has(r.store_id) })));
     },
     async getJob(_s, jobId) {
-      const r = (await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id)').eq('id', jobId).maybeSingle()).data as (JobRow & { stores: StoreRow }) | null;
-      return r ? jobView(r) : undefined;
+      const r = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id)').eq('id', jobId).maybeSingle()) as (JobRow & { stores: StoreRow }) | null;
+      if (!r) throw new AppError('공고를 찾을 수 없어요');
+      return jobView(r);
     },
     async apply(_s, jobId, message) {
       // 가게가 바로 확정을 켜 두었으면 DB 트리거가 confirmed 로 바꿔요
@@ -125,7 +126,8 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     },
     async createSeries(storeId, i) {
       const r = must(await db.from('job_series').insert({ store_id: storeId, task: i.task, weekdays: i.weekdays, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], priority_hours: i.priorityHours ?? 0, until: i.until, work_address: i.workAddress || null, work_lat: i.workAddress ? i.workLat ?? null : null, work_lng: i.workAddress ? i.workLng ?? null : null }).select('*').single()) as SeriesRow;
-      await rpc('ensure_series_jobs');
+      // 반복 공고는 이미 저장됐어요. 날짜 채우기가 실패해도 목록을 열 때 다시 채우니, 다시 올려서 두 벌이 되지 않게 넘어가요
+      await rpc('ensure_series_jobs').catch(() => undefined);
       changed();
       return toSeries(r);
     },
@@ -229,11 +231,7 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       return rows.map((r) => ({ seniorName: r.senior_name, workDays: r.work_days, totalWage: r.total_wage, incomeTax: r.income_tax, localTax: r.local_tax }));
     },
     async getApplication(id) {
-      try {
-        return await shiftOf(await getAppRow(id));
-      } catch {
-        return undefined;
-      }
+      return shiftOf(await getAppRow(id));
     },
     async rate(id, _from, rating) {
       // 평가는 그 근무의 당사자만, 근무가 끝난 뒤에만 (역할은 서버가 정해요)

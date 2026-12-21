@@ -59,7 +59,7 @@ export default function Today() {
                 {senior.phone && <a className="ghost" href={`tel:${senior.phone}`}>전화하기</a>}
                 {a.status !== 'completed' && a.status !== 'no_show' && (
                   <Link className="ghost" to={`/o/review/${a.id}`} style={{ background: 'var(--owner)', color: '#fff', borderColor: 'var(--owner)' }}>
-                    {a.status === 'confirmed' ? '안 오셨어요' : '퇴근 확인'}
+                    {a.status === 'confirmed' ? '안 오셨어요' : a.status === 'checked_in' ? '근무 마무리' : '퇴근 확인'}
                   </Link>
                 )}
                 {a.status === 'completed' && <Link className="ghost" to={`/o/review/${a.id}`}>다시 보기</Link>}

@@ -113,14 +113,14 @@ export default function Shifts() {
                   </div>
                 );
               })()}
-              {a.status !== 'applied' && <Link to={`/report?t=application&id=${a.id}&r=senior`} className="small" style={{ color: 'var(--soft)', fontWeight: 700, alignSelf: 'flex-end' }}>문제가 있었나요? 신고하기</Link>}
+              {a.status !== 'applied' && <Link to={`/report?t=application&id=${a.id}&r=senior`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700, alignSelf: 'flex-end' }}>문제가 있었나요? 신고하기</Link>}
               {(a.status === 'checked_out' || a.status === 'completed') && (
                 <Link className="ghost" to={`/s/done/${a.id}`}>받을 돈·평가 보기</Link>
               )}
             </div>
           );
         })}
-        {err && <p className="err">{err}</p>}
+        {err && <p role="alert" className="err">{err}</p>}
         <div className="card small" style={{ border: 'none' }}>
           일하는 전날 저녁과 1시간 전에 알림을 드려요. 못 가게 되면 미리 취소해 주세요. 24시간 전까지는 기록이 남지 않아요.
         </div>
