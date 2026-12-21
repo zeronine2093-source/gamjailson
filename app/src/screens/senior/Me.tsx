@@ -5,12 +5,14 @@ import { won } from '../../domain/fees';
 import AccountCard from '../../components/AccountCard';
 import { Icon, TabBar, TaskIcon, seniorTabs, useData } from '../../components/ui';
 import { CoupangBanner } from '../../components/CoupangBanner';
+import { myIdentity } from '../../data/identity';
 
 export default function Me() {
   const month = new Date().toISOString().slice(0, 7);
   const earn = useData(() => api.myEarnings(session.seniorId, month), []);
   const rec = useData(() => api.myRecord(session.seniorId), []);
   const pen = useData(() => api.myPenalty(session.seniorId), []);
+  const idv = useData(() => myIdentity().catch(() => null), []);
   const until = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   const stats: [string, string][] = [
@@ -57,11 +59,16 @@ export default function Me() {
         </div>
 
         <div className="grid3">
-          {([['본인인증', 'shield', false], ['계좌 등록', 'won', false], ['보건증', 'star', false]] as const).map(([l, ic, done]) => (
+          <Link to="/verify?next=/s/me" className="stat" style={{ gap: 6, padding: '14px 8px', color: 'inherit', textDecoration: 'none' }}>
+            <span style={{ color: idv ? 'var(--leaf)' : 'var(--faint)' }}><Icon name="shield" size={26} /></span>
+            <b style={{ fontSize: 15 }}>본인인증</b>
+            <span style={{ color: idv ? 'var(--leaf)' : 'var(--soft)' }}>{idv ? (idv.test ? '시험 완료' : '완료') : '하러 가기'}</span>
+          </Link>
+          {([['계좌 등록', 'won'], ['보건증', 'star']] as const).map(([l, ic]) => (
             <div key={l} className="stat" style={{ gap: 6, padding: '14px 8px' }}>
-              <span style={{ color: done ? 'var(--leaf)' : 'var(--faint)' }}><Icon name={ic} size={26} /></span>
+              <span style={{ color: 'var(--faint)' }}><Icon name={ic} size={26} /></span>
               <b style={{ fontSize: 15 }}>{l}</b>
-              <span style={{ color: done ? 'var(--leaf)' : 'var(--soft)' }}>{done ? '완료' : '준비 중'}</span>
+              <span style={{ color: 'var(--soft)' }}>준비 중</span>
             </div>
           ))}
         </div>
