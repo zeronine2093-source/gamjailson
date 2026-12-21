@@ -1,10 +1,11 @@
 # STATUS — 감자일손 (gamjailson)
-갱신: 2026-12-21
+갱신: 2026-12-22
 
 ## 상태
 개발 중
 
 ## 마지막 작업
+- 2026-12-22: Everything Claude Code에서 고른 스킬 3개(click-path-audit, database-migrations, postgres-patterns)·점검 에이전트 2개(database-reviewer, silent-failure-hunter)를 .claude/에 추가. 개발용 안내서로 앱 동작은 그대로
 - 2026-12-21: STATUS.md와 CLAUDE.md 작업 종료 규칙 추가
 - 2026-12-21: 본인인증 켜기: 포트원 상점 아이디·테스트 채널 키(공개 값) 넣고 play 다시 빌드 (#29)
 - 2026-12-21: 휴대폰 본인인증: 포트원 V2 연결(테스트 채널), 서버 확인 함수, DB 0020, 내 정보 본인인증 타일 (#25)
