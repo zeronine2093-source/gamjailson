@@ -11,3 +11,6 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+
+# cap sync 가 만드는 바로가기. 저장소에 넣으면 대상(node_modules)이 없어서 GitHub Pages 배포가 실패해요
+App/CapApp-SPM/symlinks
