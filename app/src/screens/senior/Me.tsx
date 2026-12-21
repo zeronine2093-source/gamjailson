@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
+import { kstMonth } from '../../domain/kst';
 import { resetMock } from '../../data/mockApi';
 import { won } from '../../domain/fees';
 import AccountCard from '../../components/AccountCard';
@@ -8,7 +9,7 @@ import { CoupangBanner } from '../../components/CoupangBanner';
 import { myIdentity } from '../../data/identity';
 
 export default function Me() {
-  const month = new Date().toISOString().slice(0, 7);
+  const month = kstMonth();
   const earn = useData(() => api.myEarnings(session.seniorId, month), []);
   const rec = useData(() => api.myRecord(session.seniorId), []);
   const pen = useData(() => api.myPenalty(session.seniorId), []);

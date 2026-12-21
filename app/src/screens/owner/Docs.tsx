@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, session } from '../../data';
 import { statementCsv } from '../../domain/documents';
+import { kstMonth } from '../../domain/kst';
 import { won } from '../../domain/fees';
 import AccountCard from '../../components/AccountCard';
 import { Link } from 'react-router-dom';
@@ -8,7 +9,7 @@ import { isNative, shareTextFile } from '../../data/native';
 import { Icon, TabBar, ownerTabs, useData } from '../../components/ui';
 
 export default function Docs() {
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(kstMonth());
   const rows = useData(() => api.wageStatement(session.storeId, month), [month]);
   const total = rows?.reduce((s, r) => s + r.totalWage, 0) ?? 0;
 

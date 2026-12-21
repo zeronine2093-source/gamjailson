@@ -68,16 +68,16 @@ export default function Jobs() {
         <div className="row">
           <span className="brand"><img src="./icon-192.png" alt="" width="32" height="32" style={{ borderRadius: 9 }} />감자일손</span>
           {live && session.guest ? (
-            <Link to="/" className="pill" style={{ background: 'var(--ink)', color: '#fff', textDecoration: 'none', padding: '8px 14px', fontSize: 15 }}>로그인</Link>
+            <Link to="/" className="pill tap" style={{ background: 'var(--ink)', color: '#fff', textDecoration: 'none', padding: '8px 14px', fontSize: 15 }}>로그인</Link>
           ) : (
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button type="button" className="pill" onClick={locate} style={{ background: me ? 'var(--leaf)' : 'rgba(255,255,255,.7)', color: me ? '#fff' : 'var(--ink)', padding: '6px 12px', border: 0, fontFamily: 'inherit', cursor: 'pointer' }}><Icon name="pin" size={14} />{me ? '가까운 순' : '내 주변 보기'}</button>
+            <button type="button" className="pill tap" onClick={locate} style={{ background: me ? 'var(--leaf)' : 'rgba(255,255,255,.7)', color: me ? '#fff' : 'var(--ink)', padding: '6px 12px', border: 0, fontFamily: 'inherit', cursor: 'pointer' }}><Icon name="pin" size={14} />{me ? '가까운 순' : '내 주변 보기'}</button>
             <Bell role="senior" />
             </span>
           )}
         </div>
         <h1 style={{ marginTop: 4 }}>오늘, 집 근처에서<br />할 수 있는 일</h1>
-        <div className="sub">{locMsg || (me ? '내 위치에서 가까운 일부터 보여 드려요.' : '원하는 날, 원하는 시간만 골라서 일해요.')}</div>
+        <div className="sub" role="status">{locMsg || (me ? '내 위치에서 가까운 일부터 보여 드려요.' : '원하는 날, 원하는 시간만 골라서 일해요.')}</div>
         {!me && !locMsg && <button type="button" onClick={locate} style={{ marginTop: 10, background: '#fff', border: 0, borderRadius: 99, padding: '12px 18px', minHeight: 48, fontWeight: 700, fontSize: 16, fontFamily: 'inherit', cursor: 'pointer' }}><Icon name="pin" size={16} /> 내 위치로 가까운 일 먼저 보기</button>}
       </div>
 

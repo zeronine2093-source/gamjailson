@@ -34,3 +34,11 @@ psql -q -d gt -f supabase/tests/notifications.sql
 ```sh
 psql -q -d gt -f supabase/tests/cancel_report.sql
 ```
+
+## 점검 수정(0021) 시험
+
+새 DB에 `local-auth-stub.sql`과 migrations를 넣은 뒤 단독으로 실행해요. 날짜를 옮겨 노쇼 만들기·늦은 취소 지우기, 정지된 사장님의 공고 다시 열기, 반복 공고 두 벌, 탈퇴한 계정으로 쓰기 등이 막히는지 스스로 확인하고, 틀리면 오류로 멈춰요. 마지막에 `모두 통과`가 나와야 해요.
+
+```sh
+psql -q -d gt -f supabase/tests/review-fixes.sql
+```

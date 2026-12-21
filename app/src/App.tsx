@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { HashRouter, MemoryRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { live, loadSession, needsLogin, rememberNext, session, stopPreview, takeNext } from './data';
 import { useLocation } from 'react-router-dom';
 import { supabase } from './data/supabase';
 import { toKorean } from './data/errors';
+import { loadFailureMessage, retryLoads, subscribeLoadFailures } from './data/loadFailures';
 import Onboard from './screens/Onboard';
 import QrPrint from './screens/owner/QrPrint';
 import QrCheckin from './screens/senior/QrCheckin';
@@ -56,10 +57,23 @@ function ErrorToast() {
   );
 }
 
+/** 내용을 못 불러왔을 때: '불러오는 중'에 멈추지 않고 이유와 다시 시도 버튼을 보여줘요 */
+function LoadErrorBar() {
+  const msg = useSyncExternalStore(subscribeLoadFailures, loadFailureMessage);
+  if (!msg) return null;
+  return (
+    <div role="alert" className="load-error">
+      <span>{msg}</span>
+      <button type="button" onClick={retryLoads}>다시 시도</button>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <Router>
       <ErrorToast />
+      <LoadErrorBar />
       {live && <PreviewWatcher />}
       {live ? <SessionGate><AppRoutes /></SessionGate> : <AppRoutes />}
     </Router>
@@ -70,8 +84,11 @@ export default function App() {
 function SessionGate({ children }: { children: ReactElement }) {
   const nav = useNavigate();
   const [done, setDone] = useState(false);
+  const [err, setErr] = useState('');
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (done) return;
+    setErr('');
     loadSession().then((s) => {
       setDone(true);
       const atHome = location.hash === '' || location.hash === '#/';
@@ -96,9 +113,20 @@ function SessionGate({ children }: { children: ReactElement }) {
         if (next) nav(next, { replace: true });
         else if (atHome) nav(session.role === 'owner' ? '/o/today' : '/s/jobs', { replace: true });
       }
-    });
-  }, [done, nav]);
-  return done ? children : <div className="phone" />;
+    }).catch((e) => setErr(toKorean(e)));
+  }, [done, nav, tries]);
+  if (done) return children;
+  return (
+    <div className="phone">
+      {err && (
+        <div className="body" role="alert" style={{ justifyContent: 'center', gap: 16 }}>
+          <h1 style={{ fontSize: 26 }}>내 정보를 못 불러왔어요</h1>
+          <p style={{ margin: 0 }}>{err}</p>
+          <button className="big" type="button" onClick={() => setTries(tries + 1)}>다시 시도</button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** 로그인이 필요한 화면: 손님이면 로그인 화면으로 보내고, 끝나면 돌아와요 */

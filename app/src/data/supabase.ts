@@ -38,9 +38,10 @@ export async function listenNativeLogin() {
     if (!url.startsWith(NATIVE_LOGIN_URL)) return;
     await Browser.close().catch(() => undefined); // 안드로이드는 닫기 지원 안 함
     const code = new URL(url).searchParams.get('code');
-    if (!code) return;
+    if (!code) throw new Error('로그인을 마치지 못했어요. 다시 해 주세요.');
     const { error } = await supabase!.auth.exchangeCodeForSession(code);
-    if (!error) location.reload(); // 로그인된 상태로 처음부터 다시 그리기
+    if (error) throw error;
+    location.reload(); // 로그인된 상태로 처음부터 다시 그리기
   });
 }
 

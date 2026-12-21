@@ -38,7 +38,11 @@ export default function AdminReports() {
   useEffect(load, []);
 
   async function save(id: string, status: ReportStatus) {
-    await call('admin_set_report', { p_id: id, p_status: status, p_reply: reply || null }).catch(() => {});
+    try {
+      await call('admin_set_report', { p_id: id, p_status: status, p_reply: reply || null });
+    } catch {
+      return; // 쓰던 답변은 그대로 두고, 오류는 위에 보여요
+    }
     setOpen(undefined);
     setReply('');
     load();
@@ -75,7 +79,7 @@ export default function AdminReports() {
   return (
     <>
       <div className="section-title"><h2>신고함</h2><span>{rows ? `처리 대기 ${waiting.length}건` : ''}</span></div>
-      {err && <p className="err">{err}</p>}
+      {err && <p role="alert" className="err">{err}</p>}
 
       {!!flags?.length && (
         <div className="card" style={{ border: '2px solid var(--rose, #c0392b)' }}>
@@ -117,7 +121,7 @@ export default function AdminReports() {
           {r.reply && <div className="small" style={{ whiteSpace: 'pre-line' }}><b>보낸 답변:</b> {r.reply}</div>}
           {open === r.id ? (
             <>
-              <textarea value={reply} onChange={(e) => setReply(e.target.value.slice(0, 1000))} rows={3} placeholder="보낸 분께 알림으로 갈 답변 (비워도 돼요)"
+              <textarea aria-label="답변" value={reply} onChange={(e) => setReply(e.target.value.slice(0, 1000))} rows={3} placeholder="보낸 분께 알림으로 갈 답변 (비워도 돼요)"
                 style={{ width: '100%', fontSize: 16, padding: 10, borderRadius: 12, border: '2px solid var(--line)', fontFamily: 'inherit', boxSizing: 'border-box' }} />
               <div className="grid2">
                 <button className="ghost" type="button" onClick={() => save(r.id, 'reviewing')}>확인 중으로</button>

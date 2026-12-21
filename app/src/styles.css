@@ -6,7 +6,7 @@
    - 배지: 작은 둥근 네모 태그. 아래 탭: 흰 바탕 + 위 얇은 선, 고른 탭은 글자색·굵기로 표시
    - 배너·팝업·가로로 넘기는 광고 카드는 쓰지 않아요 */
 :root{
-  --bg:#f6f4ef;--paper:#fff;--ink:#1d1813;--soft:#5d554b;--faint:#857c71;--line:#ebe5da;--line-2:#ded6c8;
+  --bg:#f6f4ef;--paper:#fff;--ink:#1d1813;--soft:#5d554b;--faint:#6b6359;--line:#ebe5da;--line-2:#ded6c8;
   --yolk:#f5c542;--yolk-2:#ffe08a;--yolk-tint:#fff5d9;--brand-ink:#2f1f08;
   --leaf:#1d7442;--leaf-2:#155a33;--leaf-tint:#e8f2eb;
   --owner:#6b3d1f;--owner-2:#4e2c15;--owner-tint:#f6ede5;--brown:#3a2614;--espresso:#2b211a;
@@ -105,7 +105,7 @@ a.card:active{transform:scale(.99);border-color:var(--line-2)}
 /* 입력 */
 .field{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:16.5px}
 .field input,.field select{font:inherit;font-size:18px;font-weight:500;min-height:56px;padding:0 16px;border:1.5px solid var(--line-2);border-radius:14px;background:var(--paper);color:var(--ink);width:100%;transition:border-color .12s,box-shadow .12s}
-.field input::placeholder{color:#b0a89d;font-weight:400}
+.field input::placeholder{color:#756c61;font-weight:400}
 .field input:focus,.field select:focus{border-color:var(--leaf);outline:none;box-shadow:0 0 0 4px var(--leaf-tint)}
 .owner .field input,.owner .field select{min-height:54px;font-size:17.5px}
 .owner .field input:focus{border-color:var(--owner);box-shadow:0 0 0 4px var(--owner-tint)}
@@ -153,6 +153,10 @@ a.card:active{transform:scale(.99);border-color:var(--line-2)}
 .empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 12px;color:var(--soft)}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:420px;width:calc(100% - 32px);background:rgba(29,24,19,.94);backdrop-filter:blur(6px);color:#fff;padding:14px 16px;border-radius:16px;font-size:16.5px;font-weight:700;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:50}
+.load-error{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);max-width:448px;width:calc(100% - 24px);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;color:var(--err);border:2px solid var(--err);border-radius:16px;padding:10px 10px 10px 16px;font-size:16.5px;font-weight:700;line-height:1.4;box-shadow:var(--sh-2);z-index:55}
+.load-error button{flex:none;min-height:44px;padding:0 16px;border:none;border-radius:12px;background:var(--err);color:#fff;font-weight:700;cursor:pointer}
+/* 작은 글씨 링크·버튼도 손가락으로 누르기 쉽게 44px */
+.tap{display:inline-flex;align-items:center;min-height:44px}
 .daychip{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:62px;min-height:64px;padding:6px 10px;border-radius:16px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:800}
 .daychip .d{font-size:18px;line-height:1.2}
 .daychip .w{font-size:14px;color:var(--soft);font-weight:700}
@@ -164,7 +168,7 @@ a.card:active{transform:scale(.99);border-color:var(--line-2)}
 
 /* 확정 방식 스위치 */
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
-.switch-row input { appearance: none; width: 52px; height: 30px; border-radius: 99px; background: #d6d3cc; position: relative; flex: none; transition: background .15s; cursor: pointer; }
+.switch-row input { appearance: none; width: 52px; height: 30px; border-radius: 99px; background: #8a8278; position: relative; flex: none; transition: background .15s; cursor: pointer; }
 .switch-row input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s; }
 .switch-row input:checked { background: var(--owner); }
 .switch-row input:checked::after { left: 25px; }
@@ -192,7 +196,7 @@ a.card:active{transform:scale(.99);border-color:var(--line-2)}
 @media print {
   @page { size: A4; margin: 14mm; }
   body { background: #fff !important; }
-  .no-print, .tabbar, .preview-bar, .toast { display: none !important; }
+  .no-print, .tabbar, .load-error, .preview-bar, .toast { display: none !important; }
   .qr-page, .qr-page .body { padding: 0 !important; background: #fff !important; box-shadow: none !important; max-width: none !important; }
   .print-sheet { border: none; gap: 24px; }
   .ps-store { font-size: 40px; }

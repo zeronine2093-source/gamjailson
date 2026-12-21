@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '../components/ui';
 import { EFFECTIVE, LEGAL, LEGAL_ORDER, type LegalDoc, type LegalKey } from '../legal/docs';
@@ -43,12 +43,27 @@ function linkify(t: string) {
 /** 가입·동의 화면에서 쓰던 내용을 잃지 않게, 화면을 옮기지 않고 위에 펼쳐 보여요 */
 export function LegalSheet({ k, onClose }: { k: LegalKey; onClose: () => void }) {
   const doc = LEGAL[k];
+  const close = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      before?.focus();
+    };
+  }, []);
   return (
     <div role="dialog" aria-modal="true" aria-label={doc.title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(40,28,10,.45)', display: 'flex', justifyContent: 'center' }}>
       <div className="phone" style={{ background: 'var(--paper)', width: '100%', overflowY: 'auto' }}>
         <div className="row" style={{ position: 'sticky', top: 0, background: 'var(--paper)', padding: '12px 16px', borderBottom: '1px solid var(--line)', zIndex: 2 }}>
           <b style={{ fontSize: 19 }}>{doc.title}</b>
-          <button type="button" className="ghost" style={{ minHeight: 44 }} onClick={onClose}>닫기</button>
+          <button ref={close} type="button" className="ghost" style={{ minHeight: 44 }} onClick={onClose}>닫기</button>
         </div>
         <div className="body"><LegalBody doc={doc} /></div>
       </div>
@@ -108,7 +123,7 @@ export function ConsentList({ checked, onChange, accent = 'var(--leaf)' }: { che
             <input type="checkbox" checked={checked.includes(c.id)} onChange={(e) => onChange(e.target.checked ? [...checked, c.id] : checked.filter((x) => x !== c.id))} style={box} />
             <span><span style={{ color: accent, fontWeight: 700 }}>[필수]</span> {c.label}</span>
           </label>
-          {c.doc && <button type="button" className="link" style={{ minHeight: 40, padding: '0 4px' }} onClick={() => setOpen(c.doc)}>보기</button>}
+          {c.doc && <button type="button" className="link" aria-label={`${c.label.replace('에 동의해요', '')} 보기`} style={{ minHeight: 44, minWidth: 44, padding: '0 6px' }} onClick={() => setOpen(c.doc)}>보기</button>}
         </div>
       ))}
       {open && <LegalSheet k={open} onClose={() => setOpen(undefined)} />}

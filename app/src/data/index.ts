@@ -76,14 +76,19 @@ export async function loadSession(): Promise<'none' | 'onboard' | 'consent' | 'r
     return 'none';
   }
   session.guest = false;
-  const prof = (await supabase.from('profiles').select('role, terms_version').eq('id', user.id).maybeSingle()).data as { role: 'senior' | 'owner' | 'admin'; terms_version: string | null } | null;
+  // 못 읽은 것과 '가입 안 함'은 달라요: 오류면 가입 화면으로 보내지 않고 다시 시도하게 해요
+  const profRes = await supabase.from('profiles').select('role, terms_version').eq('id', user.id).maybeSingle();
+  if (profRes.error) throw profRes.error;
+  const prof = profRes.data as { role: 'senior' | 'owner' | 'admin'; terms_version: string | null } | null;
   if (!prof) return 'onboard';
   session.role = prof.role;
   if (session.preview) return prof.role === 'admin' ? 'admin' : 'ready';
   session.seniorId = user.id;
   if (prof.role === 'admin') return 'admin';
   if (prof.role === 'owner') {
-    const st = (await supabase.from('stores').select('id').eq('owner_id', user.id).limit(1).maybeSingle()).data as { id: string } | null;
+    const stRes = await supabase.from('stores').select('id').eq('owner_id', user.id).limit(1).maybeSingle();
+    if (stRes.error) throw stRes.error;
+    const st = stRes.data as { id: string } | null;
     if (!st) return 'onboard';
     session.storeId = st.id;
   }

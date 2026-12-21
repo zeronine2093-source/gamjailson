@@ -15,6 +15,7 @@ export default function Applicants() {
   const job = jobs?.find((j) => j.id === id);
   // 우리 가게·같은 시장에서 일해 본 분을 위로 (확정된 분은 그대로)
   const sorted = list ? [...list].sort((a, b) => ((b.storeShifts ?? 0) * 100 + (b.marketShifts ?? 0)) - ((a.storeShifts ?? 0) * 100 + (a.marketShifts ?? 0))) : list;
+  if (jobs && !job) return <div className="phone owner"><div className="body"><Back to="/o/jobs">내 공고</Back><p>공고를 찾을 수 없어요.</p></div></div>;
   if (!job || !list) return <div className="phone owner"><div className="body">불러오는 중…</div></div>;
   const confirmed = list.filter((x) => x.application.status !== 'applied').length;
   const full = confirmed >= job.headcount;
@@ -64,7 +65,7 @@ export default function Applicants() {
                       </div>
                     </div>
                   )}
-                  <Link to={`/report?t=application&id=${a.id}&r=owner`} className="small" style={{ color: 'var(--soft)', fontWeight: 700, alignSelf: 'flex-end' }}>문제가 있었나요? 신고하기</Link>
+                  <Link to={`/report?t=application&id=${a.id}&r=owner`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700, alignSelf: 'flex-end' }}>문제가 있었나요? 신고하기</Link>
                 </>
               ) : (
                 !full && (
@@ -77,7 +78,7 @@ export default function Applicants() {
             </div>
           );
         })}
-        {err && <p className="err">{err}</p>}
+        {err && <p role="alert" className="err">{err}</p>}
         <p className="small muted" style={{ margin: 0 }}>연락처는 확정한 분만 보여요. 평가는 누가 남겼는지 모르게 모아서 보여 드려요.</p>
         {basic && <p className="small" style={{ margin: 0 }}><Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>플러스 구독</Link>하면 출근율·지각·업무별 평가도 볼 수 있어요.</p>}
       </div>

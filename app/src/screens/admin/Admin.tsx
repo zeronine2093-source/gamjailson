@@ -64,7 +64,7 @@ export default function Admin() {
         <div className="sub">가입·공고·근무 숫자를 한눈에 봐요.</div>
       </div>
       <div className="body">
-        {err && <p className="err">{err}</p>}
+        {err && <p role="alert" className="err">{err}</p>}
         <div className="section-title"><h2>홈 화면 보기</h2><span>예시 데이터</span></div>
         <div className="grid2">
           {([['/s/jobs', '일하는 분 홈 보기', 'worker', 'var(--leaf-tint)', 'var(--leaf)'], ['/o/today', '사장님 홈 보기', 'store', 'var(--owner-tint)', 'var(--owner)']] as const).map(([to, label, icon, bg, fg]) => (

@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { loadSession, peekNext, takeNext } from '../data';
 import { supabase } from '../data/supabase';
 import { DISCLOSURE } from '../domain/disclosure';
-import { Icon, TaskIcon } from '../components/ui';
+import { Icon, TaskIcon, useOnce } from '../components/ui';
 import { ConsentList, allConsented } from './Legal';
 import { TERMS_VERSION } from '../legal/docs';
 
@@ -32,6 +32,7 @@ export default function Onboard() {
   const [agree, setAgree] = useState(false);
   const [consents, setConsents] = useState<string[]>([]);
   const [err, setErr] = useState('');
+  const [busy, once] = useOnce();
   const [step, setStep] = useState(role ? 1 : 0);
   const [tasks, setTasks] = useState<string[]>([]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -53,7 +54,11 @@ export default function Onboard() {
         const s = await supabase.from('seniors').upsert({ id: uid, age_band: f.age, district: `${f.city} ${f.gu}`, experience: f.exp, wanted_tasks: tasks, disclosure_agreed_at: new Date().toISOString() });
         if (s.error) throw s.error;
       } else {
-        const s = await supabase.from('stores').insert({ owner_id: uid, name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', market_id: f.market || null, lat: pos!.lat, lng: pos!.lng });
+        // 앞에서 가게까지 저장되고 끊겼다가 다시 누른 경우, 가게를 두 개 만들지 않아요
+        const had = await supabase.from('stores').select('id').eq('owner_id', uid).limit(1).maybeSingle();
+        if (had.error) throw had.error;
+        const info = { name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', market_id: f.market || null, lat: pos!.lat, lng: pos!.lng };
+        const s = had.data ? await supabase.from('stores').update(info).eq('id', had.data.id) : await supabase.from('stores').insert({ owner_id: uid, ...info });
         if (s.error) throw s.error;
       }
       await loadSession();
@@ -128,7 +133,7 @@ export default function Onboard() {
             <Title t={<>나이와 사시는 곳을<br />알려 주세요</>} sub="집 가까운 일부터 보여 드려요. 정확한 주소는 묻지 않아요." />
             <div className="field">나이
               <div className="grid3">
-                {AGES.map((a) => <button key={a} type="button" onClick={() => setF({ ...f, age: a })} style={{ ...tile(f.age === a), minHeight: 52, fontSize: 15 }}>{a.replace(' (만 18세 이상)', '')}</button>)}
+                {AGES.map((a) => <button key={a} type="button" aria-pressed={f.age === a} onClick={() => setF({ ...f, age: a })} style={{ ...tile(f.age === a), minHeight: 52, fontSize: 15 }}>{a.replace(' (만 18세 이상)', '')}</button>)}
               </div>
               <span className="small muted" style={{ fontWeight: 400 }}>만 18세 이상이면 누구나 가입할 수 있어요.</span>
             </div>
@@ -188,7 +193,7 @@ export default function Onboard() {
             <div className="field">업종
               <div className="grid3">
                 {CATS.map(([c, t]) => (
-                  <button key={c} type="button" onClick={() => setF({ ...f, cat: c })} style={{ ...tile(f.cat === c), minHeight: 92, fontSize: 15.5 }}>
+                  <button key={c} type="button" aria-pressed={f.cat === c} onClick={() => setF({ ...f, cat: c })} style={{ ...tile(f.cat === c), minHeight: 92, fontSize: 15.5 }}>
                     <TaskIcon task={t} size={36} />{c}
                   </button>
                 ))}
@@ -213,7 +218,7 @@ export default function Onboard() {
             <div className="field">일하는 직원 수 <span className="small muted" style={{ fontWeight: 400 }}>(사장님 빼고, 아르바이트 포함 평소 인원)</span>
               <div className="grid2">
                 {([['4', '4명 이하'], ['5+', '5명 이상']] as const).map(([v, t]) => (
-                  <button key={v} type="button" onClick={() => setF({ ...f, five: v })} style={{ ...tile(f.five === v), minHeight: 64 }}>{t}</button>
+                  <button key={v} type="button" aria-pressed={f.five === v} onClick={() => setF({ ...f, five: v })} style={{ ...tile(f.five === v), minHeight: 64 }}>{t}</button>
                 ))}
               </div>
               <span className="small muted" style={{ fontWeight: 400 }}>5명 이상이면 법에 따라 밤(22시~6시)·8시간 넘는 근무에 50%를 더 드려야 해요. 앱이 급여와 계약서에 자동으로 넣어요.</span>
@@ -224,12 +229,12 @@ export default function Onboard() {
             <div className="small muted">일하시는 분 출근 확인(가게 200m 안)과 가까운 순 정렬에 쓰여요.</div>
           </>
         )}
-        {err && <p className="err">{err}</p>}
+        {err && <p role="alert" className="err">{err}</p>}
       </div>
       {step > 0 && (
         <div className="foot">
-          <button className={`big${role === 'owner' ? ' brown' : ''}`} type="button" disabled={!okStep} onClick={() => (last ? save() : setStep(step + 1))}>
-            {last ? '가입 완료' : '다음'}
+          <button className={`big${role === 'owner' ? ' brown' : ''}`} type="button" disabled={!okStep || busy} onClick={() => (last ? once(save) : setStep(step + 1))}>
+            {busy ? '저장하는 중…' : last ? '가입 완료' : '다음'}
           </button>
         </div>
       )}

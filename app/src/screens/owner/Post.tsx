@@ -10,7 +10,7 @@ import { minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { MAX_TODOS, todoOptions } from '../../domain/todos';
 import { MIN_HOURLY_WAGE } from '../../domain/wage';
 import { getPayout } from '../../payment';
-import { Icon, TabBar, TaskIcon, dayLabel, hoursLabel, ownerTabs, timeRange, useData } from '../../components/ui';
+import { Icon, TabBar, TaskIcon, dayLabel, hoursLabel, ownerTabs, timeRange, useData, useOnce } from '../../components/ui';
 
 const TASKS = ['주방 보조', '설거지', '급식 배식', '홀 서빙', '재료 손질', '매장 보조(진열·포장)', '짐 운반·상하차', '현장 보조(인테리어·시공)', '청소·정리', '기타'];
 const DRAFT_KEY = 'gamjailson-post-draft';
@@ -18,15 +18,21 @@ const DRAFT_KEY = 'gamjailson-post-draft';
 type Draft = { task: string; date: string; start: string; end: string; headcount: number; wage: number; note: string; todos: string[]; site?: boolean; workAddress?: string; workLat?: number; workLng?: number };
 const initial: Draft = { task: '주방 보조', date: today(), start: '11:00', end: '14:00', headcount: 1, wage: 11000, note: '편한 신발만 신고 오세요.', todos: ['채소·재료 손질', '주방 정리'] };
 
+async function findJob(id: string) {
+  const j = (await api.ownerJobs(session.storeId)).find((x) => x.id === id);
+  if (!j) throw new Error('공고를 찾을 수 없어요');
+  return j;
+}
+
 export default function Post() {
   const nav = useNavigate();
   const { id: editId } = useParams();
-  const editing = useData(() => (editId ? api.ownerJobs(session.storeId).then((js) => js.find((j) => j.id === editId)) : Promise.resolve(undefined)), [editId]);
+  const editing = useData(() => (editId ? findJob(editId) : Promise.resolve(undefined)), [editId]);
   const apps = useData(() => (editId ? api.applicants(editId) : Promise.resolve([])), [editId]);
   const [loadedEdit, setLoadedEdit] = useState(false);
   const [params] = useSearchParams();
   const copyId = params.get('copy');
-  const copying = useData(() => (copyId ? api.ownerJobs(session.storeId).then((js) => js.find((j) => j.id === copyId)) : Promise.resolve(undefined)), [copyId]);
+  const copying = useData(() => (copyId ? findJob(copyId) : Promise.resolve(undefined)), [copyId]);
   type Mode = 'once' | 'multi' | 'weekly';
   const [mode, setMode] = useState<Mode>('once');
   const [dates, setDates] = useState<string[]>([]);
@@ -35,6 +41,7 @@ export default function Post() {
   const [until, setUntil] = useState(addDays(today(), 56));
   const [priority, setPriority] = useState(true);
   const [saveErr, setSaveErr] = useState('');
+  const [busy, once] = useOnce();
   // 로그인하러 갔다 오면 쓰던 내용을 그대로 되살려요
   const [d, setD] = useState<Draft>(() => {
     try {
@@ -95,6 +102,35 @@ export default function Post() {
     d.headcount < 1 && '1명 이상이어야 해요.',
   ].filter(Boolean) as string[];
 
+  async function submit() {
+    if (editId) {
+      await api.updateJob(editId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, ...place });
+      nav(`/o/jobs/${editId}`);
+      return;
+    }
+    const base = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, priorityHours: priority ? 2 : 0, ...place };
+    if (mode === 'weekly') {
+      await api.createSeries(session.storeId, { ...base, weekdays, until });
+      sessionStorage.removeItem(DRAFT_KEY);
+      nav('/o/jobs');
+    } else if (mode === 'multi') {
+      for (const dt of [...dates].sort()) {
+        await api.createJob(session.storeId, { ...base, date: dt });
+        // 올린 날짜는 바로 빼요: 중간에 끊겨도 다시 누르면 남은 날짜만 올라가요
+        setDates((xs) => xs.filter((x) => x !== dt));
+      }
+      sessionStorage.removeItem(DRAFT_KEY);
+      nav('/o/jobs');
+    } else {
+      const j = await api.createJob(session.storeId, base);
+      sessionStorage.removeItem(DRAFT_KEY);
+      nav(`/o/jobs/${j.id}`);
+    }
+  }
+
+  // 원래 공고를 다 불러오기 전에는 폼을 열지 않아요 (기본값으로 덮어쓰는 것 방지)
+  if (editId && (!loadedEdit || !apps)) return <div className="phone owner"><div className="body">불러오는 중…</div></div>;
+
   return (
     <div className="phone owner">
       {editId ? (
@@ -119,33 +155,14 @@ export default function Post() {
             nav('/');
             return;
           }
-          if (editId) {
+          await once(async () => {
+            setSaveErr('');
             try {
-              await api.updateJob(editId, { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, ...place });
-              nav(`/o/jobs/${editId}`);
+              await submit();
             } catch (er) {
               setSaveErr(toKorean(er as Error));
             }
-            return;
-          }
-          const base = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, priorityHours: priority ? 2 : 0, ...place };
-          try {
-            if (mode === 'weekly') {
-              await api.createSeries(session.storeId, { ...base, weekdays, until });
-              sessionStorage.removeItem(DRAFT_KEY);
-              nav('/o/jobs');
-            } else if (mode === 'multi') {
-              for (const dt of [...dates].sort()) await api.createJob(session.storeId, { ...base, date: dt });
-              sessionStorage.removeItem(DRAFT_KEY);
-              nav('/o/jobs');
-            } else {
-              const j = await api.createJob(session.storeId, base);
-              sessionStorage.removeItem(DRAFT_KEY);
-              nav(`/o/jobs/${j.id}`);
-            }
-          } catch (er) {
-            setSaveErr(toKorean(er as Error));
-          }
+          });
         }}
       >
         <div className="card" style={{ gap: 12 }}>
@@ -180,10 +197,10 @@ export default function Post() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div className="small muted">명절·김장·이사철처럼 바쁜 날을 미리 한 번에 올려요.</div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <input type="date" value={pickDate} min={today()} onChange={(e) => setPickDate(e.target.value)} style={{ flex: 1 }} />
+                <input type="date" aria-label="추가할 날짜" value={pickDate} min={today()} onChange={(e) => setPickDate(e.target.value)} style={{ flex: 1 }} />
                 <button type="button" className="ghost" style={{ width: 'auto', padding: '0 16px', borderColor: 'var(--owner)', color: 'var(--owner)' }} onClick={() => pickDate && !dates.includes(pickDate) && setDates([...dates, pickDate].sort())}>날짜 추가</button>
               </div>
-              <div className="pills">{dates.map((x) => <button key={x} type="button" className="pill orange" style={{ border: 'none', cursor: 'pointer' }} onClick={() => setDates(dates.filter((y) => y !== x))}>{dayLabel(x)} ✕</button>)}</div>
+              <div className="pills">{dates.map((x) => <button key={x} type="button" className="pill orange tap" aria-label={`${dayLabel(x)} 빼기`} style={{ border: 'none', cursor: 'pointer' }} onClick={() => setDates(dates.filter((y) => y !== x))}>{dayLabel(x)} ✕</button>)}</div>
             </div>
           )}
           {mode === 'weekly' && (
@@ -264,9 +281,9 @@ export default function Post() {
           </div>
         )}
         {errors.map((m) => <p key={m} className="err" style={{ margin: 0 }}>{m}</p>)}
-        {saveErr && <p className="err" style={{ margin: 0 }}>{saveErr}</p>}
-        <button className="big brown" type="submit" disabled={errors.length > 0}>
-          {editId ? (core && counts.active > 0 ? '고치고 지원자에게 알리기' : '고친 내용 저장') : session.guest ? '로그인하고 공고 올리기' : mode === 'weekly' ? '매주 반복 공고 올리기' : mode === 'multi' ? `${dates.length}일 한 번에 올리기` : '공고 올리기'}
+        {saveErr && <p role="alert" className="err" style={{ margin: 0 }}>{saveErr}</p>}
+        <button className="big brown" type="submit" disabled={busy || errors.length > 0}>
+          {busy ? '올리는 중…' : editId ? (core && counts.active > 0 ? '고치고 지원자에게 알리기' : '고친 내용 저장') : session.guest ? '로그인하고 공고 올리기' : mode === 'weekly' ? '매주 반복 공고 올리기' : mode === 'multi' ? `${dates.length}일 한 번에 올리기` : '공고 올리기'}
         </button>
         {session.guest && <p className="small muted center" style={{ margin: 0, display: 'flex', gap: 6, justifyContent: 'center' }}><Icon name="shield" size={16} />쓰신 내용은 로그인 뒤에도 그대로 남아 있어요</p>}
       </form>
