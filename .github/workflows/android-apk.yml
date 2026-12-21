@@ -1,0 +1,57 @@
+# 안드로이드 시험용 앱(APK)을 GitHub가 무료로 만들어 줘요.
+# main 에 합쳐질 때마다 Releases 의 "시험용 안드로이드 앱"(test-apk)에 감자일손-시험.apk 로 올라가요.
+# 휴대폰에서 그 링크를 열어 바로 내려받아 설치하면 돼요.
+name: 안드로이드 시험 앱 만들기
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/android-apk.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/android-apk.yml']
+
+permissions:
+  contents: write # 시험 APK를 Releases 의 test-apk 에 올리기
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run app:sync
+      - name: APK 만들기
+        working-directory: app/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamjailson-debug-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      - name: Releases 에 올리기 (main·직접 실행일 때)
+        if: github.event_name != 'pull_request'
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk gamjailson-test.apk
+          NOTES="휴대폰에서 gamjailson-test.apk 를 눌러 내려받고 설치하세요. (출처를 알 수 없는 앱 허용 필요) 빌드: ${GITHUB_SHA::7}"
+          if gh release view test-apk >/dev/null 2>&1; then
+            gh release upload test-apk gamjailson-test.apk --clobber
+            gh release edit test-apk --notes "$NOTES"
+          else
+            gh release create test-apk gamjailson-test.apk --prerelease --title "시험용 안드로이드 앱" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi

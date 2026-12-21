@@ -1,6 +1,7 @@
 // 휴대폰 알림(웹 푸시). 무료: 브라우저 회사(구글·애플·모질라)의 푸시 서버를 써요.
 // 서버 쪽: supabase/functions/push (보내기), migrations/0017 (알림 만들기·5분마다 리마인더)
 import { supabase } from './supabase';
+import { isNative } from './native';
 
 const FN_URL = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/functions/v1/push`;
 
@@ -9,7 +10,8 @@ export type PushSupport =
   | 'ios-install' // 아이폰: 홈 화면에 추가한 앱에서만 돼요 (iOS 16.4 이상)
   | 'inapp' // 카카오톡 등 앱 안 브라우저
   | 'unsupported'
-  | 'preview'; // 예시 데이터 모드
+  | 'preview' // 예시 데이터 모드
+  | 'native'; // 스토어용 앱: 앱 알림(FCM·APNs)은 다음 단계
 
 export type PushState = 'on' | 'off' | 'denied';
 
@@ -18,6 +20,7 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || (na
 
 export function pushSupport(): PushSupport {
   if (!supabase) return 'preview';
+  if (isNative()) return 'native';
   if (/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent)) return 'inapp';
   if (isIos() && !standalone()) return 'ios-install';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';

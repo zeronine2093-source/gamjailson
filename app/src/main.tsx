@@ -1,8 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { listenNativeLogin } from './data/supabase';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles.css';
+
+listenNativeLogin();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

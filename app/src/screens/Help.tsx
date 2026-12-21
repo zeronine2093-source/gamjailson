@@ -5,6 +5,7 @@ import { RULES_OWNER, RULES_SENIOR } from '../domain/cancel';
 import { REPORT_STATUS_LABEL } from '../domain/report';
 import type { Role } from '../domain/types';
 import { Emergency } from './Report';
+import { CONTACT_PHONE } from '../legal/docs';
 
 /** 고객센터: 긴급 전화, 문의하기, 내 신고·문의와 답변, 취소·노쇼 규칙 */
 export default function Help() {
@@ -28,6 +29,7 @@ export default function Help() {
         <div className="small muted" style={{ marginTop: -6 }}>
           가게·공고·함께 일한 분을 신고하려면 그 화면의 '신고하기'를 눌러 주세요. 운영자가 확인하고 알림으로 답해 드려요.
         </div>
+        <a className="ghost" href={`tel:${CONTACT_PHONE.replace(/-/g, '')}`} style={{ textAlign: 'center' }}>📞 감자일손 전화 문의 {CONTACT_PHONE}</a>
 
         {pen && (pen.noShows > 0 || pen.lateCancels > 0 || pen.blockedUntil || pen.suspendedUntil) && (
           <div className="card" style={{ background: '#fff7df', border: 'none' }}>
