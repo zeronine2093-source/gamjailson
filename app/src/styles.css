@@ -249,3 +249,14 @@ textarea{border-radius:14px!important;font-family:var(--sans)}
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none } }
 .owner .seg3 button[aria-pressed=true] { color: var(--owner); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.stats4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+/* 글씨를 크게 키워 쓰는 휴대폰: 화면이 좁아진 만큼 한 줄에 하나씩 */
+@media (max-width: 330px) {
+  .stats4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 4px; }
+  .grid2:has(input) { grid-template-columns: minmax(0, 1fr); }
+  .stat { padding-left: 4px; padding-right: 4px; }
+  .stat b { font-size: 17px; }
+  .ghost { flex-wrap: wrap; }
+  .row > span { min-width: 0; overflow-wrap: anywhere; }
+}
