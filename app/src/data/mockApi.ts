@@ -1,5 +1,5 @@
 import { kstDate, kstTime } from '../domain/kst';
-import { shouldAutoConfirm } from '../domain/confirm';
+import { CONTACT_VISIBLE, countByJob, shouldAutoConfirm } from '../domain/confirm';
 import { OWNER_CANCEL_SHOW_DAYS, canMarkNoShow, cancelKind, penalty, startOf, type CancelKind, type StrikeEvent } from '../domain/cancel';
 import type { MyReport } from '../domain/report';
 import { editBlockReason, isCoreChange } from '../domain/jobEdit';
@@ -16,8 +16,6 @@ import { distanceLabels, ownerPhones, seed, today } from './seed';
 type State = ReturnType<typeof seed> & { owner?: { name: string; phone: string }; plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[]; reports?: MyReport[]; ownerCancels?: { storeId: string; at: string; kind: CancelKind }[] };
 
 const KEY = 'gamjailson-mock-v6';
-/** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
-const CONTACT_VISIBLE: ApplicationStatus[] = ['confirmed', 'checked_in', 'checked_out', 'completed'];
 
 export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | null = globalThis.localStorage ?? null): Api {
   let state: State = load();
@@ -360,6 +358,10 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       if (!a.contractAgreedAt) throw new Error('근로계약서에 먼저 동의해 주세요');
       setStatus(a.id, 'checked_in', { checkInAt: new Date().toISOString(), checkInMethod: 'qr' });
       return a.id;
+    },
+    async jobCounts(storeId) {
+      const ids = new Set(state.jobs.filter((j) => j.storeId === storeId).map((j) => j.id));
+      return countByJob(state.applications.filter((a) => ids.has(a.jobId)));
     },
     async ownerJobs(storeId) {
       return state.jobs.filter((j) => j.storeId === storeId);

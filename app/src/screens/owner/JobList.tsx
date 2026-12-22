@@ -15,6 +15,7 @@ import { CoupangBanner } from '../../components/CoupangBanner';
 
 export default function JobList() {
   const jobs = useData(() => api.ownerJobs(session.storeId), []);
+  const counts = useData(() => api.jobCounts(session.storeId), []);
   const plan = useData(() => api.ownerPlan(session.storeId), []);
   const loaded = useData(() => api.confirmSettings(session.storeId), []);
   const [cs, setCs] = useState<ConfirmSettings | null>(null);
@@ -72,6 +73,7 @@ export default function JobList() {
             <Link to={`/o/jobs/${j.id}`} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="row"><h2 style={{ fontSize: 22 }}>{j.task} {j.headcount}명</h2><span className={`pill ${j.status === 'filled' ? 'green' : 'orange'}`}>{j.status === 'filled' ? '확정 완료' : '모집 중'}</span></div>
               <div>{dayLabel(j.date)} {timeRange(j.start, j.end)}</div>
+              {counts && <div className="small" style={{ fontWeight: 700, color: counts[j.id]?.applied ? 'var(--main)' : 'var(--soft)' }}>{counts[j.id]?.applied ? `지원자 ${counts[j.id].applied}명이 기다려요` : counts[j.id]?.confirmed ? '새 지원자가 없어요' : '아직 지원자가 없어요'}{counts[j.id]?.confirmed ? ` · 확정 ${counts[j.id].confirmed}/${j.headcount}명` : ''}</div>}
               <div className="pills">
                 {j.seriesId && <span className="pill violet">매주 반복</span>}
                 {j.priorityUntil && j.priorityUntil > new Date().toISOString() && <span className="pill sky">단골 먼저 공개 중</span>}
@@ -85,7 +87,7 @@ export default function JobList() {
             <h2 style={{ fontSize: 20 }}>지난 공고</h2>
             {past.map((j) => (
               <div key={j.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-                <span><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{j.date} {timeRange(j.start, j.end)}{j.status === 'closed' && j.date >= t0 ? ' · 내린 공고' : ''}</span></span>
+                <span><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{dayLabel(j.date)} {timeRange(j.start, j.end)}{j.status === 'closed' && j.date >= t0 ? ' · 내린 공고' : ''}</span></span>
                 <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700 }}>복사해서 올리기</Link>
               </div>
             ))}

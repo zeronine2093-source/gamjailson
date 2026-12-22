@@ -1,3 +1,4 @@
+import { CONTACT_VISIBLE, countByJob } from '../domain/confirm';
 import { locate } from './position';
 import { AppError } from './errors';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -215,6 +216,10 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       const id = await rpc<string>('check_in_by_qr', { p_store: storeId, p_secret: secret });
       changed();
       return id;
+    },
+    async jobCounts(storeId) {
+      const rows = must(await db.from('applications').select('job_id,status,jobs!inner(store_id,date)').eq('jobs.store_id', storeId).gte('jobs.date', kstDate()).in('status', ['applied', ...CONTACT_VISIBLE])) as unknown as { job_id: string; status: ApplicationStatus }[];
+      return countByJob(rows.map((r) => ({ jobId: r.job_id, status: r.status })));
     },
     async ownerJobs(storeId) {
       return (must(await db.from('jobs').select('*').eq('store_id', storeId).order('date')) as JobRow[]).map(toJob);

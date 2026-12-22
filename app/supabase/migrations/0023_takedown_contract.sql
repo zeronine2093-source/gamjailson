@@ -426,6 +426,70 @@ begin
   update applications set status = 'checked_out', check_in_at = job_starts_at(j.date, j.start_time), check_out_at = job_starts_at(j.date, j.end_time) where id = p_app;
 end $$;
 
+-- ───────── 6-5) 연락처는 근무일 7일 뒤까지만 (개인정보처리방침과 같게). 정식 채용 제안에 좋다고 하면 90일까지 ─────────
+create or replace function contact_open(p_app uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select j.date >= (now() at time zone 'Asia/Seoul')::date - 7
+      or exists (select 1 from hire_proposals h where h.store_id = j.store_id and h.senior_id = a.senior_id and h.status = 'accepted' and h.created_at > now() - interval '90 days')
+    from applications a join jobs j on j.id = a.job_id where a.id = p_app $$;
+create or replace function applicants_for_job(p_job uuid)
+returns table (
+  application_id uuid, status app_status_t, senior_id uuid, name text, age_band text, experience text,
+  phone text, worked int, good_pct int,
+  attendance_pct int, no_show int, late int   -- plus 전용, basic 이면 null
+) language sql security definer set search_path = public as $$
+  with me as (
+    select s.plan from jobs j join stores s on s.id = j.store_id
+    where j.id = p_job and s.owner_id = auth.uid()
+  ),
+  hist as (
+    select a.senior_id,
+      count(*) filter (where a.status in ('checked_in','checked_out','completed'))::int as worked,
+      count(*) filter (where a.excused_at is null and (a.status = 'no_show' or (a.status = 'cancelled' and a.cancel_kind = 'very_late')))::int as no_show,
+      count(*) filter (where a.check_in_at > ((j.date + j.start_time) at time zone 'Asia/Seoul') + interval '10 minutes')::int as late
+    from applications a join jobs j on j.id = a.job_id group by a.senior_id
+  ),
+  rate as (
+    select a.senior_id, count(*) filter (where r.rating = 'good') as goods, count(*) as total
+    from reviews r join applications a on a.id = r.application_id
+    where r.from_role = 'owner' group by a.senior_id
+  )
+  select a.id, a.status, a.senior_id,
+    left(p.name, 1) || '○' || right(p.name, 1), sn.age_band, sn.experience,
+    case when a.status in ('confirmed','checked_in','checked_out','completed') and contact_open(a.id) then p.phone end,
+    coalesce(h.worked, 0), good_percent(coalesce(rt.goods,0), coalesce(rt.total,0)),
+    case when me.plan = 'plus' and coalesce(h.worked,0) + coalesce(h.no_show,0) > 0
+         then round(h.worked * 100.0 / (h.worked + h.no_show))::int end,
+    case when me.plan = 'plus' then coalesce(h.no_show, 0) end,
+    case when me.plan = 'plus' then coalesce(h.late, 0) end
+  from applications a
+  join me on true
+  join profiles p on p.id = a.senior_id
+  join seniors sn on sn.id = a.senior_id
+  left join hist h on h.senior_id = a.senior_id
+  left join rate rt on rt.senior_id = a.senior_id
+  where a.job_id = p_job and a.status <> 'cancelled';
+$$;
+create or replace function my_shifts() returns table (
+  application_id uuid, status app_status_t, check_in_at timestamptz, check_out_at timestamptz, check_in_method text,
+  contract_agreed_at timestamptz, job_id uuid, owner_phone text)
+language sql security definer set search_path = public as $$
+  select a.id, a.status, a.check_in_at, a.check_out_at, a.check_in_method, a.contract_agreed_at, a.job_id,
+         case when a.status in ('confirmed','checked_in','checked_out','completed') and contact_open(a.id) then p.phone end
+  from applications a join jobs j on j.id = a.job_id join stores s on s.id = j.store_id join profiles p on p.id = s.owner_id
+  where a.senior_id = auth.uid() and a.status <> 'cancelled' and j.date >= current_date - 1
+  order by j.date, j.start_time $$;
+create or replace function store_shifts(p_store uuid, p_date date) returns table (
+  application_id uuid, job_id uuid, status app_status_t, check_in_at timestamptz, check_out_at timestamptz, check_in_method text,
+  senior_id uuid, name text, age_band text, phone text)
+language sql security definer set search_path = public as $$
+  select a.id, a.job_id, a.status, a.check_in_at, a.check_out_at, a.check_in_method, a.senior_id,
+         left(p.name, 1) || '○' || right(p.name, 1), sn.age_band, case when contact_open(a.id) then p.phone end
+  from applications a join jobs j on j.id = a.job_id join stores s on s.id = j.store_id
+  join profiles p on p.id = a.senior_id join seniors sn on sn.id = a.senior_id
+  where s.id = p_store and s.owner_id = auth.uid() and j.date = p_date
+    and a.status in ('confirmed','checked_in','checked_out','completed','no_show') $$;
+
 -- ───────── 7) 이름 ─────────
 create or replace function send_test_notification() returns boolean
 language plpgsql security definer set search_path = public as $$
@@ -455,6 +519,6 @@ begin
 end $$;
 
 revoke all on function guard_job_close(), notify_job_closed(), guard_store_move(), clean_text(text, int), guard_profile_text(), guard_senior_text(),
-  guard_store_text(), guard_hire_proposal(), notify_hire_answer(), clear_contracts_on_withdraw(), guard_double_booking() from public, anon, authenticated;
+  guard_store_text(), guard_hire_proposal(), notify_hire_answer(), clear_contracts_on_withdraw(), guard_double_booking(), contact_open(uuid) from public, anon, authenticated;
 revoke all on function admin_jobs(), admin_close_job(uuid, text), mark_attended(uuid) from public, anon;
 grant execute on function admin_jobs(), admin_close_job(uuid, text), mark_attended(uuid) to authenticated;

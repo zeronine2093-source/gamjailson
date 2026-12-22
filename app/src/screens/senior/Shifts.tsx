@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { isToss } from '../../platform';
 import { mapUrl, workPlace } from '../../domain/place';
 import { toKorean } from '../../data/errors';
 import { timeRange } from '../../components/ui';
@@ -162,7 +163,7 @@ export default function Shifts() {
         )}
         {err && <p role="alert" className="err">{err}</p>}
         <div className="card small" style={{ border: 'none' }}>
-          일하는 전날 저녁과 1시간 전에 알림을 드려요. 못 가게 되면 미리 취소해 주세요. 24시간 전까지는 기록이 남지 않아요.
+          일하는 전날 저녁과 1시간 전에 {isToss ? '하루일손 알림함에 알려 드려요' : '알림을 드려요'}. 못 가게 되면 미리 취소해 주세요. 24시간 전까지는 기록이 남지 않아요.
         </div>
       </div>
       <TabBar items={seniorTabs} />

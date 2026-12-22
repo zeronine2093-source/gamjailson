@@ -95,7 +95,7 @@ export default function Work() {
         <div className="body center" style={{ gap: 16 }}>
           <h2 style={{ fontSize: 28, marginTop: 12 }}>준비 끝! 계약서에 동의하셨어요</h2>
           <p style={{ margin: 0 }}><b>{dayLabel(job.date)} {clock(opens.toISOString())}</b>부터 이 화면에서 출근할 수 있어요.</p>
-          <p className="small muted" style={{ margin: 0 }}>시작 {CHECKIN_EARLY_MIN}분 전부터 버튼이 열려요. 전날 저녁과 1시간 전에 알려 드릴게요.</p>
+          <p className="small muted" style={{ margin: 0 }}>시작 {CHECKIN_EARLY_MIN}분 전부터 버튼이 열려요. 전날 저녁과 1시간 전에 {isToss ? '하루일손 알림함에 ' : ''}알려 드릴게요.</p>
           <a className="ghost" href={mapUrl(place, store.name)} target="_blank" rel="noreferrer" style={{ width: '100%' }}>가는 길 미리 보기</a>
           <Link className="ghost" to={`/contract/${a.id}`} style={{ width: '100%' }}>근로계약서 다시 보기</Link>
         </div>

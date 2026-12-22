@@ -127,6 +127,8 @@ export interface Api {
   myPenalty(seniorId: string): Promise<PenaltyView>;
   // 사장님
   createJob(storeId: string, input: NewJobInput): Promise<Job>;
+  /** 공고마다 지원·확정 인원 (앞으로의 공고) */
+  jobCounts(storeId: string): Promise<Record<string, { applied: number; confirmed: number }>>;
   ownerJobs(storeId: string): Promise<Job[]>;
   /** 공고 수정. 지원자가 있으면 시급은 올리기만, 핵심 조건이 바뀌면 지원자에게 다시 확인받아요 */
   updateJob(jobId: string, input: NewJobInput): Promise<Job>;

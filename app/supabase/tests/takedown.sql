@@ -154,5 +154,15 @@ select pg_temp.login('a');
 select mark_attended('77777777-0000-0000-0000-000000000008');
 select complete_application('77777777-0000-0000-0000-000000000008');
 select pg_temp.ok('출근을 못 눌러도 일한 기록이 남음', (select status = 'completed' and check_out_at - check_in_at = interval '4 hours' from applications where id = '77777777-0000-0000-0000-000000000008'));
+select pg_temp.ok('최근 근무는 연락처가 보임', (select phone is not null from applicants_for_job('66666666-0000-0000-0000-000000000008')));
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+alter table jobs disable trigger user;
+update jobs set date = (now() at time zone 'Asia/Seoul')::date - 8 where id = '66666666-0000-0000-0000-000000000008';
+alter table jobs enable trigger user;
+delete from hire_proposals;
+set role authenticated;
+select pg_temp.login('a');
+select pg_temp.ok('일주일이 지나면 연락처를 가림', (select phone is null from applicants_for_job('66666666-0000-0000-0000-000000000008')));
 reset role;
 \echo 모두 통과
