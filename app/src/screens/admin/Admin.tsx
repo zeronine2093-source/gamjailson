@@ -25,11 +25,12 @@ export default function Admin() {
   const [signals, setSignals] = useState<Signal[]>();
   const [unconfirms, setUnconfirms] = useState<UnconfirmSignal[]>();
   const [err, setErr] = useState('');
+  const [bizErr, setBizErr] = useState('');
   const [stores, setStores] = useState<AdminStore[]>();
   const loadStores = () => supabase?.rpc('admin_stores').then(({ data, error }) => (error ? setErr(toKorean(error)) : setStores(data as AdminStore[])));
   async function setBiz(id: string, status: BizStatus) {
     const { error } = await supabase!.rpc('admin_set_biz_status', { p_store: id, p_status: status });
-    if (error) setErr(toKorean(error));
+    setBizErr(error ? `저장하지 못했어요. ${toKorean(error)}` : '');
     loadStores();
   }
 
@@ -99,12 +100,14 @@ export default function Admin() {
         </div>
 
         <div className="section-title"><h2>사업자 확인</h2><span>{stores ? `대기 ${stores.filter((s) => s.biz_status === 'pending').length}곳` : ''}</span></div>
+        {bizErr && <p role="alert" className="err">{bizErr}</p>}
         {stores?.length === 0 && <p className="small muted" style={{ margin: 0 }}>아직 가입한 가게가 없어요.</p>}
         {stores?.map((s) => (
           <div key={s.id} className="card" style={{ gap: 6 }}>
             <div className="row"><b>{s.name}</b><span className={`pill ${s.biz_status === 'verified' ? 'green' : s.biz_status === 'rejected' ? 'rose' : 'sun'}`}>{BIZ_STATUS_LABEL[s.biz_status]}</span></div>
             <div className="small muted">{s.category} · {s.address}</div>
             <div className="small">사업자번호 <b>{s.biz_no}</b> · <a href="https://www.hometax.go.kr" target="_blank" rel="noreferrer" style={{ color: 'var(--main)', fontWeight: 700 }}>홈택스에서 상태 조회</a></div>
+            {s.biz_status === 'verified' && <button className="small tap link" type="button" style={{ alignSelf: 'flex-end' }} onClick={() => setBiz(s.id, 'pending')}>잘못 눌렀어요, 확인 전으로</button>}
             {s.biz_status !== 'verified' && (
               <div className="grid2">
                 <button className="ghost" type="button" onClick={() => setBiz(s.id, 'verified')}>확인 완료</button>

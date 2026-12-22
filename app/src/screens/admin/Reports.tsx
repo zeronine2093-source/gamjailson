@@ -25,6 +25,7 @@ export default function AdminReports() {
   const [reply, setReply] = useState('');
   const [strikes, setStrikes] = useState<{ user: string; list: Strike[] }>();
   const [showDone, setShowDone] = useState(false);
+  const [asking, setAsking] = useState<string>();
 
   const call = async (fn: string, args: Record<string, unknown> = {}) => {
     const { data, error } = await supabase!.rpc(fn, args);
@@ -61,6 +62,7 @@ export default function AdminReports() {
   }
   async function suspend(user: string, days: number) {
     await call('admin_suspend', { p_user: user, p_days: days, p_reason: days > 0 ? '신고·노쇼 누적' : '' }).catch(() => {});
+    setAsking(undefined);
     load();
   }
 
@@ -95,12 +97,22 @@ export default function AdminReports() {
                 <span className="small">{f.reports > 0 && `신고 ${f.reports}건 `}{f.strikes > 0 && `경고 ${f.strikes}번`}</span>
               </div>
               {f.suspended_until && <span className="pill rose" style={{ alignSelf: 'flex-start' }}>{day(f.suspended_until)}까지 정지</span>}
+              {asking === f.user_id && !f.suspended_until ? (
+                <>
+                  <div className="small">{f.name} 님은 7일 동안 {f.role === 'owner' ? '공고를 올릴 수 없고, 지금 올라온 공고도 모두 내려가요. 정지를 풀어도 내려간 공고는 돌아오지 않아요.' : '일을 신청할 수 없어요.'} 본인에게 알림이 가요.</div>
+                  <div className="grid2">
+                    <button className="ghost" type="button" onClick={() => setAsking(undefined)}>그대로 둘게요</button>
+                    <button className="ghost" type="button" style={{ borderColor: 'var(--err)', color: 'var(--err)' }} onClick={() => suspend(f.user_id, 7)}>7일 정지하기</button>
+                  </div>
+                </>
+              ) : (
               <div className="grid2">
                 {f.suspended_until
                   ? <button className="ghost" type="button" onClick={() => suspend(f.user_id, 0)}>정지 풀기</button>
-                  : <button className="ghost" type="button" onClick={() => suspend(f.user_id, 7)}>7일 정지</button>}
+                  : <button className="ghost" type="button" onClick={() => setAsking(f.user_id)}>7일 정지</button>}
                 {f.role === 'senior' && <button className="ghost" type="button" onClick={() => showStrikes(f.user_id)}>노쇼 기록 보기</button>}
               </div>
+              )}
               {strikeBox(f.user_id)}
             </div>
           ))}
