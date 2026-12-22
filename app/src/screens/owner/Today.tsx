@@ -38,6 +38,31 @@ export default function Today() {
         <Link to="/o/post" className="big sun"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>일손 구하기</Link>
       </div>
       <div className="body">
+        {/* 오늘 오시는 분이 가장 급한 일이라 맨 위에 둬요 */}
+        {!!list?.length && <div className="section-title"><h2>오늘 근무</h2></div>}
+        {list?.map(({ application: a, senior }) => {
+          const j = jobOf(a.jobId);
+          const status = { confirmed: ['출근 전', 'orange'], checked_in: ['일하는 중', 'green'], checked_out: ['퇴근함 · 확인 필요', 'green'], completed: ['확인 완료', 'lgreen'], no_show: ['안 오심', 'orange'] }[a.status as string] ?? ['', ''];
+          return (
+            <div key={a.id} className={`card${a.status === 'checked_in' || a.status === 'checked_out' ? ' on' : ''}`}>
+              <div className="row"><h2 style={{ fontSize: 22 }}>{senior.name} 님 · {j?.task}</h2><span className={`pill ${status[1]}`}>{status[0]}</span></div>
+              <div>
+                {a.checkInAt ? `${clock(a.checkInAt)} 출근` : `${j?.start} 시작`}
+                {a.checkOutAt ? ` · ${clock(a.checkOutAt)} 퇴근` : ` · ${j?.end} 퇴근 예정`}
+                {a.checkInMethod === 'qr' ? ' (QR)' : ''}
+              </div>
+              <div className="grid2">
+                {senior.phone && <a className="ghost" href={`tel:${senior.phone}`}>전화하기</a>}
+                {a.status !== 'completed' && a.status !== 'no_show' && (
+                  <Link className="ghost" to={`/o/review/${a.id}`} style={a.status === 'confirmed' ? undefined : { background: 'var(--owner)', color: '#fff', borderColor: 'var(--owner)' }}>
+                    {a.status === 'confirmed' ? '안 오셨어요' : a.status === 'checked_in' ? '근무 마무리' : '퇴근 확인'}
+                  </Link>
+                )}
+                {a.status === 'completed' && <Link className="ghost" to={`/o/review/${a.id}`}>다시 보기</Link>}
+              </div>
+            </div>
+          );
+        })}
         {(prog?.jobs ?? 0) > 0 && <PushCard role="owner" compact />}
         {yes?.map((h) => (
           <Link key={h.id} to={`/o/review/${h.applicationId}`} className="card on row" style={{ flexDirection: 'row', textDecoration: 'none' }}>
@@ -70,30 +95,6 @@ export default function Today() {
             })}
           </div>
         )}
-        {!!list?.length && <div className="section-title"><h2>오늘 근무</h2></div>}
-        {list?.map(({ application: a, senior }) => {
-          const j = jobOf(a.jobId);
-          const status = { confirmed: ['출근 전', 'orange'], checked_in: ['일하는 중', 'green'], checked_out: ['퇴근함 · 확인 필요', 'green'], completed: ['확인 완료', 'lgreen'], no_show: ['안 오심', 'orange'] }[a.status as string] ?? ['', ''];
-          return (
-            <div key={a.id} className={`card${a.status === 'checked_in' || a.status === 'checked_out' ? ' on' : ''}`}>
-              <div className="row"><h2 style={{ fontSize: 22 }}>{senior.name} 님 · {j?.task}</h2><span className={`pill ${status[1]}`}>{status[0]}</span></div>
-              <div>
-                {a.checkInAt ? `${clock(a.checkInAt)} 출근` : `${j?.start} 시작`}
-                {a.checkOutAt ? ` · ${clock(a.checkOutAt)} 퇴근` : ` · ${j?.end} 퇴근 예정`}
-                {a.checkInMethod === 'qr' ? ' (QR)' : ''}
-              </div>
-              <div className="grid2">
-                {senior.phone && <a className="ghost" href={`tel:${senior.phone}`}>전화하기</a>}
-                {a.status !== 'completed' && a.status !== 'no_show' && (
-                  <Link className="ghost" to={`/o/review/${a.id}`} style={a.status === 'confirmed' ? undefined : { background: 'var(--owner)', color: '#fff', borderColor: 'var(--owner)' }}>
-                    {a.status === 'confirmed' ? '안 오셨어요' : a.status === 'checked_in' ? '근무 마무리' : '퇴근 확인'}
-                  </Link>
-                )}
-                {a.status === 'completed' && <Link className="ghost" to={`/o/review/${a.id}`}>다시 보기</Link>}
-              </div>
-            </div>
-          );
-        })}
         <Link to="/o/jobs" className="owner-cta">지난 공고 그대로 다시 올리기<Icon name="chev" size={22} /></Link>
         <div className="card">
           <h2 style={{ fontSize: 20 }}>가게 출근용 QR</h2>

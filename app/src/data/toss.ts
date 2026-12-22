@@ -62,7 +62,7 @@ export async function tossPosition(highAccuracy: boolean) {
   if (p !== 'allowed') p = await Device.getLocation.openPermissionDialog();
   if (p !== 'allowed') throw new Error('위치 권한을 허용해 주세요. 허용하지 않아도 출근은 가게 QR로 할 수 있어요');
   const l = await Device.getLocation({ accuracy: highAccuracy ? Accuracy.High : Accuracy.Balanced });
-  return { lat: l.coords.latitude, lng: l.coords.longitude };
+  return { lat: l.coords.latitude, lng: l.coords.longitude, accuracy: l.coords.accuracy };
 }
 
 export async function saveFile(fileName: string, mimeType: string, base64: string) {

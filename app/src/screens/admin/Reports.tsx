@@ -134,7 +134,7 @@ export default function AdminReports() {
           ) : (
             <div className="grid2">
               <button className="ghost" type="button" onClick={() => { setOpen(r.id); setReply(''); }}>답변·처리</button>
-              {r.reporter_role === 'senior' && r.reporter_id && <button className="ghost" type="button" onClick={() => showStrikes(r.reporter_id!)}>보낸 분 노쇼 기록</button>}
+              {r.kind === 'report' && r.reporter_role === 'senior' && r.reporter_id && <button className="ghost" type="button" onClick={() => showStrikes(r.reporter_id!)}>보낸 분 노쇼 기록</button>}
               {r.target_role === 'senior' && r.target_user_id && <button className="ghost" type="button" onClick={() => showStrikes(r.target_user_id!)}>대상 노쇼 기록</button>}
             </div>
           )}

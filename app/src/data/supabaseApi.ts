@@ -1,5 +1,5 @@
 import { CONTACT_VISIBLE, countByJob } from '../domain/confirm';
-import { locate } from './position';
+import { locateForCheckIn } from './position';
 import { AppError } from './errors';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { HireProposal } from '../domain/conversion';
@@ -106,10 +106,10 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       const changed = new Map(ch.map((c) => [c.id, c.job_changed_at ?? undefined]));
       return Promise.all(rows.map((r) => shiftOf({ id: r.application_id, jobId: r.job_id, seniorId: uid, status: r.status, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined, jobChangedAt: changed.get(r.application_id) }, r.owner_phone ?? undefined)));
     },
-    async checkIn(id, method) {
+    async checkIn(id, method, found) {
       // 위치 확인은 서버에서 다시 함. QR은 가게 비밀값이 필요 (TODO: 카메라 스캔)
       if (method === 'qr') throw new Error('QR 출근은 아직 준비 중이에요');
-      const pos = await locate({ enableHighAccuracy: true, timeout: 10_000 });
+      const pos = found ?? await locateForCheckIn();
       await mutate('check_in', { p_app: id, p_lat: pos.lat, p_lng: pos.lng });
       return getAppRow(id);
     },

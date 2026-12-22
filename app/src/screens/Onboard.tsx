@@ -8,7 +8,7 @@ import { session } from '../data';
 import { useNavigate } from 'react-router-dom';
 import { loadSession, peekNext, takeNext } from '../data';
 import { supabase } from '../data/supabase';
-import { locate } from '../data/position';
+import LocateButton from '../components/LocateButton';
 import { isToss } from '../platform';
 import { useTossBack } from '../components/useTossBack';
 import { DISCLOSURE } from '../domain/disclosure';
@@ -231,9 +231,7 @@ export default function Onboard() {
               </div>
               <span className="small muted" style={{ fontWeight: 400 }}>5명 이상이면 법에 따라 밤(22시~6시)·8시간 넘는 근무에 50%를 더 드려야 해요. 앱이 급여와 계약서에 자동으로 넣어요.</span>
             </div>
-            <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => locate().then((p) => { setPos(p); setLater(false); setErr(''); }, () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
-              <Icon name="pin" />{pos ? '가게 위치 저장됨' : '지금 가게에 있어요, 위치 저장'}
-            </button>
+            <LocateButton saved={!!pos} label={pos ? '가게 위치 저장됨' : '지금 가게에 있어요, 위치 저장'} onFound={(p) => { setPos(p); setLater(false); setErr(''); }} />
             <div className="small muted">일하시는 분 출근 확인(가게 200m 안)과 가까운 순 정렬에 쓰여요.</div>
             {!pos && (
               <label className={`check-row${later ? ' on owner-on' : ''}`} style={{ padding: 12, fontSize: 16 }}>

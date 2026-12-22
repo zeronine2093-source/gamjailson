@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, session } from '../../data';
 import { toKorean } from '../../data/errors';
-import { locate } from '../../data/position';
+import LocateButton from '../../components/LocateButton';
 import { formatBizNo, normalizeBizNo, validBizNo } from '../../domain/bizno';
 import { CATS } from '../../domain/options';
 import type { Store } from '../../domain/types';
-import { Back, Icon, Loading, useData, useOnce } from '../../components/ui';
+import { Back, Loading, useData, useOnce } from '../../components/ui';
 
 /** 가게 정보 고치기: 이름·업종·주소·위치·사업자번호 */
 export default function EditStore() {
@@ -25,13 +25,6 @@ export default function EditStore() {
   const bizBad = !!biz.trim() && !validBizNo(biz);
   const ok = !!f.name.trim() && !!f.address.trim() && !bizBad;
 
-  function saveHere() {
-    setErr('');
-    locate({ enableHighAccuracy: true, timeout: 10_000 }).then(
-      (p) => { setF((x) => x && { ...x, lat: p.lat, lng: p.lng }); setMoved(true); },
-      () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'),
-    );
-  }
   function save() {
     void once(async () => {
       setErr('');
@@ -45,9 +38,8 @@ export default function EditStore() {
   }
 
   const locBtn = (
-    <button type="button" className="ghost" style={moved ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={saveHere}>
-      <Icon name="pin" />{moved ? '새 위치를 받았어요. 아래 저장을 눌러 주세요' : loaded.lat == null ? '지금 가게에 있어요, 위치 저장' : '지금 가게에 있어요, 위치 다시 저장'}
-    </button>
+    <LocateButton saved={moved} label={moved ? '새 위치를 받았어요. 아래 저장을 눌러 주세요' : loaded.lat == null ? '지금 가게에 있어요, 위치 저장' : '지금 가게에 있어요, 위치 다시 저장'}
+      onFound={(p) => { setF((x) => x && { ...x, lat: p.lat, lng: p.lng }); setMoved(true); }} />
   );
 
   return (

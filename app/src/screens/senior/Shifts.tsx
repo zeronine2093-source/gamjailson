@@ -52,7 +52,6 @@ export default function Shifts() {
     <div className="phone">
       <div className="top sun"><div className="row"><h1>내 일정</h1><Bell role="senior" /></div></div>
       <div className="body">
-        {!!shifts?.length && <PushCard role="senior" compact />}
         {done && (
           <div className="card" style={{ background: 'var(--leaf-tint)', border: 'none' }}>
             <b>취소했어요 · {CANCEL_COPY[done].title.replace('돼요', '됐어요')}</b>
@@ -74,6 +73,7 @@ export default function Shifts() {
             <div key={a.id} className={`card${active ? ' on' : ''}`}>
               {b && <span className={`pill ${gone ? 'gray' : b.cls}`}>{gone ? '확정되지 않았어요' : b.text}</span>}
               <h2>{dayLabel(job.date)} {job.start} · {job.task}</h2>
+              <div className="small">{timeRange(job.start, job.end)}{a.status !== 'no_show' && <> · 받을 돈 <b style={{ color: 'var(--leaf)' }}>{won(jobPay(job))}</b></>}</div>
               <div>{store.name}{job.workAddress ? ` · 현장: ${job.workAddress}` : distanceLabel ? ` · ${distanceLabel}` : ''}</div>
               {a.jobChangedAt && (a.status === 'applied' || a.status === 'confirmed') && (
                 <div style={{ background: 'var(--sun-tint)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -162,6 +162,7 @@ export default function Shifts() {
           </div>
         )}
         {err && <p role="alert" className="err">{err}</p>}
+        {!!shifts?.length && <PushCard role="senior" compact />}
         <div className="card small" style={{ border: 'none' }}>
           일하는 전날 저녁과 1시간 전에 {isToss ? '하루일손 알림함에 알려 드려요' : '알림을 드려요'}. 못 가게 되면 미리 취소해 주세요. 24시간 전까지는 기록이 남지 않아요.
         </div>
