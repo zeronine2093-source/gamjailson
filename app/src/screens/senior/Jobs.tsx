@@ -14,6 +14,7 @@ import { startOf } from '../../domain/cancel';
 import { CITIES, cityOf, inCity, type City } from '../../domain/region';
 import { distanceText, workPlace } from '../../domain/place';
 import { refreshPosition, savedPosition } from '../../data/position';
+import JobAlert from '../../components/JobAlert';
 import { CoupangBanner } from '../../components/CoupangBanner';
 
 const CITY_KEY = 'gamjailson-city';
@@ -138,12 +139,14 @@ export default function Jobs() {
           <div className="empty">
             <DayScene small />
             <b style={{ color: 'var(--ink)' }}>{open?.length === 0 ? '지금은 올라온 일이 없어요' : '조건에 맞는 일이 아직 없어요'}</b>
-            <span className="small">{open?.length === 0 ? '사장님이 공고를 올리면 바로 여기에 보여요. 나중에 다시 들러 주세요.' : '다른 날짜나 업무를 골라 보세요.'}</span>
+            <span className="small">{open?.length === 0 ? '사장님이 공고를 올리면 바로 여기에 보여요. ' : '다른 날짜나 업무를 골라 보세요.'}</span>
             {!!open?.length && <button type="button" className="ghost" onClick={() => { pickCity('all'); setDay('all'); setKind('all'); }}>모든 일 {open.length}건 보기</button>}
           </div>
         )}
+        {shown?.length === 0 && !session.guest && session.role !== 'owner' && <JobAlert />}
         {shown?.map((v) => <JobCard key={v.job.id} v={v} me={me} wanted={isWanted(v)} />)}
 
+        {!!shown?.length && !session.guest && session.role !== 'owner' && <JobAlert />}
         {shown && shown.length > 0 && <CoupangBanner where="jobs" />}
 
         {/* 이미 일하는 분으로 가입했으면 사장님 화면을 쓸 수 없으니 보여 주지 않아요 */}

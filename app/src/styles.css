@@ -268,3 +268,4 @@ textarea{border-radius:14px!important;font-family:var(--sans)}
 svg{flex:none}
 span:has(>svg:only-child){flex:none}
 .row>b:last-child{flex:0 0 auto;max-width:70%}
+.row>.pill{flex:none}

@@ -5,7 +5,8 @@ import { PLAN_LABEL } from '../../domain/disclosure';
 import { REGULAR_MIN_SHIFTS, confirmModeLabel, type ConfirmSettings } from '../../domain/confirm';
 import { useEffect, useState } from 'react';
 import { BIZ_STATUS_LABEL } from '../../domain/bizno';
-import type { JobSeries, Store } from '../../domain/types';
+import type { Job, JobSeries, Store } from '../../domain/types';
+import { startOf } from '../../domain/cancel';
 import { MARKETS } from '../../domain/markets';
 import { addDays, weekdaysLabel } from '../../domain/series';
 import { today } from '../../data/seed';
@@ -51,6 +52,7 @@ export default function JobList() {
     setStore({ ...store, fivePlus: v });
     await api.setFivePlus(session.storeId, v).catch((e) => { setStore(store); throw e; });
   }
+  const begun = (j: Job) => startOf(j.date, j.start) <= new Date(); // 시작하면 더는 신청을 못 받아요
   const demo = !isToss && (!live || session.preview); // 예시 데이터에서만 시험용 버튼을 보여요
   const t0 = today();
   const weekLater = addDays(t0, 7);
@@ -89,7 +91,7 @@ export default function JobList() {
         {upcoming?.map((j) => (
           <div key={j.id} className="card" style={{ gap: 6 }}>
             <Link to={`/o/jobs/${j.id}`} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div className="row"><h2 style={{ fontSize: 22 }}>{j.task} {j.headcount}명</h2><span className={`pill ${j.status === 'filled' ? 'green' : 'orange'}`}>{j.status === 'filled' ? '확정 완료' : '모집 중'}</span></div>
+              <div className="row"><h2 style={{ fontSize: 22 }}>{j.task} {j.headcount}명</h2><span className={`pill ${j.status === 'filled' ? 'green' : begun(j) ? 'gray' : 'orange'}`}>{j.status === 'filled' ? '확정 완료' : begun(j) ? '모집 끝' : '모집 중'}</span></div>
               <div>{dayLabel(j.date)} {timeRange(j.start, j.end)}</div>
               {counts && <div className="small" style={{ fontWeight: 700, color: counts[j.id]?.applied ? 'var(--main)' : 'var(--soft)' }}>{counts[j.id]?.applied ? `지원자 ${counts[j.id].applied}명이 기다려요` : counts[j.id]?.confirmed ? '새 지원자가 없어요' : '아직 지원자가 없어요'}{counts[j.id]?.confirmed ? ` · 확정 ${counts[j.id].confirmed}/${j.headcount}명` : ''}</div>}
               <div className="pills">
@@ -105,7 +107,7 @@ export default function JobList() {
             <h2 style={{ fontSize: 20 }}>지난 공고</h2>
             {past.map((j) => (
               <div key={j.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-                <span><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{dayLabel(j.date)} {timeRange(j.start, j.end)}{j.status === 'closed' && j.date >= t0 ? ' · 내린 공고' : ''}</span></span>
+                <Link to={`/o/jobs/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{dayLabel(j.date)} {timeRange(j.start, j.end)}{j.status === 'closed' && j.date >= t0 ? ' · 내린 공고' : ''}</span></Link>
                 <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700 }}>복사해서 올리기</Link>
               </div>
             ))}

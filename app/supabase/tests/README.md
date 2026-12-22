@@ -61,3 +61,11 @@ psql -q -d gt -f supabase/tests/takedown.sql
 
 ## live-api.sh
 `supabaseApi` 를 진짜 Postgres와 PostgREST 위에서 가입부터 공고·신청·확정·계약·신고까지 써 봐요. 0022까지만 적용한 DB와 모두 적용한 DB 두 벌로 돌려서, 새 migration을 적용하기 전에도 앱이 도는지 같이 확인해요. 실서버에는 접속하지 않아요.
+
+## 새 일 알림(0024) 시험
+
+새 DB에 `local-auth-stub.sql`과 migrations를 넣은 뒤 단독으로 실행해요. 켠 분께만, 하루 한 번, 낮에만, 사는 도시와 관심 업무가 맞을 때만 가는지 확인하고, 마지막에 `모두 통과`가 나와야 해요.
+
+```sh
+psql -q -d gt -f supabase/tests/job-alerts.sql
+```

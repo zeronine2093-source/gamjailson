@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, session } from '../data';
 import { Back } from '../components/ui';
+import JobAlert from '../components/JobAlert';
 import { PaidChannels, PushCard, ago, useNotifications } from '../components/Notify';
 import type { Role } from '../domain/types';
 
@@ -10,7 +11,7 @@ const ICON: Record<string, string> = {
   confirmed: '🎉', auto_confirmed: '🎉', new_applicant: '🙋', unconfirmed: '😢', cancelled: '↩️',
   checked_in: '✅', checked_out: '🏠', late: '⏰', confirm_hours: '📝', completed: '💰', no_show: '⚠️',
   job_changed: '✏️', remind_tomorrow: '📅', remind_soon: '⏰', hire_proposal: '🤝', hire_answer: '🤝', job_closed: '📭',
-  report_new: '📮', report_reply: '💬', excused: '🧹', suspension: '⛔',
+  new_job: '🌅', report_new: '📮', report_reply: '💬', excused: '🧹', suspension: '⛔',
 };
 
 /** 알림함: 최근 알림 + 휴대폰 알림 설정 */
@@ -61,6 +62,7 @@ export default function Alarms() {
           );
         })}
 
+        {!owner && <JobAlert />}
         {!isToss && <div className="section-title" style={{ marginTop: 10 }}><h2>알림 받는 방법</h2></div>}
         <PushCard role={role} />
         <PaidChannels />

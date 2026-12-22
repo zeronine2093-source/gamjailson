@@ -81,7 +81,7 @@ export default function Work() {
         <h1 style={{ fontSize: 30 }}>{store.name} · {job.task}</h1>
         <div className="muted">{timeRange(job.start, job.end)}</div>
       </div>
-      {a.status === 'confirmed' && !a.contractAgreedAt && contract && (
+      {a.status === 'confirmed' && !a.contractAgreedAt && contract && now < ends && (
         <div className="body">
           <h2 style={{ fontSize: 26 }}>출근 전에 계약서를 확인해 주세요</h2>
           <p className="muted" style={{ margin: 0 }}>{dayLabel(job.date)} 하루 일하는 조건이에요. 앱에 보관돼서 언제든 다시 볼 수 있어요.</p>
@@ -98,7 +98,7 @@ export default function Work() {
           <Link className="ghost" to={`/contract/${a.id}`} style={{ width: '100%' }}>근로계약서 다시 보기</Link>
         </div>
       )}
-      {a.status === 'confirmed' && a.contractAgreedAt && now >= ends && (
+      {a.status === 'confirmed' && now >= ends && (
         <div className="body center" style={{ gap: 16 }}>
           <h2 style={{ fontSize: 28, marginTop: 12 }}>근무 시간이 끝났어요</h2>
           <p style={{ margin: 0 }}>출근 기록이 남지 않았어요. 일하셨다면 사장님께 전화하시고, 운영자에게도 알려 주세요.</p>

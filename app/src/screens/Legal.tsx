@@ -61,7 +61,7 @@ export function LegalSheet({ k, onClose }: { k: LegalKey; onClose: () => void })
     };
   }, []);
   return (
-    <div role="dialog" aria-modal="true" aria-label={doc.title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(40,28,10,.45)', display: 'flex', justifyContent: 'center' }}>
+    <div role="dialog" aria-modal="true" aria-label={doc.title} style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 60, background: 'rgba(40,28,10,.45)', display: 'flex', justifyContent: 'center' }}>
       <div className="phone" style={{ background: 'var(--paper)', width: '100%', overflowY: 'auto' }}>
         <div className="row" style={{ position: 'sticky', top: 0, background: 'var(--paper)', padding: '12px 16px', borderBottom: '1px solid var(--line)', zIndex: 2 }}>
           <b style={{ fontSize: 19 }}>{doc.title}</b>

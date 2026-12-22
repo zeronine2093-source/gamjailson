@@ -1,6 +1,6 @@
 // @ts-nocheck
 // 진짜 Postgres + PostgREST 위에서 supabaseApi 를 끝까지 써 보는 시험. 평소에는 건너뛰고 supabase/tests/live-api.sh 가 켜요.
-// 3022 = 0022 까지만 적용한 DB(지금 실서버), 3023 = 모든 migrations
+// 3022 = 0022 까지만 적용한 DB, 3023 = 모든 migrations
 import { createHmac } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
@@ -36,6 +36,11 @@ for (const port of ['3022', '3023']) describe.skipIf(!process.env.LIVE_API)('DB 
     expect((await o.applicants(jid)).length).toBe(2);
     await o.confirm(aid); expect(await o.jobCounts(store)).toEqual({ [jid]: { applied: 1, confirmed: 1 } });
     expect((await o.ownerProgress(store)).confirmed).toBe(1); expect(await o.hasUpcomingWork(store)).toBe(true);
+  });
+  step('새 일 알림', async () => {
+    if (!post) return expect(await s.jobAlert()).toBeUndefined(); // 0024 전에는 버튼을 숨겨요
+    expect(await s.jobAlert()).toBe(false); await s.setJobAlert(true); expect(await s.jobAlert()).toBe(true); expect(await s2.jobAlert()).toBe(false);
+    await s.setJobAlert(false); expect(await s.jobAlert()).toBe(false); await expect(o.setJobAlert(true)).rejects.toThrow(/일하는 분만/);
   });
   step('일정·계약', async () => {
     const m = await s.myShifts(U('b')); expect(m[0].view.ownerPhone).toBe('010-1234-5678');

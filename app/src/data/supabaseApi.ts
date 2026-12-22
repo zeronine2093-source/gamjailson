@@ -269,6 +269,13 @@ export function createSupabaseApi(db: SupabaseClient): Api {
         record: disclose({ confirmed: 0, worked: 0, noShow: 0, late: 0, rating: { count: 0, good: 0 }, byTask: [], regularStores: 0 }, 'basic'),
       }));
     },
+    async jobAlert() {
+      const { data, error } = await db.rpc('my_job_alert');
+      if (error?.code === 'PGRST202') return undefined; // DB 0024 를 적용하기 전
+      if (error) throw new AppError(error);
+      return data as boolean;
+    },
+    async setJobAlert(on) { await mutate('set_job_alert', { p_on: on }); },
     async complete(id) { await mutate('complete_application', { p_app: id, p_method: getPayout().method }); return getAppRow(id); },
     async markAttended(id) {
       const { error } = await db.rpc('mark_attended', { p_app: id });

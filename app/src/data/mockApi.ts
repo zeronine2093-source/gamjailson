@@ -13,7 +13,7 @@ import { seriesDates } from '../domain/series';
 import type { Api, AppNotification, ApplicantView, JobView, MyShift, NewJobInput, WorkRecord } from './api';
 import { distanceLabels, ownerPhones, seed, today } from './seed';
 
-type State = ReturnType<typeof seed> & { owner?: { name: string; phone: string }; plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[]; reports?: MyReport[]; ownerCancels?: { storeId: string; at: string; kind: CancelKind }[] };
+type State = ReturnType<typeof seed> & { owner?: { name: string; phone: string }; plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[]; jobAlert?: boolean; reports?: MyReport[]; ownerCancels?: { storeId: string; at: string; kind: CancelKind }[] };
 
 const KEY = 'gamjailson-mock-v6';
 
@@ -473,6 +473,13 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async notifications(role) {
       return (state.notes ?? []).filter((n) => n.role === role).map(({ role: _r, ...n }) => n);
+    },
+    async jobAlert() {
+      return !!state.jobAlert;
+    },
+    async setJobAlert(on) {
+      state.jobAlert = on;
+      save();
     },
     async markNotificationsRead(role, ids) {
       const at = new Date().toISOString();
