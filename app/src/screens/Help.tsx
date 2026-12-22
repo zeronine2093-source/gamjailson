@@ -30,7 +30,7 @@ export default function Help() {
         <div className="small muted" style={{ marginTop: -6 }}>
           가게·공고·함께 일한 분을 신고하려면 그 화면의 '신고하기'를 눌러 주세요. 운영자가 확인하고 알림으로 답해 드려요.
         </div>
-        <a className="ghost" href={`tel:${CONTACT_PHONE.replace(/-/g, '')}`} style={{ textAlign: 'center' }}>📞 하루일손 전화 문의 {CONTACT_PHONE}</a>
+        <a className="ghost" href={`tel:${CONTACT_PHONE.replace(/-/g, '')}`} style={{ textAlign: 'center' }}>📞 전화 문의 <span style={{ whiteSpace: 'nowrap' }}>{CONTACT_PHONE}</span></a>
 
         {pen && (pen.noShows > 0 || pen.lateCancels > 0 || pen.blockedUntil || pen.suspendedUntil) && (
           <div className="card" style={{ background: 'var(--sun-tint)', border: 'none' }}>

@@ -79,8 +79,8 @@ export interface StoreEdit {
   name: string;
   category: string;
   address: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   /** 새로 적었을 때만 보내요. 바꾸면 사업자 확인을 다시 받아요 */
   bizNo?: string;
 }
@@ -127,6 +127,8 @@ export interface Api {
   myPenalty(seniorId: string): Promise<PenaltyView>;
   // 사장님
   createJob(storeId: string, input: NewJobInput): Promise<Job>;
+  /** 공고마다 지원·확정 인원 (앞으로의 공고) */
+  jobCounts(storeId: string): Promise<Record<string, { applied: number; confirmed: number }>>;
   ownerJobs(storeId: string): Promise<Job[]>;
   /** 공고 수정. 지원자가 있으면 시급은 올리기만, 핵심 조건이 바뀌면 지원자에게 다시 확인받아요 */
   updateJob(jobId: string, input: NewJobInput): Promise<Job>;
@@ -161,6 +163,8 @@ export interface Api {
   todayShifts(storeId: string, date: string): Promise<ApplicantView[]>;
   complete(applicationId: string): Promise<Application>;
   markNoShow(applicationId: string): Promise<Application>;
+  /** 출근을 못 눌렀지만 일하신 분: 공고 시간대로 일한 것으로 기록 */
+  markAttended(applicationId: string): Promise<Application>;
   /** 정식 채용 제안 (앱 안에서 전환) */
   proposeHire(storeId: string, seniorId: string, monthlyWage: number): Promise<HireProposal>;
   hireProposals(storeId: string): Promise<HireProposal[]>;

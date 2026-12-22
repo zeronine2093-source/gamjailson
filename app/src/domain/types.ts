@@ -7,8 +7,9 @@ export interface Store {
   name: string;
   category: string; // 업종 (한식·일반 식당, 급식소·구내식당 …)
   address: string;
-  lat: number;
-  lng: number;
+  /** 비어 있으면 아직 가게에서 위치를 저장하지 않았어요 (QR 로만 출근) */
+  lat?: number;
+  lng?: number;
   /** 확정 방식 (없으면 사장님이 골라서 확정) */
   autoFirst?: boolean;
   autoRegulars?: boolean;

@@ -118,4 +118,51 @@ select pg_temp.blocked('남의 가게 제안은 있는지 알려 주지 않음',
 select withdraw_account();
 reset role;
 select pg_temp.ok('근무 없이 탈퇴하면 계약서 이름도 지움', (select contract_snapshot is null from applications where id = '33333333-0000-0000-0000-00000000000a'));
+select set_config('request.jwt.claim.sub', '', false);
+-- 같은 시간에 두 곳 확정 막기, 위치 없는 가게는 QR 로만 출근
+insert into jobs (id, store_id, task, date, start_time, end_time, headcount, hourly_wage) values
+ ('66666666-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000001','오전',(now() at time zone 'Asia/Seoul')::date + 9,'10:00','14:00',2,11000),
+ ('66666666-0000-0000-0000-000000000002','11111111-0000-0000-0000-000000000001','겹침',(now() at time zone 'Asia/Seoul')::date + 9,'13:00','15:00',2,11000),
+ ('66666666-0000-0000-0000-000000000003','11111111-0000-0000-0000-000000000001','이어서',(now() at time zone 'Asia/Seoul')::date + 9,'14:00','15:00',2,11000);
+insert into applications (id, job_id, senior_id, status) select ('77777777-0000-0000-0000-00000000000' || n)::uuid, ('66666666-0000-0000-0000-00000000000' || n)::uuid, '00000000-0000-0000-0000-00000000000b', 'applied' from generate_series(1, 3) n;
+set role authenticated;
+select pg_temp.login('a');
+select confirm_application('77777777-0000-0000-0000-000000000001');
+select pg_temp.blocked('겹치는 시간은 확정 못 함', $$select confirm_application('77777777-0000-0000-0000-000000000002')$$, '다른 일이 확정된');
+select confirm_application('77777777-0000-0000-0000-000000000003');
+select pg_temp.ok('이어지는 시간은 확정됨', (select status = 'confirmed' from applications where id = '77777777-0000-0000-0000-000000000003'));
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update stores set lat = null, lng = null;
+insert into jobs (id, store_id, task, date, start_time, end_time, headcount, hourly_wage) values ('66666666-0000-0000-0000-000000000009','11111111-0000-0000-0000-000000000001','지금',(now() at time zone 'Asia/Seoul')::date,'00:00','23:59',2,11000);
+insert into applications (id, job_id, senior_id, status, contract_agreed_at) values ('77777777-0000-0000-0000-000000000009','66666666-0000-0000-0000-000000000009','00000000-0000-0000-0000-00000000000b','confirmed',now());
+set role authenticated;
+select pg_temp.login('b');
+select pg_temp.blocked('위치 없는 가게는 위치로 출근 못 함', $$select check_in('77777777-0000-0000-0000-000000000009', 35.87, 128.58)$$, 'QR');
+select pg_temp.login('a');
+update stores set lat = 35.87, lng = 128.58 where owner_id = auth.uid();
+select pg_temp.ok('확정 근무가 있어도 첫 위치는 저장됨', (select lat = 35.87 from stores));
+select pg_temp.blocked('끝나기 전에는 일했다고 기록 못 함', $$select mark_attended('77777777-0000-0000-0000-000000000001')$$, '끝난 뒤에');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into jobs (id, store_id, task, date, start_time, end_time, headcount, hourly_wage) values ('66666666-0000-0000-0000-000000000008','11111111-0000-0000-0000-000000000001','어제',(now() at time zone 'Asia/Seoul')::date - 1,'10:00','14:00',2,11000);
+insert into applications (id, job_id, senior_id, status) values ('77777777-0000-0000-0000-000000000008','66666666-0000-0000-0000-000000000008','00000000-0000-0000-0000-00000000000b','confirmed');
+set role authenticated;
+select pg_temp.login('b');
+select pg_temp.blocked('일하는 분이 스스로 기록 못 함', $$select mark_attended('77777777-0000-0000-0000-000000000008')$$, 'not allowed');
+select pg_temp.login('a');
+select mark_attended('77777777-0000-0000-0000-000000000008');
+select complete_application('77777777-0000-0000-0000-000000000008');
+select pg_temp.ok('출근을 못 눌러도 일한 기록이 남음', (select status = 'completed' and check_out_at - check_in_at = interval '4 hours' from applications where id = '77777777-0000-0000-0000-000000000008'));
+select pg_temp.ok('최근 근무는 연락처가 보임', (select phone is not null from applicants_for_job('66666666-0000-0000-0000-000000000008')));
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+alter table jobs disable trigger user;
+update jobs set date = (now() at time zone 'Asia/Seoul')::date - 8 where id = '66666666-0000-0000-0000-000000000008';
+alter table jobs enable trigger user;
+delete from hire_proposals;
+set role authenticated;
+select pg_temp.login('a');
+select pg_temp.ok('일주일이 지나면 연락처를 가림', (select phone is null from applicants_for_job('66666666-0000-0000-0000-000000000008')));
+reset role;
 \echo 모두 통과

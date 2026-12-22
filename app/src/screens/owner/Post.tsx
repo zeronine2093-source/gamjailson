@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { siteFirstCategory } from '../../domain/place';
 import { WEEKDAY_LABEL, addDays, seriesDates, weekdaysLabel } from '../../domain/series';
+import { startOf } from '../../domain/cancel';
 import { editBlockReason, isCoreChange } from '../../domain/jobEdit';
 import { toKorean } from '../../data/errors';
 import { api, needsLogin, session } from '../../data';
@@ -18,7 +19,9 @@ const TASKS = ['주방 보조', '설거지', '급식 배식', '홀 서빙', '재
 const DRAFT_KEY = 'gamjailson-post-draft';
 
 type Draft = { task: string; date: string; start: string; end: string; headcount: number; wage: number; note: string; todos: string[]; site?: boolean; workAddress?: string; workLat?: number; workLng?: number };
-const initial = (): Draft => ({ task: '주방 보조', date: today(), start: '11:00', end: '14:00', headcount: 1, wage: 11000, note: '편한 신발만 신고 오세요.', todos: ['채소·재료 손질', '주방 정리'] });
+/** 시작 시간이 이미 지났으면 내일부터 */
+const firstDate = (start: string) => (startOf(today(), start) > new Date() ? today() : addDays(today(), 1));
+const initial = (): Draft => ({ task: '주방 보조', date: firstDate('11:00'), start: '11:00', end: '14:00', headcount: 1, wage: 11000, note: '편한 신발만 신고 오세요.', todos: ['채소·재료 손질', '주방 정리'] });
 
 async function findJob(id: string) {
   const j = (await api.ownerJobs(session.storeId)).find((x) => x.id === id);
@@ -42,14 +45,17 @@ export default function Post() {
   const [pickDate, setPickDate] = useState(today());
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [until, setUntil] = useState(addDays(today(), 56));
-  const [priority, setPriority] = useState(true);
+  const [priority, setPriority] = useState(false);
+  // 일해 본 분이 없는 가게가 켜면 아무도 공고를 못 봐요. 확정해 본 적이 있을 때만 보여 줘요
+  const prog = useData(() => (session.storeId && !session.guest ? api.ownerProgress(session.storeId) : Promise.resolve(undefined)), []);
+  const canPriority = (prog?.confirmed ?? 0) > 0;
   const [saveErr, setSaveErr] = useState('');
   const [busy, once] = useOnce();
   // 로그인하러 갔다 오면 쓰던 내용을 그대로 되살려요
   const [d, setD] = useState<Draft>(() => {
     try {
       const d: Draft = { ...initial(), ...JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') };
-      return d.date < today() ? { ...d, date: today() } : d;
+      return startOf(d.date, d.start || '00:00') <= new Date() ? { ...d, date: firstDate(d.start || '00:00') } : d;
     } catch {
       return initial();
     }
@@ -63,7 +69,7 @@ export default function Post() {
   useEffect(() => {
     if (!copying || loadedCopy === copying.id) return;
     setLoadedCopy(copying.id); // 다시 불러와도 고치던 내용은 그대로 둬요
-    setD({ task: copying.task, date: today(), start: copying.start, end: copying.end, headcount: copying.headcount, wage: copying.hourlyWage, note: copying.note, todos: copying.todos ?? [], site: !!copying.workAddress, workAddress: copying.workAddress, workLat: copying.workLat, workLng: copying.workLng });
+    setD({ task: copying.task, date: firstDate(copying.start), start: copying.start, end: copying.end, headcount: copying.headcount, wage: copying.hourlyWage, note: copying.note, todos: copying.todos ?? [], site: !!copying.workAddress, workAddress: copying.workAddress, workLat: copying.workLat, workLng: copying.workLng });
   }, [copying, loadedCopy]);
   useEffect(() => { if (!editId) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }, [d, editId]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD({ ...d, [k]: v });
@@ -111,7 +117,7 @@ export default function Post() {
       nav(`/o/jobs/${editId}`);
       return;
     }
-    const base = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, priorityHours: priority ? 2 : 0, ...place };
+    const base = { task: d.task, date: d.date, start: d.start, end: d.end, headcount: d.headcount, hourlyWage: d.wage, note: d.note, todos: d.todos, priorityHours: priority && canPriority ? 2 : 0, ...place };
     if (mode === 'weekly') {
       await api.createSeries(session.storeId, { ...base, weekdays, until });
       sessionStorage.removeItem(DRAFT_KEY);
@@ -234,7 +240,7 @@ export default function Post() {
             <div className="small muted">{st?.address ?? '가입할 때 적은 가게 주소'}에서 일해요.</div>
           ) : (
             <>
-              <label className="field">일하는 곳 주소<input value={d.workAddress ?? ''} onChange={(e) => setD({ ...d, workAddress: e.target.value, workLat: undefined, workLng: undefined })} placeholder="예: 대구 수성구 범어동 ○○아파트" /></label>
+              <label className="field">일하는 곳 주소<input value={d.workAddress ?? ''} maxLength={120} onChange={(e) => setD({ ...d, workAddress: e.target.value, workLat: undefined, workLng: undefined })} placeholder="예: 대구 수성구 범어동 ○○아파트" /></label>
               <button type="button" className="ghost" style={d.workLat ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={saveHere}>
                 <Icon name="pin" />{d.workLat ? '현장 위치 저장됨' : '지금 현장에 있어요, 위치 저장'}
               </button>
@@ -246,7 +252,7 @@ export default function Post() {
           <b>시급과 안내</b>
           <label className="field">시급 (원)<input type="number" step={100} inputMode="numeric" value={d.wage || ''} onChange={(e) => set('wage', Number(e.target.value))} /></label>
           <label className="field">한 줄 안내 <span className="small muted" style={{ fontWeight: 400 }}>(준비물, 식사 제공 등)</span>
-            <input value={d.note} onChange={(e) => set('note', e.target.value)} />
+            <input value={d.note} maxLength={200} onChange={(e) => set('note', e.target.value)} />
           </label>
         </div>
         <div className="card" style={{ background: 'var(--owner-tint)', borderColor: '#d9d8f0', boxShadow: 'none' }}>
@@ -270,7 +276,7 @@ export default function Post() {
           </div>
           <div className="small" style={{ background: 'var(--owner-tint)', borderRadius: 18, padding: '12px 14px', lineHeight: 1.6 }}>{sentence}</div>
         </div>
-        {!editId && (
+        {!editId && canPriority && (
           <label className={`check-row${priority ? ' on owner-on' : ''}`} style={{ padding: 12, fontSize: 16 }}>
             <input type="checkbox" checked={priority} onChange={() => setPriority(!priority)} />
             <span><b>전에 일한 분께 먼저 보여 주기</b><span className="small muted" style={{ display: 'block', fontWeight: 400 }}>2시간 동안은 우리 가게에서 일해 본 분만 볼 수 있어요. 단골 바로 확정을 켜 두면 바로 확정돼요.</span></span>

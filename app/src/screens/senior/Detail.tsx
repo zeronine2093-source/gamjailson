@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import type { Application } from '../../domain/types';
 import { toKorean } from '../../data/errors';
-import { chainCandidates } from '../../domain/chain';
+import { chainCandidates, overlaps } from '../../domain/chain';
 import { marketName } from '../../domain/markets';
 import { kstDate } from '../../domain/kst';
 import { startOf } from '../../domain/cancel';
@@ -48,6 +48,8 @@ function JobDetail({ id }: { id: string }) {
   const distanceLabel = distanceText(v, savedPosition());
   const min = minutesBetween(job.start, job.end);
   const applied = mine?.some((s) => s.application.jobId === job.id);
+  const clash = mine?.find((s) => s.view.job.id !== job.id && ['applied', 'confirmed', 'checked_in'].includes(s.application.status) && s.view.job.status !== 'closed' && overlaps(s.view.job, job));
+  const clashFixed = !!clash && clash.application.status !== 'applied';
   const breakMin = breakMinutes(min);
   const shut = startOf(job.date, job.start) <= new Date() ? (job.date < kstDate() ? '이미 지난 일이에요' : '이미 시작한 일이에요') : job.status === 'closed' ? '사장님이 내린 공고예요' : job.status === 'filled' ? '모집이 끝났어요' : '';
   const badges = jobBadges(job);
@@ -139,6 +141,7 @@ function JobDetail({ id }: { id: string }) {
             <div className="pills">{examples.map((e) => <button key={e} type="button" className="cat" style={{ minHeight: 44, padding: '0 12px' }} aria-pressed={msg === e} onClick={() => setMsg(e)}>{e}</button>)}</div>
             <textarea aria-label="사장님께 한마디" value={msg} maxLength={200} rows={3} placeholder="직접 써도 돼요" onChange={(e) => setMsg(e.target.value)} style={{ width: '100%', fontSize: 17, padding: 10, borderRadius: 12, border: '1.5px solid var(--line)', fontFamily: 'inherit', boxSizing: 'border-box' }} />
           </div>
+          {clash && <div className="small" style={{ background: 'var(--sun-tint)', borderRadius: 14, padding: '10px 14px' }}><b>같은 시간에 신청한 일이 또 있어요.</b> {clash.view.store.name} {timeRange(clash.view.job.start, clash.view.job.end)}. 한 곳이 확정되면 다른 곳은 취소해 주세요.</div>}
           {err && <p role="alert" className="err">{err}</p>}
         </div>
         <div className="foot">
@@ -222,12 +225,17 @@ function JobDetail({ id }: { id: string }) {
             <div className="center" role="status" style={{ fontWeight: 800, fontSize: 19 }}>{shut}</div>
             <Link className="big" to="/s/jobs">다른 일 찾아보기</Link>
           </>
+        ) : clash && clashFixed ? (
+          <>
+            <div className="center" role="status" style={{ fontWeight: 700 }}>같은 시간에 확정된 일이 있어요 ({clash.view.store.name} {timeRange(clash.view.job.start, clash.view.job.end)})</div>
+            <Link className="big" to="/s/shifts">내 일정 보기</Link>
+          </>
         ) : (
           <button className="big" type="button" onClick={start}>
             {session.guest ? '로그인하고 신청하기' : '이 일 할게요'}
           </button>
         )}
-        {!shut && !applied && <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>}
+        {!shut && !applied && !clashFixed && <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>}
       </div>
     </div>
   );

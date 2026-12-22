@@ -51,7 +51,7 @@ export default function Withdraw() {
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
       <div className="top" style={{ paddingBottom: 6 }}>
-        <Back to={owner ? '/o/docs' : '/s/me'}>내 정보</Back>
+        <Back to={owner ? '/o/docs' : '/s/me'}>{owner ? '서류함' : '내 정보'}</Back>
         <h1 style={{ fontSize: 28 }}>회원 탈퇴</h1>
       </div>
       <div className="body">

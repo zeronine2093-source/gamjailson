@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isToss } from '../../platform';
 import { api, session } from '../../data';
 import { statementCsv } from '../../domain/documents';
 import { kstMonth } from '../../domain/kst';
@@ -87,7 +88,7 @@ export default function Docs() {
         <MonthDocs key={month} month={month} />
         <div className="section-title"><h2>내 계정</h2></div>
         <div className="card" style={{ padding: '6px 4px' }}>
-          {([['/my-info?r=owner', '내 이름·연락처 고치기'], ['/o/store', '가게 정보 고치기'], ['/alarms?r=owner', '알림·휴대폰 알림 설정']] as const).map(([to, l]) => (
+          {([['/my-info?r=owner', '내 이름·연락처 고치기'], ['/o/store', '가게 정보 고치기'], ['/alarms?r=owner', isToss ? '알림' : '알림·휴대폰 알림 설정']] as const).map(([to, l]) => (
             <Link key={to} to={to} className="row" style={{ minHeight: 54, padding: '0 14px', textDecoration: 'none' }}><b>{l}</b><Icon name="chev" /></Link>
           ))}
         </div>

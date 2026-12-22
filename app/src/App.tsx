@@ -80,7 +80,7 @@ export default function App() {
       <ErrorToast />
       <LoadErrorBar />
       {live && <PreviewWatcher />}
-      {live ? <SessionGate><AppRoutes /></SessionGate> : <AppRoutes />}
+      <main style={{ display: 'contents' }}>{live ? <SessionGate><AppRoutes /></SessionGate> : <AppRoutes />}</main>
     </Router>
   );
 }

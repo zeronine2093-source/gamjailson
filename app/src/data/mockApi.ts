@@ -1,5 +1,5 @@
 import { kstDate, kstTime } from '../domain/kst';
-import { shouldAutoConfirm } from '../domain/confirm';
+import { CONTACT_VISIBLE, countByJob, shouldAutoConfirm } from '../domain/confirm';
 import { OWNER_CANCEL_SHOW_DAYS, canMarkNoShow, cancelKind, penalty, startOf, type CancelKind, type StrikeEvent } from '../domain/cancel';
 import type { MyReport } from '../domain/report';
 import { editBlockReason, isCoreChange } from '../domain/jobEdit';
@@ -16,8 +16,6 @@ import { distanceLabels, ownerPhones, seed, today } from './seed';
 type State = ReturnType<typeof seed> & { owner?: { name: string; phone: string }; plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[]; reports?: MyReport[]; ownerCancels?: { storeId: string; at: string; kind: CancelKind }[] };
 
 const KEY = 'gamjailson-mock-v6';
-/** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
-const CONTACT_VISIBLE: ApplicationStatus[] = ['confirmed', 'checked_in', 'checked_out', 'completed'];
 
 export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | null = globalThis.localStorage ?? null): Api {
   let state: State = load();
@@ -158,7 +156,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async updateStore(storeId, i) {
       const st = store(storeId);
-      if (upcomingWork(storeId) && (st.address !== i.address || st.lat !== i.lat || st.lng !== i.lng)) throw new Error('확정된 근무가 남아 있어서 가게 위치를 바꿀 수 없어요');
+      if (upcomingWork(storeId) && (st.address !== i.address || (st.lat != null && (st.lat !== i.lat || st.lng !== i.lng)))) throw new Error('확정된 근무가 남아 있어서 가게 위치를 바꿀 수 없어요');
       Object.assign(st, { name: i.name, category: i.category, address: i.address, lat: i.lat, lng: i.lng });
       if (i.bizNo) st.bizStatus = 'pending';
       save();
@@ -361,6 +359,10 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       setStatus(a.id, 'checked_in', { checkInAt: new Date().toISOString(), checkInMethod: 'qr' });
       return a.id;
     },
+    async jobCounts(storeId) {
+      const ids = new Set(state.jobs.filter((j) => j.storeId === storeId).map((j) => j.id));
+      return countByJob(state.applications.filter((a) => ids.has(a.jobId)));
+    },
     async ownerJobs(storeId) {
       return state.jobs.filter((j) => j.storeId === storeId);
     },
@@ -404,6 +406,12 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async complete(aid) {
       return setStatus(aid, 'completed');
+    },
+    async markAttended(aid) {
+      const j = job(app(aid).jobId)!;
+      if (app(aid).status !== 'confirmed') throw new Error('이미 출근했거나 취소된 근무예요');
+      if (startOf(j.date, j.end) > new Date()) throw new Error('근무 시간이 끝난 뒤에 누를 수 있어요');
+      return setStatus(aid, 'checked_out', { checkInAt: startOf(j.date, j.start).toISOString(), checkOutAt: startOf(j.date, j.end).toISOString() });
     },
     async markNoShow(aid) {
       if (!canMarkNoShow(startsAt(app(aid).jobId))) throw new Error('근무 시작 30분 뒤부터 누를 수 있어요. 먼저 전화해 보세요');

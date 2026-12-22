@@ -1,3 +1,4 @@
+import { CONTACT_VISIBLE, countByJob } from '../domain/confirm';
 import { locate } from './position';
 import { AppError } from './errors';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -15,12 +16,12 @@ import type { Api, AppNotification, ApplicantView, JobView, MyShift, WorkRecord 
 
 // DB 행 → 앱 모델
 type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status']; five_plus?: boolean; todos?: string[]; series_id?: string | null; priority_until?: string | null; work_address?: string | null; work_lat?: number | null; work_lng?: number | null };
-type StoreRow = { id: string; name: string; category: string; address: string; lat: number; lng: number; plan: OwnerPlan; auto_confirm_first?: boolean; auto_confirm_regulars?: boolean; five_plus?: boolean; biz_status?: Store['bizStatus']; market_id?: string | null };
+type StoreRow = { id: string; name: string; category: string; address: string; lat: number | null; lng: number | null; plan: OwnerPlan; auto_confirm_first?: boolean; auto_confirm_regulars?: boolean; five_plus?: boolean; biz_status?: Store['bizStatus']; market_id?: string | null };
 const hm = (t: string) => t.slice(0, 5);
 const toJob = (r: JobRow): Job => ({ id: r.id, storeId: r.store_id, task: r.task, date: r.date, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, status: r.status, fivePlus: !!r.five_plus, todos: r.todos ?? [], seriesId: r.series_id ?? undefined, priorityUntil: r.priority_until ?? undefined, workAddress: r.work_address ?? undefined, workLat: r.work_lat ?? undefined, workLng: r.work_lng ?? undefined });
 type SeriesRow = { id: string; store_id: string; task: string; weekdays: number[]; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; todos: string[]; priority_hours: number; until: string; active: boolean; work_address?: string | null; work_lat?: number | null; work_lng?: number | null };
 const toSeries = (r: SeriesRow): JobSeries => ({ id: r.id, storeId: r.store_id, task: r.task, weekdays: r.weekdays, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, todos: r.todos, priorityHours: r.priority_hours, until: r.until, active: r.active, workAddress: r.work_address ?? undefined, workLat: r.work_lat ?? undefined, workLng: r.work_lng ?? undefined });
-const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat, lng: r.lng, autoFirst: !!r.auto_confirm_first, autoRegulars: !!r.auto_confirm_regulars, fivePlus: !!r.five_plus, bizStatus: r.biz_status, marketId: r.market_id ?? undefined });
+const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat ?? undefined, lng: r.lng ?? undefined, autoFirst: !!r.auto_confirm_first, autoRegulars: !!r.auto_confirm_regulars, fivePlus: !!r.five_plus, bizStatus: r.biz_status, marketId: r.market_id ?? undefined });
 
 const WORKED: ApplicationStatus[] = ['confirmed', 'checked_in', 'checked_out', 'completed'];
 type AppMini = { id: string; status: ApplicationStatus; contract_agreed_at: string | null };
@@ -174,7 +175,7 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       return rows.length > 0;
     },
     async updateStore(storeId, i) {
-      const info: Record<string, unknown> = { name: i.name, category: i.category, address: i.address, lat: i.lat, lng: i.lng };
+      const info: Record<string, unknown> = { name: i.name, category: i.category, address: i.address, lat: i.lat ?? null, lng: i.lng ?? null };
       if (i.bizNo) info.biz_no = i.bizNo;
       const rows = must(await db.from('stores').update(info).eq('id', storeId).select('id')) as { id: string }[];
       if (!rows.length) throw new AppError('가게 정보를 찾을 수 없어요');
@@ -215,6 +216,10 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       const id = await rpc<string>('check_in_by_qr', { p_store: storeId, p_secret: secret });
       changed();
       return id;
+    },
+    async jobCounts(storeId) {
+      const rows = must(await db.from('applications').select('job_id,status,jobs!inner(store_id,date)').eq('jobs.store_id', storeId).gte('jobs.date', kstDate()).in('status', ['applied', ...CONTACT_VISIBLE])) as unknown as { job_id: string; status: ApplicationStatus }[];
+      return countByJob(rows.map((r) => ({ jobId: r.job_id, status: r.status })));
     },
     async ownerJobs(storeId) {
       return (must(await db.from('jobs').select('*').eq('store_id', storeId).order('date')) as JobRow[]).map(toJob);
@@ -265,6 +270,13 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       }));
     },
     async complete(id) { await mutate('complete_application', { p_app: id, p_method: getPayout().method }); return getAppRow(id); },
+    async markAttended(id) {
+      const { error } = await db.rpc('mark_attended', { p_app: id });
+      // DB 0023 을 적용하기 전이면 함수가 없어요
+      if (error) throw new AppError(error.code === 'PGRST202' ? '지금은 앱에서 바꿀 수 없어요. 고객센터로 알려 주시면 운영자가 기록해 드려요.' : error);
+      changed();
+      return getAppRow(id);
+    },
     async markNoShow(id) { await mutate('mark_no_show', { p_app: id }); return getAppRow(id); },
     async proposeHire(storeId, seniorId, monthlyWage) {
       const r = must(await db.from('hire_proposals').insert({ store_id: storeId, senior_id: seniorId, monthly_wage: monthlyWage }).select('*').single()) as Record<string, string>;

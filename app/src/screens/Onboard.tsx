@@ -24,6 +24,8 @@ export default function Onboard() {
   const [role, setRole] = useState<'senior' | 'owner' | undefined>(next?.startsWith('/o') ? 'owner' : next?.startsWith('/s') ? 'senior' : undefined);
   const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '', five: '', market: '' });
   const [pos, setPos] = useState<{ lat: number; lng: number }>();
+  /** 지금 가게가 아니라서 위치는 나중에 저장 (그전에는 QR 로만 출근) */
+  const [later, setLater] = useState(false);
   const [agree, setAgree] = useState(false);
   const [consents, setConsents] = useState<string[]>([]);
   const [err, setErr] = useState('');
@@ -61,7 +63,7 @@ export default function Onboard() {
         // 앞에서 가게까지 저장되고 끊겼다가 다시 누른 경우, 가게를 두 개 만들지 않아요
         const had = await supabase.from('stores').select('id').eq('owner_id', uid).limit(1).maybeSingle();
         if (had.error) throw had.error;
-        const info = { name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', market_id: f.market || null, lat: pos!.lat, lng: pos!.lng };
+        const info = { name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', market_id: f.market || null, lat: pos?.lat ?? null, lng: pos?.lng ?? null };
         const s = had.data ? await supabase.from('stores').update(info).eq('id', had.data.id) : await supabase.from('stores').insert({ owner_id: uid, ...info });
         if (s.error) throw s.error;
       }
@@ -70,6 +72,8 @@ export default function Onboard() {
       const dest = back && back.startsWith(role === 'senior' ? '/s' : '/o') ? back : role === 'senior' ? '/s/jobs' : '/o/post';
       nav(isToss ? dest : `/verify?next=${encodeURIComponent(dest)}`, { replace: true }); // 포트원 본인인증은 토스 안에서 쓰지 않아요
     } catch (e) {
+      // 서버가 아직 위치 없는 가게를 받지 못하면 (DB 0023 적용 전) 무엇이 필요한지 알려 줘요
+      if (role === 'owner' && !pos && (e as { code?: string }).code === '23502') { setLater(false); setStep(3); setErr('지금은 가게 위치가 있어야 가입할 수 있어요. 가게에 계실 때 위치 저장을 눌러 주세요.'); return; }
       setErr(toKorean(e));
     }
   }
@@ -79,7 +83,7 @@ export default function Onboard() {
     !!role,
     !!f.name.trim() && phoneOk,
     role === 'owner' ? !!(f.store && f.cat) : !!(f.age && f.gu),
-    role === 'owner' ? !!(f.addr && validBizNo(f.biz) && f.five && pos) : tasks.length > 0,
+    role === 'owner' ? !!(f.addr && validBizNo(f.biz) && f.five && (pos || later)) : tasks.length > 0,
     (role === 'owner' || agree) && allConsented(consents),
   ][step];
   const last = step === steps;
@@ -126,7 +130,7 @@ export default function Onboard() {
         {step === 1 && (
           <>
             <Title t={<>성함과 연락처를<br />알려 주세요</>} sub="연락처는 사장님이 확정한 뒤에만 서로 보여요." />
-            <label className="field">성함<input value={f.name} onChange={set('name')} autoComplete="name" placeholder="홍길동" /></label>
+            <label className="field">성함<input value={f.name} maxLength={20} onChange={set('name')} autoComplete="name" placeholder="홍길동" /></label>
             <label className="field">휴대폰 번호<input type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} placeholder="010-0000-0000" /></label>
             {!phoneOk && f.phone.length > 3 && <p className="err small" style={{ margin: 0 }}>010으로 시작하는 번호를 적어 주세요.</p>}
           </>
@@ -160,7 +164,7 @@ export default function Onboard() {
                 </button>
               ))}
             </div>
-            <label className="field">해 보신 일 <span className="small muted" style={{ fontWeight: 400 }}>(한 줄, 선택)</span><input value={f.exp} onChange={set('exp')} placeholder="예: 식당 주방 10년, 인테리어 현장 3년" /></label>
+            <label className="field">해 보신 일 <span className="small muted" style={{ fontWeight: 400 }}>(한 줄, 선택)</span><input value={f.exp} maxLength={100} onChange={set('exp')} placeholder="예: 식당 주방 10년, 인테리어 현장 3년" /></label>
           </>
         )}
 
@@ -193,7 +197,7 @@ export default function Onboard() {
         {step === 2 && role === 'owner' && (
           <>
             <Title t={<>가게를<br />알려 주세요</>} sub="일하실 분들이 공고에서 보는 이름이에요." />
-            <label className="field">가게 이름<input value={f.store} onChange={set('store')} placeholder="예: 서문 국수집" /></label>
+            <label className="field">가게 이름<input value={f.store} maxLength={40} onChange={set('store')} placeholder="예: 서문 국수집" /></label>
             <div className="field">업종
               <div className="grid3">
                 {CATS.map(([c, t]) => (
@@ -209,7 +213,7 @@ export default function Onboard() {
         {step === 3 && role === 'owner' && (
           <>
             <Title t={<>가게 주소와<br />사업자 정보를 알려 주세요</>} sub="근로계약서와 출근 확인에 쓰여요. 손님에게 사업자번호는 보이지 않아요." />
-            <label className="field">가게 주소<input value={f.addr} onChange={set('addr')} placeholder="예: 대구 중구 큰장로26길 …" /></label>
+            <label className="field">가게 주소<input value={f.addr} maxLength={120} onChange={set('addr')} placeholder="예: 대구 중구 큰장로26길 …" /></label>
             <label className="field">시장·상가 안에 있나요? <span className="small muted" style={{ fontWeight: 400 }}>(선택, 같은 시장 일손을 함께 써요)</span>
               <select value={f.market} onChange={set('market')}>
                 <option value="">아니요 / 목록에 없어요</option>
@@ -227,10 +231,16 @@ export default function Onboard() {
               </div>
               <span className="small muted" style={{ fontWeight: 400 }}>5명 이상이면 법에 따라 밤(22시~6시)·8시간 넘는 근무에 50%를 더 드려야 해요. 앱이 급여와 계약서에 자동으로 넣어요.</span>
             </div>
-            <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => locate().then(setPos, () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
+            <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => locate().then((p) => { setPos(p); setLater(false); setErr(''); }, () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
               <Icon name="pin" />{pos ? '가게 위치 저장됨' : '지금 가게에 있어요, 위치 저장'}
             </button>
             <div className="small muted">일하시는 분 출근 확인(가게 200m 안)과 가까운 순 정렬에 쓰여요.</div>
+            {!pos && (
+              <label className={`check-row${later ? ' on owner-on' : ''}`} style={{ padding: 12, fontSize: 16 }}>
+                <input type="checkbox" checked={later} onChange={() => setLater(!later)} />
+                <span><b>지금 가게가 아니에요</b><span className="small muted" style={{ display: 'block', fontWeight: 400 }}>나중에 가게에서 저장할게요. 그전에는 출근 QR로만 출근할 수 있어요.</span></span>
+              </label>
+            )}
           </>
         )}
         {err && <p role="alert" className="err">{err}</p>}

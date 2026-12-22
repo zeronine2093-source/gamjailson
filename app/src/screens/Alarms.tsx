@@ -1,3 +1,4 @@
+import { isToss } from '../platform';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, session } from '../data';
@@ -60,7 +61,7 @@ export default function Alarms() {
           );
         })}
 
-        <div className="section-title" style={{ marginTop: 10 }}><h2>알림 받는 방법</h2></div>
+        {!isToss && <div className="section-title" style={{ marginTop: 10 }}><h2>알림 받는 방법</h2></div>}
         <PushCard role={role} />
         <PaidChannels />
         <div className="small faint" style={{ padding: '0 4px' }}>알림에는 이름·전화번호 같은 개인정보를 넣지 않아요. 앱 안 알림함은 늘 켜져 있어요.</div>
