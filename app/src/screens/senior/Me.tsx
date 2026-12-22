@@ -26,7 +26,7 @@ export default function Me() {
 
   return (
     <div className="phone">
-      <div className="top yolk" style={{ paddingBottom: 22 }}>
+      <div className="top sun" style={{ paddingBottom: 22 }}>
         <div className="row">
           <h1>내 정보</h1>
           <span className="pill" style={{ background: 'rgba(255,255,255,.7)', padding: '6px 12px' }}><Icon name="shield" size={14} />기록은 내 것</span>
@@ -49,10 +49,10 @@ export default function Me() {
 
       <div className="body">
         {pen && (pen.blockedUntil || pen.suspendedUntil || pen.strikes > 0 || pen.lateCancels > 0) && (
-          <div className="card" style={{ background: '#fff7df', border: 'none' }}>
+          <div className="card" style={{ background: 'var(--sun-tint)', border: 'none' }}>
             <b>{pen.suspendedUntil ? `운영자가 ${until(pen.suspendedUntil)}까지 이용을 멈췄어요` : pen.blockedUntil ? `${until(pen.blockedUntil)}까지 신청할 수 없어요` : '최근 30일에 노쇼·늦은 취소가 있어요'}</b>
             <div className="small">노쇼 {pen.noShows}번 · 늦은 취소 {pen.lateCancels}번 (30일 안에 노쇼 2번이면 7일 동안 신청을 못 해요. 늦은 취소 3번은 노쇼 1번)</div>
-            <Link to="/help?r=senior" className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>사정이 있었다면 고객센터에 알려 주세요</Link>
+            <Link to="/help?r=senior" className="small" style={{ color: 'var(--main)', fontWeight: 700 }}>사정이 있었다면 고객센터에 알려 주세요</Link>
           </div>
         )}
         <div className="card">

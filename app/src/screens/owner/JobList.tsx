@@ -50,7 +50,7 @@ export default function JobList() {
   const past = jobs?.filter((j) => j.date < t0).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 5);
   return (
     <div className="phone owner">
-      <div className="top brown"><div className="row"><h1 style={{ fontSize: 30 }}>내 공고</h1><Bell role="owner" light /></div></div>
+      <div className="top dusk"><div className="row"><h1 style={{ fontSize: 30 }}>내 공고</h1><Bell role="owner" light /></div></div>
       <div className="body">
         {upcoming?.length === 0 && <p className="muted">올린 공고가 없어요.</p>}
         {series && series.length > 0 && (
@@ -102,8 +102,8 @@ export default function JobList() {
           </label>
         </div>
         <div className="card" style={{ gap: 10 }}>
-          <div className="row"><h2 style={{ fontSize: 20 }}>가게 정보</h2>{store?.bizStatus && <span className={`pill ${store.bizStatus === 'verified' ? 'green' : store.bizStatus === 'rejected' ? 'rose' : 'yolk'}`}>{BIZ_STATUS_LABEL[store.bizStatus]}</span>}</div>
-          {store?.bizStatus === 'pending' && <div className="small muted">감자일손이 국세청 기준으로 사업자 상태를 확인하고 있어요. 확인되면 공고에 '사업자 확인' 표시가 붙어요.</div>}
+          <div className="row"><h2 style={{ fontSize: 20 }}>가게 정보</h2>{store?.bizStatus && <span className={`pill ${store.bizStatus === 'verified' ? 'green' : store.bizStatus === 'rejected' ? 'rose' : 'sun'}`}>{BIZ_STATUS_LABEL[store.bizStatus]}</span>}</div>
+          {store?.bizStatus === 'pending' && <div className="small muted">하루일손이 국세청 기준으로 사업자 상태를 확인하고 있어요. 확인되면 공고에 '사업자 확인' 표시가 붙어요.</div>}
           <label className="field" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>속한 시장·상가 <span className="small muted" style={{ fontWeight: 400 }}>(같은 시장 일손을 함께 써요)</span>
             <select value={store?.marketId ?? ''} onChange={(e) => pickMarket(e.target.value)}>
               <option value="">없음</option>
@@ -123,7 +123,7 @@ export default function JobList() {
           </button>
         </div>}
         <CoupangBanner where="owner-jobs" />
-        {!isToss && <Link to="/s/jobs" className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>일하는 분 화면으로 바꿔 보기 (시험용)</Link>}
+        {!isToss && <Link to="/s/jobs" className="small" style={{ color: 'var(--main)', fontWeight: 700 }}>일하는 분 화면으로 바꿔 보기 (시험용)</Link>}
       </div>
       <TabBar items={ownerTabs} />
     </div>

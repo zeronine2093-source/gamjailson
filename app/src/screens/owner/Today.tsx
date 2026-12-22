@@ -13,7 +13,7 @@ export default function Today() {
   const jobOf = (id: string) => jobs?.find((j) => j.id === id);
   const missions: [string, string, boolean, string?][] = [
     ['가게 정보 등록', '가입할 때 끝났어요', true],
-    ['사업자 확인', store?.bizStatus === 'verified' ? '확인 완료' : store?.bizStatus === 'rejected' ? '번호를 다시 확인해 주세요' : '감자일손이 확인 중이에요 (보통 1일)', store?.bizStatus === 'verified'],
+    ['사업자 확인', store?.bizStatus === 'verified' ? '확인 완료' : store?.bizStatus === 'rejected' ? '번호를 다시 확인해 주세요' : '하루일손이 확인 중이에요 (보통 1일)', store?.bizStatus === 'verified'],
     ['첫 공고 올리기', '3분이면 돼요', (prog?.jobs ?? 0) > 0, '/o/post'],
     ['첫 일손 확정하기', '지원자 중에 골라 확정해요', (prog?.confirmed ?? 0) > 0, '/o/jobs'],
     ['출근 QR 붙이기', '인쇄해서 가게에 붙여요', localStorage.getItem('gamjailson-qr-printed') === '1', '/o/qr'],
@@ -22,15 +22,15 @@ export default function Today() {
   const showMissions = !!prog && !!store && (prog.confirmed === 0 || store.bizStatus !== 'verified');
   return (
     <div className="phone owner">
-      <div className="top brown" style={{ gap: 14 }}>
+      <div className="top dusk" style={{ gap: 14 }}>
         <div className="row" style={{ alignItems: 'flex-start' }}>
           <div>
-          <div style={{ fontWeight: 500, color: '#fbe3cf' }}>{store?.name ? `${store.name} 사장님` : ''}</div>
+          <div style={{ fontWeight: 500, color: '#d9d8f2' }}>{store?.name ? `${store.name} 사장님` : ''}</div>
           <h1>{list?.length ? `오늘 일손 ${list.length}명이에요` : '오늘 확정된 일손이 없어요'}</h1>
           </div>
           <Bell role="owner" light />
         </div>
-        <Link to="/o/post" className="big yolk"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>일손 구하기</Link>
+        <Link to="/o/post" className="big sun"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>일손 구하기</Link>
       </div>
       <div className="body">
         {(prog?.jobs ?? 0) > 0 && <PushCard role="owner" compact />}

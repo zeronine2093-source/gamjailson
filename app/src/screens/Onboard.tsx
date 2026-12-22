@@ -91,8 +91,8 @@ export default function Onboard() {
     (role === 'owner' || agree) && allConsented(consents),
   ][step];
   const last = step === steps;
-  const accent = role === 'owner' ? 'var(--owner)' : 'var(--leaf)';
-  const tint = role === 'owner' ? 'var(--owner-tint)' : 'var(--leaf-tint)';
+  const accent = role === 'owner' ? 'var(--owner)' : 'var(--main)';
+  const tint = role === 'owner' ? 'var(--owner-tint)' : 'var(--main-tint)';
   const pick = (t: string) => setTasks(tasks.includes(t) ? tasks.filter((x) => x !== t) : tasks.length < 3 ? [...tasks, t] : tasks);
   const tile = (on: boolean): React.CSSProperties => ({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 104, borderRadius: 22, border: `2px solid ${on ? accent : 'var(--line)'}`, background: on ? tint : 'var(--paper)', fontWeight: 700, fontSize: 16, cursor: 'pointer', boxShadow: on ? 'none' : 'var(--sh-1)' });
   const Title = ({ t, sub }: { t: React.ReactNode; sub?: string }) => (
@@ -122,7 +122,7 @@ export default function Onboard() {
           <>
             <Title t={<>반가워요!<br />어떻게 쓰실 건가요?</>} sub="고른 뒤에도 하려던 일로 바로 돌아가 드릴게요." />
             {([['senior', '일하고 싶어요', '집 근처 짧은 일을 찾아요', 'kitchen'], ['owner', '일손이 필요해요', '가게에서 쓸 단기 일손을 구해요', 'shop']] as const).map(([r, t, d, k]) => (
-              <button key={r} type="button" className="card" onClick={() => { setRole(r); setStep(1); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, cursor: 'pointer', textAlign: 'left', font: 'inherit', padding: '18px 16px', border: role === r ? `2px solid ${r === 'owner' ? 'var(--owner)' : 'var(--leaf)'}` : undefined }}>
+              <button key={r} type="button" className="card" onClick={() => { setRole(r); setStep(1); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, cursor: 'pointer', textAlign: 'left', font: 'inherit', padding: '18px 16px', border: role === r ? `2px solid ${r === 'owner' ? 'var(--owner)' : 'var(--main)'}` : undefined }}>
                 <TaskIcon kind={k} size={60} />
                 <div style={{ flex: 1 }}><b style={{ fontSize: 19 }}>{t}</b><div className="small muted">{d}</div></div>
                 <Icon name="chev" size={22} />
@@ -150,7 +150,7 @@ export default function Onboard() {
               <span className="small muted" style={{ fontWeight: 400 }}>만 18세 이상이면 누구나 가입할 수 있어요.</span>
             </div>
             <div className="field">사시는 곳
-              <div className="seg" style={{ gridTemplateColumns: 'repeat(2, minmax(0,1fr))', background: '#efe9df' }}>
+              <div className="seg" style={{ gridTemplateColumns: 'repeat(2, minmax(0,1fr))', background: 'rgba(29,24,19,.05)' }}>
                 {Object.keys(REGIONS).map((c) => <button key={c} type="button" aria-pressed={f.city === c} onClick={() => setF({ ...f, city: c, gu: '' })}>{c}</button>)}
               </div>
             </div>
@@ -183,8 +183,8 @@ export default function Onboard() {
               </ul>
               <div className="small muted">서로 남긴 평가는 누가 남겼는지 모르게 모아서만 보여요.</div>
             </div>
-            <label className="card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', fontWeight: 700, cursor: 'pointer', border: agree ? '2px solid var(--leaf)' : undefined }}>
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--leaf)' }} />
+            <label className="card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', fontWeight: 700, cursor: 'pointer', border: agree ? '2px solid var(--main)' : undefined }}>
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--main)' }} />
               기록 공개를 읽었고 동의합니다
             </label>
             <ConsentList checked={consents} onChange={setConsents} />
@@ -193,7 +193,7 @@ export default function Onboard() {
 
         {step === 4 && role === 'owner' && (
           <>
-            <Title t={<>마지막으로,<br />약관을 확인해 주세요</>} sub="일하시는 분과 맺는 근로계약은 사장님과 그분이 직접 맺어요. 감자일손은 이어 주고 기록을 도와요." />
+            <Title t={<>마지막으로,<br />약관을 확인해 주세요</>} sub="일하시는 분과 맺는 근로계약은 사장님과 그분이 직접 맺어요. 하루일손은 이어 주고 기록을 도와요." />
             <ConsentList checked={consents} onChange={setConsents} accent="var(--owner)" />
           </>
         )}
@@ -226,7 +226,7 @@ export default function Onboard() {
             </label>
             <label className="field">사업자등록번호<input value={f.biz} onChange={set('biz')} inputMode="numeric" placeholder="000-00-00000" /></label>
             {normalizeBizNo(f.biz).length === 10 && !validBizNo(f.biz) && <p className="err" style={{ margin: 0 }}>사업자등록번호가 맞지 않아요. 다시 확인해 주세요.</p>}
-            {validBizNo(f.biz) && <div className="small" style={{ color: 'var(--owner)', fontWeight: 700 }}>번호 형식 확인됨 · 가입 뒤 감자일손이 사업자 상태를 한 번 더 확인해요</div>}
+            {validBizNo(f.biz) && <div className="small" style={{ color: 'var(--owner)', fontWeight: 700 }}>번호 형식 확인됨 · 가입 뒤 하루일손이 사업자 상태를 한 번 더 확인해요</div>}
             <div className="field">일하는 직원 수 <span className="small muted" style={{ fontWeight: 400 }}>(사장님 빼고, 아르바이트 포함 평소 인원)</span>
               <div className="grid2">
                 {([['4', '4명 이하'], ['5+', '5명 이상']] as const).map(([v, t]) => (
@@ -245,7 +245,7 @@ export default function Onboard() {
       </div>
       {step > 0 && (
         <div className="foot">
-          <button className={`big${role === 'owner' ? ' brown' : ''}`} type="button" disabled={!okStep || busy} onClick={() => (last ? once(save) : setStep(step + 1))}>
+          <button className={`big${role === 'owner' ? ' dusk' : ''}`} type="button" disabled={!okStep || busy} onClick={() => (last ? once(save) : setStep(step + 1))}>
             {busy ? '저장하는 중…' : last ? '가입 완료' : '다음'}
           </button>
         </div>

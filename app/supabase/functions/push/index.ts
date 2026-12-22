@@ -1,4 +1,4 @@
-// 감자일손 휴대폰 알림(웹 푸시) 보내는 함수 — Supabase Edge Function 'push'
+// 하루일손 휴대폰 알림(웹 푸시) 보내는 함수 — Supabase Edge Function 'push'
 //
 // - POST {"id": "<알림 id>"}: DB 트리거(pg_net)가 알림이 생길 때마다 불러요.
 //   아직 안 보낸 10분 안의 알림만, 한 번만 보내요 (누가 다시 불러도 중복으로 안 가요).
@@ -63,7 +63,7 @@ export async function encryptPayload(payload: Uint8Array, p256dh: string, authSe
   return concat(header, cipher);
 }
 
-/** RFC 8292 VAPID: 푸시 서버에 "감자일손이 보낸 알림"임을 서명으로 보여줘요 */
+/** RFC 8292 VAPID: 푸시 서버에 "하루일손이 보낸 알림"임을 서명으로 보여줘요 */
 export async function vapidAuth(endpoint: string, privateJwk: JsonWebKey, publicKey: string, subject: string) {
   const head = b64urlBytes(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
   const claims = b64urlBytes(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 3600, sub: subject })));

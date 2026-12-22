@@ -1,4 +1,4 @@
-// 감자일손 휴대폰 본인인증 확인 함수 — Supabase Edge Function 'identity'
+// 하루일손 휴대폰 본인인증 확인 함수 — Supabase Edge Function 'identity'
 //
 // - POST {"identityVerificationId": "..."} + 로그인 토큰(Authorization: Bearer ...)
 //   앱이 포트원 인증 창을 닫은 뒤 불러요. 이 함수가 포트원 서버에 결과를 직접 물어봐서,
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     name: string; birthDate?: string; phoneNumber?: string; operator?: string; isForeigner?: boolean; di?: string;
   };
   const isTest = v.channel?.type === 'TEST';
-  if (!isTest && c.birthDate && age(c.birthDate) < 18) return fail('감자일손은 만 18세 이상부터 쓸 수 있어요');
+  if (!isTest && c.birthDate && age(c.birthDate) < 18) return fail('하루일손은 만 18세 이상부터 쓸 수 있어요');
 
   const diHash = c.di ? await sha256(c.di) : null;
   if (!isTest && diHash) {

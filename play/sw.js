@@ -1,11 +1,11 @@
-// 감자일손 서비스 워커: 휴대폰 알림만 받아요 (화면 저장·캐시는 안 해요. 항상 최신 화면을 보여 드리려고요)
+// 하루일손 서비스 워커: 휴대폰 알림만 받아요 (화면 저장·캐시는 안 해요. 항상 최신 화면을 보여 드리려고요)
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (e) => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch { d = { title: '감자일손', body: e.data ? e.data.text() : '' }; }
-  const title = d.title || '감자일손';
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: '하루일손', body: e.data ? e.data.text() : '' }; }
+  const title = d.title || '하루일손';
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
     icon: './icon-192.png',

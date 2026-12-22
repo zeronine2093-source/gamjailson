@@ -43,7 +43,7 @@ export interface MyReport {
   status: ReportStatus;
   reply?: string;
   createdAt: string;
-  /** 무엇에 대한 신고인지 (예: 감자식당 · 주방 보조) */
+  /** 무엇에 대한 신고인지 (예: 하루식당 · 주방 보조) */
   targetLabel?: string;
 }
 

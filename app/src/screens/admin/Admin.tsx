@@ -1,3 +1,4 @@
+import { Brand } from '../../components/Brand';
 import { PushCard } from '../../components/Notify';
 import AdminReports from './Reports';
 import { useEffect, useState } from 'react';
@@ -55,9 +56,9 @@ export default function Admin() {
 
   return (
     <div className="phone">
-      <div className="top yolk">
+      <div className="top sun">
         <div className="row">
-          <span className="brand"><img src="./icon-192.png" alt="" width="30" height="30" style={{ borderRadius: 8 }} />감자일손</span>
+          <Brand />
           <span className="pill" style={{ background: 'var(--ink)', color: '#fff' }}>관리자</span>
         </div>
         <h1>운영 현황</h1>
@@ -67,7 +68,7 @@ export default function Admin() {
         {err && <p role="alert" className="err">{err}</p>}
         <div className="section-title"><h2>홈 화면 보기</h2><span>예시 데이터</span></div>
         <div className="grid2">
-          {([['/s/jobs', '일하는 분 홈 보기', 'worker', 'var(--leaf-tint)', 'var(--leaf)'], ['/o/today', '사장님 홈 보기', 'store', 'var(--owner-tint)', 'var(--owner)']] as const).map(([to, label, icon, bg, fg]) => (
+          {([['/s/jobs', '일하는 분 홈 보기', 'worker', 'var(--main-tint)', 'var(--main)'], ['/o/today', '사장님 홈 보기', 'store', 'var(--owner-tint)', 'var(--owner)']] as const).map(([to, label, icon, bg, fg]) => (
             <button key={to} type="button" className="card" style={{ cursor: 'pointer', alignItems: 'flex-start', textAlign: 'left', font: 'inherit' }} onClick={() => preview(to)}>
               <span className="icon-tile" style={{ background: bg, color: fg, width: 44, height: 44, borderRadius: 12 }}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">{ICON[icon]}</svg>
@@ -99,9 +100,9 @@ export default function Admin() {
         {stores?.length === 0 && <p className="small muted" style={{ margin: 0 }}>아직 가입한 가게가 없어요.</p>}
         {stores?.map((s) => (
           <div key={s.id} className="card" style={{ gap: 6 }}>
-            <div className="row"><b>{s.name}</b><span className={`pill ${s.biz_status === 'verified' ? 'green' : s.biz_status === 'rejected' ? 'rose' : 'yolk'}`}>{BIZ_STATUS_LABEL[s.biz_status]}</span></div>
+            <div className="row"><b>{s.name}</b><span className={`pill ${s.biz_status === 'verified' ? 'green' : s.biz_status === 'rejected' ? 'rose' : 'sun'}`}>{BIZ_STATUS_LABEL[s.biz_status]}</span></div>
             <div className="small muted">{s.category} · {s.address}</div>
-            <div className="small">사업자번호 <b>{s.biz_no}</b> · <a href="https://www.hometax.go.kr" target="_blank" rel="noreferrer" style={{ color: 'var(--leaf)', fontWeight: 700 }}>홈택스에서 상태 조회</a></div>
+            <div className="small">사업자번호 <b>{s.biz_no}</b> · <a href="https://www.hometax.go.kr" target="_blank" rel="noreferrer" style={{ color: 'var(--main)', fontWeight: 700 }}>홈택스에서 상태 조회</a></div>
             {s.biz_status !== 'verified' && (
               <div className="grid2">
                 <button className="ghost" type="button" onClick={() => setBiz(s.id, 'verified')}>확인 완료</button>

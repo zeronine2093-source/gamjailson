@@ -1,3 +1,4 @@
+import { DayBar } from '../../components/Brand';
 import { useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import type { Application } from '../../domain/types';
@@ -138,7 +139,7 @@ function JobDetail({ id }: { id: string }) {
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
           <TaskIcon task={job.task} size={72} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {(badges.length > 0 || auto || store.bizStatus === 'verified' || mkt) && <div className="pills">{auto && <span className="pill green">{auto}</span>}{store.bizStatus === 'verified' && <span className="pill lgreen">사업자 확인</span>}{mkt && <span className="pill yolk">{mkt}</span>}{badges.slice(0, Math.max(1, 3 - [auto, store.bizStatus === 'verified', mkt].filter(Boolean).length)).map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+            {(badges.length > 0 || auto || store.bizStatus === 'verified' || mkt) && <div className="pills">{auto && <span className="pill green">{auto}</span>}{store.bizStatus === 'verified' && <span className="pill lgreen">사업자 확인</span>}{mkt && <span className="pill sun">{mkt}</span>}{badges.slice(0, Math.max(1, 3 - [auto, store.bizStatus === 'verified', mkt].filter(Boolean).length)).map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
             <h1 style={{ fontSize: 32 }}>{job.task}</h1>
             <div className="muted" style={{ fontWeight: 600, fontSize: 16 }}>{store.name} · {store.category}</div>
           </div>
@@ -146,30 +147,31 @@ function JobDetail({ id }: { id: string }) {
       </div>
       <div className="body">
         <div className="grid3">
-          <div className="stat yolk"><span>받는 돈</span><b>{won(jobPay(job))}</b></div>
+          <div className="stat sun"><span>받는 돈</span><b>{won(jobPay(job))}</b></div>
           <div className="stat"><span>일하는 시간</span><b>{hoursLabel(min)}</b></div>
           {distanceLabel ? <div className="stat"><span>거리</span><b>{distanceLabel}</b></div> : <div className="stat"><span>모집</span><b>{job.headcount}명</b></div>}
         </div>
 
         <div className="card" style={{ gap: 12 }}>
           <div style={{ display: 'flex', gap: 12 }}>
-            <span style={{ color: 'var(--leaf)' }}><Icon name="clock" size={22} /></span>
+            <span style={{ color: 'var(--main)' }}><Icon name="clock" size={22} /></span>
             <div><b>{dayLabel(job.date)}</b><div className="muted small">{timeRange(job.start, job.end)}</div></div>
           </div>
+          <DayBar start={job.start} end={job.end} labels />
           <div style={{ display: 'flex', gap: 12 }}>
-            <span style={{ color: 'var(--leaf)' }}><Icon name="won" size={22} /></span>
+            <span style={{ color: 'var(--main)' }}><Icon name="won" size={22} /></span>
             <div><b>시급 {won(job.hourlyWage)}</b><div className="muted small">{getPayout().copy.seniorPayLine}</div></div>
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
-            <span style={{ color: 'var(--leaf)' }}><Icon name="pin" size={22} /></span>
+            <span style={{ color: 'var(--main)' }}><Icon name="pin" size={22} /></span>
             <div style={{ flex: 1 }}>
               {place.site && <div style={{ marginBottom: 4 }}><span className="pill violet">가게가 아닌 현장에서 일해요</span></div>}
               <b>{place.address}</b>
-              <div><a href={mapUrl(place, store.name)} target="_blank" rel="noreferrer" className="small tap" style={{ fontWeight: 700, color: 'var(--leaf)' }}>지도로 길 보기</a></div>
+              <div><a href={mapUrl(place, store.name)} target="_blank" rel="noreferrer" className="small tap" style={{ fontWeight: 700, color: 'var(--main)' }}>지도로 길 보기</a></div>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
-            <span style={{ color: 'var(--leaf)' }}><Icon name="people" size={22} /></span>
+            <span style={{ color: 'var(--main)' }}><Icon name="people" size={22} /></span>
             <div><b>{job.headcount}명 모집</b></div>
           </div>
         </div>

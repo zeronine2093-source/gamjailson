@@ -191,7 +191,7 @@ export function jobBadges(job: { date: string; start: string; end: string; hourl
   const mins = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
   const len = mins(job.end) - mins(job.start);
   if (job.date === todayIso) out.push({ text: '오늘', cls: 'rose' });
-  if (job.hourlyWage >= 12_000) out.push({ text: '시급 높음', cls: 'yolk' });
+  if (job.hourlyWage >= 12_000) out.push({ text: '시급 높음', cls: 'sun' });
   if (len > 0 && len <= 180) out.push({ text: '짧게 3시간 이하', cls: 'sky' });
   if (mins(job.start) < 9 * 60) out.push({ text: '아침 일찍', cls: 'violet' });
   if (job.headcount >= 2) out.push({ text: `${job.headcount}명 모집`, cls: 'gray' });

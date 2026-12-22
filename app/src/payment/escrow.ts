@@ -15,7 +15,7 @@ export const escrowPayout: PayoutProvider = {
   },
   copy: {
     ownerWageLine: '일하신 분 급여 (확정 때 미리 결제)',
-    seniorPayLine: '사장님 확인 후 감자일손이 계좌로 보내 드려요',
+    seniorPayLine: '사장님 확인 후 하루일손이 계좌로 보내 드려요',
     ownerDoneAction: '근무 시간 확인했어요 (급여 지급 시작)',
   },
   async settle(_input: SettlementInput): Promise<Settlement> {

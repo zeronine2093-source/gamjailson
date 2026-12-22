@@ -31,7 +31,7 @@ export default function Alarms() {
   const owner = role === 'owner';
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
-      <div className={`top ${owner ? 'brown' : 'yolk'}`}>
+      <div className={`top ${owner ? 'dusk' : 'sun'}`}>
         <Back to={owner ? '/o/today' : '/s/jobs'}>{owner ? '오늘' : '일 찾기'}</Back>
         <h1>알림</h1>
       </div>

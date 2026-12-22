@@ -1,4 +1,4 @@
-// 감자일손 MVP 도메인 모델. DB(supabase/migrations)와 같은 이름을 씁니다.
+// 하루일손 MVP 도메인 모델. DB(supabase/migrations)와 같은 이름을 씁니다.
 
 export type Role = 'senior' | 'owner';
 
