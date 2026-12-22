@@ -36,7 +36,7 @@ export default function QrCheckin() {
       {err && (
         <div className="foot">
           <button className="ghost" type="button" onClick={go}>다시 해 보기</button>
-          <button className="big" type="button" onClick={() => nav('/s/shifts')}>내 일정 보기</button>
+          <button className="big" type="button" onClick={() => nav('/s/shifts')}>{/계약서/.test(err) ? '계약서 동의하러 가기' : '내 일정 보기'}</button>
         </div>
       )}
     </div>

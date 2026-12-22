@@ -53,17 +53,22 @@ export default function JobList() {
     await api.setFivePlus(session.storeId, v).catch((e) => { setStore(store); throw e; });
   }
   const begun = (j: Job) => startOf(j.date, j.start) <= new Date(); // 시작하면 더는 신청을 못 받아요
+  const [showLater, setShowLater] = useState(false);
   const demo = !isToss && (!live || session.preview); // 예시 데이터에서만 시험용 버튼을 보여요
   const t0 = today();
   const weekLater = addDays(t0, 7);
-  const upcoming = jobs?.filter((j) => j.status !== 'closed' && j.date >= t0 && !(j.seriesId && j.date > weekLater)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const ahead = jobs?.filter((j) => j.status !== 'closed' && j.date >= t0);
+  // 반복 공고는 이번 주 것만 펼쳐요. 지원자나 확정한 분이 있으면 뒤 날짜라도 꼭 보여요
+  const folded = (j: Job) => !!j.seriesId && j.date > weekLater && !counts?.[j.id]?.applied && !counts?.[j.id]?.confirmed;
+  const laterCount = counts ? ahead?.filter(folded).length ?? 0 : 0;
+  const upcoming = ahead?.filter((j) => showLater || !folded(j)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   const past = jobs?.filter((j) => j.date < t0 || j.status === 'closed').sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 5);
   return (
     <div className="phone owner">
       <div className="top dusk"><div className="row"><h1 style={{ fontSize: 30 }}>내 공고</h1><Bell role="owner" light /></div></div>
       <div className="body">
         {!upcoming && <Skeleton rows={2} />}
-        {upcoming?.length === 0 && <div className="empty"><b style={{ color: 'var(--ink)' }}>지금 올려 둔 공고가 없어요</b><Link to="/o/post" className="big dusk">일손 구하기</Link></div>}
+        {upcoming?.length === 0 && !laterCount && <div className="empty"><b style={{ color: 'var(--ink)' }}>지금 올려 둔 공고가 없어요</b><Link to="/o/post" className="big dusk">일손 구하기</Link></div>}
         {series && series.length > 0 && (
           <div className="card" style={{ gap: 8 }}>
             <h2 style={{ fontSize: 20 }}>매주 반복 공고</h2>
@@ -85,7 +90,7 @@ export default function JobList() {
               )}
               </div>
             ))}
-            <div className="small muted">멈춰도 이미 올라간 공고는 그대로 있어요.</div>
+            <div className="small muted">멈춰도 이미 올라간 공고는 그대로 있어요. 필요 없는 날은 그 공고를 열어 내려 주세요.</div>
           </div>
         )}
         {upcoming?.map((j) => (
@@ -113,6 +118,7 @@ export default function JobList() {
             <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700, alignSelf: 'flex-end' }}>복사해서 다시 올리기</Link>
           </div>
         ))}
+        {(laterCount > 0 || showLater) && <button className="link" type="button" aria-expanded={showLater} onClick={() => setShowLater(!showLater)}>{showLater ? '뒤 날짜 접기' : `일주일 뒤에 올라간 ${laterCount}건도 보기`}</button>}
         {past && past.length > 0 && (
           <div className="card" style={{ gap: 6 }}>
             <h2 style={{ fontSize: 20 }}>지난 공고</h2>
