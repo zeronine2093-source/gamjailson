@@ -14,6 +14,8 @@ export interface HireProposal {
   monthlyWage: number;
   status: 'proposed' | 'accepted' | 'declined';
   createdAt: string;
+  /** 사장님 화면: 그분과 마지막으로 끝낸 근무 (이름·연락처를 볼 수 있는 화면) */
+  applicationId?: string;
 }
 
 export function conversionFee(monthlyWage: number, rate = CONVERSION_FEE_RATE): number | undefined {

@@ -30,6 +30,12 @@ import Applicants from './screens/owner/Applicants';
 import Today from './screens/owner/Today';
 import Review from './screens/owner/Review';
 import Docs from './screens/owner/Docs';
+import EditStore from './screens/owner/EditStore';
+import EditProfile from './screens/EditProfile';
+import Contract from './screens/Contract';
+import WrongRole from './screens/WrongRole';
+import { wrongRole } from './domain/access';
+import ScrollManager from './components/ScrollManager';
 
 // HashRouter: 무료 정적 호스팅(GitHub Pages 등)에서 새로고침해도 404가 안 나요.
 // VITE_ROUTER=memory: 주소를 못 바꾸는 미리보기(샌드박스) 환경용.
@@ -72,10 +78,11 @@ function LoadErrorBar() {
 export default function App() {
   return (
     <Router>
+      <ScrollManager />
       <ErrorToast />
       <LoadErrorBar />
       {live && <PreviewWatcher />}
-      {live ? <SessionGate><AppRoutes /></SessionGate> : <AppRoutes />}
+      <main style={{ display: 'contents' }}>{live ? <SessionGate><AppRoutes /></SessionGate> : <AppRoutes />}</main>
     </Router>
   );
 }
@@ -118,6 +125,7 @@ function SessionGate({ children }: { children: ReactElement }) {
   if (done) return children;
   return (
     <div className="phone">
+      {!err && <p className="opening" role="status">하루일손을 여는 중이에요…</p>}
       {err && (
         <div className="body" role="alert" style={{ justifyContent: 'center', gap: 16 }}>
           <h1 style={{ fontSize: 26 }}>내 정보를 못 불러왔어요</h1>
@@ -154,6 +162,9 @@ function PreviewWatcher() {
 }
 
 function AppRoutes() {
+  const loc = useLocation();
+  const wrong = live && !session.preview && !session.guest ? wrongRole(session.role, loc.pathname) : null;
+  if (wrong) return <WrongRole role={wrong} />;
   return (
     <Routes>
       <Route path="/onboard" element={<Onboard />} />
@@ -180,6 +191,9 @@ function AppRoutes() {
       <Route path="/o/review/:id" element={<Need><Review /></Need>} />
       <Route path="/o/docs" element={<Need><Docs /></Need>} />
       <Route path="/o/qr" element={<Need><QrPrint /></Need>} />
+      <Route path="/o/store" element={<Need><EditStore /></Need>} />
+      <Route path="/my-info" element={<Need><EditProfile /></Need>} />
+      <Route path="/contract/:id" element={<Need><Contract /></Need>} />
       <Route path="/s/qr" element={<Need><QrCheckin /></Need>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

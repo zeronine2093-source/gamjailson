@@ -15,7 +15,7 @@ export const PLAN_LABEL: Record<OwnerPlan, string> = {
 /** 등급별 공개 항목. 기능 범위 보드의 표와 같은 내용이에요. */
 export const DISCLOSURE: { item: string; basic: boolean; plus: boolean }[] = [
   { item: '이름(가운데 가림)·나이대·경험 한 줄', basic: true, plus: true },
-  { item: '감자일손에서 일한 횟수', basic: true, plus: true },
+  { item: '하루일손에서 일한 횟수', basic: true, plus: true },
   { item: '"좋았어요" 비율 (3건 이상일 때)', basic: true, plus: true },
   { item: '출근율·노쇼 횟수', basic: false, plus: true },
   { item: '지각 횟수', basic: false, plus: true },

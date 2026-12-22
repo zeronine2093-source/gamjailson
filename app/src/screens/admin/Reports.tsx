@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { kstTime } from '../../domain/kst';
 import { supabase } from '../../data/supabase';
 import { toKorean } from '../../data/errors';
 import { REPORT_STATUS_LABEL, type ReportStatus } from '../../domain/report';
@@ -13,7 +14,7 @@ type Strike = { application_id: string; kind: string; at: string; place: string;
 
 const ROLE: Record<string, string> = { senior: '일하는 분', owner: '사장님', admin: '운영자' };
 const KIND: Record<string, string> = { no_show: '노쇼', very_late: '3시간 안 취소(노쇼)', late: '늦은 취소' };
-const day = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const day = (iso: string) => kstTime(iso);
 
 /** 운영자 신고함: 신고·문의 처리, 답변, 기록 지우기, 이용 정지 */
 export default function AdminReports() {
@@ -28,6 +29,7 @@ export default function AdminReports() {
   const call = async (fn: string, args: Record<string, unknown> = {}) => {
     const { data, error } = await supabase!.rpc(fn, args);
     if (error) { setErr(toKorean(error)); throw error; }
+    setErr('');
     return data;
   };
   const load = () => {
@@ -48,8 +50,9 @@ export default function AdminReports() {
     load();
   }
   async function showStrikes(user: string) {
-    const list = (await call('admin_user_strikes', { p_user: user }).catch(() => [])) as Strike[];
-    setStrikes({ user, list });
+    // 못 읽었을 때 '기록이 없어요'로 보이면 안 돼요. 오류는 위에 보여요
+    const list = (await call('admin_user_strikes', { p_user: user }).catch(() => undefined)) as Strike[] | undefined;
+    setStrikes(list && { user, list });
   }
   async function excuse(app: string, user: string) {
     await call('admin_excuse', { p_app: app }).catch(() => {});
@@ -82,7 +85,7 @@ export default function AdminReports() {
       {err && <p role="alert" className="err">{err}</p>}
 
       {!!flags?.length && (
-        <div className="card" style={{ border: '2px solid var(--rose, #c0392b)' }}>
+        <div className="card" style={{ border: '2px solid var(--err)' }}>
           <b>살펴볼 계정</b>
           <div className="small muted">최근 90일 신고 3건 이상, 30일 노쇼 경고 3번 이상, 또는 정지 중인 계정이에요.</div>
           {flags.map((f) => (
@@ -108,7 +111,7 @@ export default function AdminReports() {
       {list.map((r) => (
         <div key={r.id} className="card" style={{ gap: 6 }}>
           <div className="row">
-            <span className={`pill ${r.kind === 'report' ? 'rose' : 'yolk'}`}>{r.kind === 'report' ? '신고' : '문의'} · {REPORT_STATUS_LABEL[r.status]}</span>
+            <span className={`pill ${r.kind === 'report' ? 'rose' : 'sun'}`}>{r.kind === 'report' ? '신고' : '문의'} · {REPORT_STATUS_LABEL[r.status]}</span>
             <span className="small faint">{day(r.created_at)}</span>
           </div>
           <b>{r.reason}</b>
@@ -117,7 +120,7 @@ export default function AdminReports() {
             <div className="small">대상: {r.target_name ?? '탈퇴한 회원'} ({ROLE[r.target_role ?? ''] ?? '-'}){r.kind === 'report' && ` · 최근 90일 신고 ${r.target_reports}건`}</div>
           )}
           {r.target_label && <div className="small muted">{r.target_label}</div>}
-          {r.detail && <div className="small" style={{ whiteSpace: 'pre-line', background: '#fff7df', borderRadius: 10, padding: '8px 10px' }}>{r.detail}</div>}
+          {r.detail && <div className="small" style={{ whiteSpace: 'pre-line', background: 'var(--sun-tint)', borderRadius: 10, padding: '8px 10px' }}>{r.detail}</div>}
           {r.reply && <div className="small" style={{ whiteSpace: 'pre-line' }}><b>보낸 답변:</b> {r.reply}</div>}
           {open === r.id ? (
             <>
@@ -125,7 +128,7 @@ export default function AdminReports() {
                 style={{ width: '100%', fontSize: 16, padding: 10, borderRadius: 12, border: '2px solid var(--line)', fontFamily: 'inherit', boxSizing: 'border-box' }} />
               <div className="grid2">
                 <button className="ghost" type="button" onClick={() => save(r.id, 'reviewing')}>확인 중으로</button>
-                <button className="ghost" type="button" style={{ borderColor: 'var(--leaf)', color: 'var(--leaf)' }} onClick={() => save(r.id, 'done')}>처리 완료</button>
+                <button className="ghost" type="button" style={{ borderColor: 'var(--main)', color: 'var(--main)' }} onClick={() => save(r.id, 'done')}>처리 완료</button>
               </div>
             </>
           ) : (

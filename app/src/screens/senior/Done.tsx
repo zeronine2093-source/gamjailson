@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
 import { kstMonth } from '../../domain/kst';
-import { jobPay, minutesBetween, won } from '../../domain/fees';
+import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
-import { clock, useData } from '../../components/ui';
+import { Back, Loading, clock, useData } from '../../components/ui';
 
 export const RATINGS: { id: Rating; label: string }[] = [
   { id: 'good', label: '좋았어요' },
@@ -22,14 +22,16 @@ export default function Done() {
   useEffect(() => {
     api.myRating(id, 'senior').then(setRating);
   }, [id]);
-  if (!s) return <div className="phone"><div className="body">불러오는 중…</div></div>;
+  if (!s) return <Loading />;
   const { application: a, view: { job, store } } = s;
   const min = minutesBetween(job.start, job.end);
   const wage = jobPay(job);
+  const pay = payBreakdown(job.hourlyWage, job.start, job.end, job.fivePlus);
 
   return (
     <div className="phone">
-      <div className="top yolk" style={{ paddingTop: 44 }}>
+      <div className="top sun" style={{ paddingTop: 14 }}>
+        <Back to="/s/shifts">내 일정</Back>
         <h1 style={{ fontSize: 34 }}>오늘도 수고하셨어요</h1>
         <div>{store.name} · {clock(a.checkInAt)} ~ {clock(a.checkOutAt)}</div>
       </div>
@@ -38,10 +40,11 @@ export default function Done() {
           <b className="muted">받으실 돈</b>
           <div className="num" style={{ fontSize: 44, color: 'var(--leaf)' }}>{won(wage)}</div>
           <div className="small muted">
-            {Math.round(min / 6) / 10}시간 × 시급 {won(job.hourlyWage)}
+            {Math.round(min / 6) / 10}시간 × 시급 {won(job.hourlyWage)}{pay.night + pay.overtime > 0 ? ` + 밤·연장 가산 ${won(pay.night + pay.overtime)}` : ''}
             <br />
             {getPayout().copy.seniorPayLine}
           </div>
+          <Link to={`/report?t=application&id=${a.id}&r=senior&why=${encodeURIComponent('임금을 안 줘요')}`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700 }}>돈을 아직 못 받으셨나요? 알려 주세요</Link>
         </div>
         <div className="card" style={{ border: 'none' }}>
           <h2 style={{ fontSize: 24 }}>가게는 어떠셨어요?</h2>

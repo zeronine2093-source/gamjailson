@@ -17,13 +17,13 @@ update applications set contract_agreed_at = now() where id in ('33333333-0000-0
 
 \echo '=== 1. 새 가입자(d)가 관리자로 가입 시도 (막혀야 함)'
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',false), set_config('request.jwt.claim.role','authenticated',false); set role authenticated;
-insert into profiles values ('00000000-0000-0000-0000-00000000000d','admin','나쁜','010');
+insert into profiles values ('00000000-0000-0000-0000-00000000000d','admin','나쁜','010-4444-5555');
 \echo '--- 일반 가입은 됨'
-insert into profiles values ('00000000-0000-0000-0000-00000000000d','senior','보통','010');
+insert into profiles values ('00000000-0000-0000-0000-00000000000d','senior','보통','010-4444-5555');
 \echo '--- 가입 뒤 관리자로 바꾸기 (막혀야 함)'
 update profiles set role='admin' where id = auth.uid();
 \echo '--- upsert로 관리자 (막혀야 함)'
-insert into profiles values ('00000000-0000-0000-0000-00000000000d','admin','나쁜','010') on conflict (id) do update set role = excluded.role;
+insert into profiles values ('00000000-0000-0000-0000-00000000000d','admin','나쁜','010-4444-5555') on conflict (id) do update set role = excluded.role;
 select role as "d의 역할(senior여야 함)" from profiles where id = auth.uid();
 \echo '--- 프로필 지우기 (막혀야 함)'
 delete from profiles where id = auth.uid();

@@ -95,7 +95,7 @@ export async function startIdentity(next: string): Promise<IdentityResult> {
     channelKey: CHANNEL_KEY,
     identityVerificationId: newId(uid),
     redirectUrl: `${location.origin}${location.pathname}#/verify`,
-    bypass: { danal: { CPTITLE: '감자일손' } }, // 다날 인증 창에 보이는 서비스 이름
+    bypass: { danal: { CPTITLE: '하루일손' } }, // 다날 인증 창에 보이는 서비스 이름
   });
   if (!res) return { ok: false, message: '인증 화면으로 옮겨 가는 중이에요' }; // 휴대폰: 페이지 이동
   if (res.code) {

@@ -61,8 +61,8 @@ export default function Verify() {
     }
   };
 
-  const accent = owner ? 'var(--owner)' : 'var(--leaf)';
-  const tint = owner ? 'var(--owner-tint)' : 'var(--leaf-tint)';
+  const accent = owner ? 'var(--owner)' : 'var(--main)';
+  const tint = owner ? 'var(--owner-tint)' : 'var(--main-tint)';
 
   return (
     <div className={`phone${owner ? ' owner' : ''}`} style={{ background: 'var(--paper)' }}>
@@ -74,9 +74,9 @@ export default function Verify() {
         {done ? (
           <>
             <h1 style={{ fontSize: 26 }}>본인인증이<br />끝났어요</h1>
-            <div className="muted">이제 근로계약서에 인증한 이름이 들어가요.</div>
+            <div className="muted">본인이 맞는지 확인했어요. 이제 바로 시작하시면 돼요.</div>
             {done.test && (
-              <div className="card" style={{ background: 'var(--yolk-tint)', borderColor: '#f3e3a8', boxShadow: 'none' }}>
+              <div className="card" style={{ background: 'var(--sun-tint)', borderColor: '#f6e3a6', boxShadow: 'none' }}>
                 <b>지금은 시험 인증이에요</b>
                 <div className="small muted">시범 운영 중이라 요금 없는 시험 방식으로 확인했어요. 정식 오픈 때 한 번 더 부탁드릴게요.</div>
               </div>
@@ -85,9 +85,9 @@ export default function Verify() {
         ) : (
           <>
             <h1 style={{ fontSize: 26 }}>가입 완료!<br />본인인증을 한 번만 해 주세요</h1>
-            <div className="muted">근로계약서를 만들고, 다른 사람이 내 이름으로 가입하지 못하게 막는 데 써요.</div>
+            <div className="muted">다른 사람이 내 이름으로 가입하지 못하게 막는 데 써요.</div>
             <div className="card" style={{ gap: 10 }}>
-              {['휴대폰으로 1분이면 끝나요', '인증한 정보는 근로계약서에만 쓰여요', owner ? '인증한 사장님 공고에는 "본인인증" 표시가 붙어요' : '인증하면 사장님이 더 믿고 확정해요'].map((t) => (
+              {['휴대폰으로 1분이면 끝나요', '만 18세 이상인지, 한 사람이 여러 번 가입하지 않았는지 확인해요', '인증한 정보는 다른 회원에게 보이지 않아요'].map((t) => (
                 <div key={t} style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span style={{ color: 'var(--leaf)' }}><Icon name="shield" size={18} /></span>{t}</div>
               ))}
             </div>
@@ -98,7 +98,7 @@ export default function Verify() {
               </div>
             )}
             {notOpen && (
-              <div className="card" style={{ background: 'var(--yolk-tint)', borderColor: '#f3e3a8', boxShadow: 'none' }}>
+              <div className="card" style={{ background: 'var(--sun-tint)', borderColor: '#f6e3a6', boxShadow: 'none' }}>
                 <b>본인인증은 정식 오픈 때 열려요</b>
                 <div className="small muted">지금은 시범 운영 중이라 바로 시작하셔도 돼요. 열리면 알려 드릴게요.</div>
               </div>
@@ -108,10 +108,10 @@ export default function Verify() {
       </div>
       <div className="foot">
         {done || notOpen ? (
-          <button className={`big${owner ? ' brown' : ''}`} type="button" onClick={go}>시작하기</button>
+          <button className={`big${owner ? ' dusk' : ''}`} type="button" onClick={go}>시작하기</button>
         ) : (
           <>
-            <button className={`big${owner ? ' brown' : ''}`} type="button" onClick={start} disabled={busy}>
+            <button className={`big${owner ? ' dusk' : ''}`} type="button" onClick={start} disabled={busy}>
               {busy ? '확인하는 중…' : error ? '다시 인증하기' : '휴대폰 본인인증 하기'}
             </button>
             <button className="link" type="button" onClick={go}>나중에 하기</button>

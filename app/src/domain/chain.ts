@@ -4,6 +4,10 @@ import { minutesBetween } from './fees';
 
 export const CHAIN_GAP_MAX_MIN = 180; // 앞 일이 끝나고 3시간 안에 시작하는 일
 
+/** 같은 날 시간이 겹치나요 */
+export const overlaps = (a: Pick<Job, 'date' | 'start' | 'end'>, b: Pick<Job, 'date' | 'start' | 'end'>) =>
+  a.date === b.date && a.start < b.end && b.start < a.end;
+
 export function chainCandidates<T extends { job: Job; store: Store }>(base: { job: Job; store: Store }, all: T[]): T[] {
   if (!base.store.marketId || base.job.workAddress) return [];
   return all

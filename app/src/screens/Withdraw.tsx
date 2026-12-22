@@ -36,7 +36,7 @@ export default function Withdraw() {
       <div className="phone" style={{ background: 'var(--paper)' }}>
         <div className="celebrate" style={{ flex: 1, justifyContent: 'center' }}>
           <h1 style={{ fontSize: 26 }}>탈퇴했어요</h1>
-          <div className="muted">그동안 감자일손을 써 주셔서 고마워요.<br />다시 오시면 언제든 새로 가입할 수 있어요.</div>
+          <div className="muted">그동안 하루일손을 써 주셔서 고마워요.<br />다시 오시면 언제든 새로 가입할 수 있어요.</div>
         </div>
         <div className="foot">
           <button className="big" type="button" onClick={() => { nav('/', { replace: true }); location.reload(); }}>처음 화면으로</button>
@@ -51,7 +51,7 @@ export default function Withdraw() {
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
       <div className="top" style={{ paddingBottom: 6 }}>
-        <Back to={owner ? '/o/docs' : '/s/me'}>내 정보</Back>
+        <Back to={owner ? '/o/docs' : '/s/me'}>{owner ? '서류함' : '내 정보'}</Back>
         <h1 style={{ fontSize: 28 }}>회원 탈퇴</h1>
       </div>
       <div className="body">

@@ -1,4 +1,5 @@
 import type React from 'react';
+import { AGES, CATS, MAX_WANTS, REGIONS, WANTS, phoneOk as isPhone } from '../domain/options';
 import { toKorean } from '../data/errors';
 import { formatBizNo, normalizeBizNo, validBizNo } from '../domain/bizno';
 import { useEffect, useState } from 'react';
@@ -15,15 +16,6 @@ import { Icon, TaskIcon, useOnce } from '../components/ui';
 import { ConsentList, allConsented } from './Legal';
 import { TERMS_VERSION } from '../legal/docs';
 
-// 주 대상은 시니어지만 나이 제한은 두지 않아요 (만 18세 이상).
-const AGES = ['20대 이하 (만 18세 이상)', '30대', '40대', '50대', '60대', '70세 이상'];
-const REGIONS: Record<string, string[]> = {
-  서울: ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'],
-  대구: ['중구', '동구', '서구', '남구', '북구', '수성구', '달서구', '달성군', '군위군'],
-};
-const CATS: [string, string][] = [['한식·일반 식당', '주방'], ['분식·패스트푸드', '주방'], ['카페·베이커리', '서빙'], ['급식소·구내식당', '급식'], ['반찬가게·도시락', '재료'], ['시장·도소매 가게', '매장'], ['인테리어·시공', '현장'], ['물류·창고', '운반'], ['그 밖의 업종', '기타']];
-const WANTS = ['주방 보조', '설거지', '홀 서빙', '급식 배식', '매장 보조', '현장 보조', '짐 운반', '청소·정리'];
-
 /** 카카오 로그인 후 처음 한 번: 어르신/사장님 정보 */
 export default function Onboard() {
   const nav = useNavigate();
@@ -32,6 +24,8 @@ export default function Onboard() {
   const [role, setRole] = useState<'senior' | 'owner' | undefined>(next?.startsWith('/o') ? 'owner' : next?.startsWith('/s') ? 'senior' : undefined);
   const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '', five: '', market: '' });
   const [pos, setPos] = useState<{ lat: number; lng: number }>();
+  /** 지금 가게가 아니라서 위치는 나중에 저장 (그전에는 QR 로만 출근) */
+  const [later, setLater] = useState(false);
   const [agree, setAgree] = useState(false);
   const [consents, setConsents] = useState<string[]>([]);
   const [err, setErr] = useState('');
@@ -48,7 +42,7 @@ export default function Onboard() {
   }, []);
   useTossBack(step > 0, () => setStep((n) => Math.max(0, n - 1)));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const phoneOk = /^010-?\d{4}-?\d{4}$/.test(f.phone.trim());
+  const phoneOk = isPhone(f.phone);
 
   async function save() {
     setErr('');
@@ -69,7 +63,7 @@ export default function Onboard() {
         // 앞에서 가게까지 저장되고 끊겼다가 다시 누른 경우, 가게를 두 개 만들지 않아요
         const had = await supabase.from('stores').select('id').eq('owner_id', uid).limit(1).maybeSingle();
         if (had.error) throw had.error;
-        const info = { name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', market_id: f.market || null, lat: pos!.lat, lng: pos!.lng };
+        const info = { name: f.store, category: f.cat, address: f.addr, biz_no: formatBizNo(f.biz), five_plus: f.five === '5+', market_id: f.market || null, lat: pos?.lat ?? null, lng: pos?.lng ?? null };
         const s = had.data ? await supabase.from('stores').update(info).eq('id', had.data.id) : await supabase.from('stores').insert({ owner_id: uid, ...info });
         if (s.error) throw s.error;
       }
@@ -78,6 +72,8 @@ export default function Onboard() {
       const dest = back && back.startsWith(role === 'senior' ? '/s' : '/o') ? back : role === 'senior' ? '/s/jobs' : '/o/post';
       nav(isToss ? dest : `/verify?next=${encodeURIComponent(dest)}`, { replace: true }); // 포트원 본인인증은 토스 안에서 쓰지 않아요
     } catch (e) {
+      // 서버가 아직 위치 없는 가게를 받지 못하면 (DB 0023 적용 전) 무엇이 필요한지 알려 줘요
+      if (role === 'owner' && !pos && (e as { code?: string }).code === '23502') { setLater(false); setStep(3); setErr('지금은 가게 위치가 있어야 가입할 수 있어요. 가게에 계실 때 위치 저장을 눌러 주세요.'); return; }
       setErr(toKorean(e));
     }
   }
@@ -87,13 +83,13 @@ export default function Onboard() {
     !!role,
     !!f.name.trim() && phoneOk,
     role === 'owner' ? !!(f.store && f.cat) : !!(f.age && f.gu),
-    role === 'owner' ? !!(f.addr && validBizNo(f.biz) && f.five && pos) : tasks.length > 0,
+    role === 'owner' ? !!(f.addr && validBizNo(f.biz) && f.five && (pos || later)) : tasks.length > 0,
     (role === 'owner' || agree) && allConsented(consents),
   ][step];
   const last = step === steps;
-  const accent = role === 'owner' ? 'var(--owner)' : 'var(--leaf)';
-  const tint = role === 'owner' ? 'var(--owner-tint)' : 'var(--leaf-tint)';
-  const pick = (t: string) => setTasks(tasks.includes(t) ? tasks.filter((x) => x !== t) : tasks.length < 3 ? [...tasks, t] : tasks);
+  const accent = role === 'owner' ? 'var(--owner)' : 'var(--main)';
+  const tint = role === 'owner' ? 'var(--owner-tint)' : 'var(--main-tint)';
+  const pick = (t: string) => setTasks(tasks.includes(t) ? tasks.filter((x) => x !== t) : tasks.length < MAX_WANTS ? [...tasks, t] : tasks);
   const tile = (on: boolean): React.CSSProperties => ({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 104, borderRadius: 22, border: `2px solid ${on ? accent : 'var(--line)'}`, background: on ? tint : 'var(--paper)', fontWeight: 700, fontSize: 16, cursor: 'pointer', boxShadow: on ? 'none' : 'var(--sh-1)' });
   const Title = ({ t, sub }: { t: React.ReactNode; sub?: string }) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '6px 2px 6px' }}>
@@ -122,7 +118,7 @@ export default function Onboard() {
           <>
             <Title t={<>반가워요!<br />어떻게 쓰실 건가요?</>} sub="고른 뒤에도 하려던 일로 바로 돌아가 드릴게요." />
             {([['senior', '일하고 싶어요', '집 근처 짧은 일을 찾아요', 'kitchen'], ['owner', '일손이 필요해요', '가게에서 쓸 단기 일손을 구해요', 'shop']] as const).map(([r, t, d, k]) => (
-              <button key={r} type="button" className="card" onClick={() => { setRole(r); setStep(1); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, cursor: 'pointer', textAlign: 'left', font: 'inherit', padding: '18px 16px', border: role === r ? `2px solid ${r === 'owner' ? 'var(--owner)' : 'var(--leaf)'}` : undefined }}>
+              <button key={r} type="button" className="card" onClick={() => { setRole(r); setStep(1); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, cursor: 'pointer', textAlign: 'left', font: 'inherit', padding: '18px 16px', border: role === r ? `2px solid ${r === 'owner' ? 'var(--owner)' : 'var(--main)'}` : undefined }}>
                 <TaskIcon kind={k} size={60} />
                 <div style={{ flex: 1 }}><b style={{ fontSize: 19 }}>{t}</b><div className="small muted">{d}</div></div>
                 <Icon name="chev" size={22} />
@@ -134,7 +130,7 @@ export default function Onboard() {
         {step === 1 && (
           <>
             <Title t={<>성함과 연락처를<br />알려 주세요</>} sub="연락처는 사장님이 확정한 뒤에만 서로 보여요." />
-            <label className="field">성함<input value={f.name} onChange={set('name')} autoComplete="name" placeholder="홍길동" /></label>
+            <label className="field">성함<input value={f.name} maxLength={20} onChange={set('name')} autoComplete="name" placeholder="홍길동" /></label>
             <label className="field">휴대폰 번호<input type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} placeholder="010-0000-0000" /></label>
             {!phoneOk && f.phone.length > 3 && <p className="err small" style={{ margin: 0 }}>010으로 시작하는 번호를 적어 주세요.</p>}
           </>
@@ -150,7 +146,7 @@ export default function Onboard() {
               <span className="small muted" style={{ fontWeight: 400 }}>만 18세 이상이면 누구나 가입할 수 있어요.</span>
             </div>
             <div className="field">사시는 곳
-              <div className="seg" style={{ gridTemplateColumns: 'repeat(2, minmax(0,1fr))', background: '#efe9df' }}>
+              <div className="seg" style={{ gridTemplateColumns: 'repeat(2, minmax(0,1fr))', background: 'rgba(29,24,19,.05)' }}>
                 {Object.keys(REGIONS).map((c) => <button key={c} type="button" aria-pressed={f.city === c} onClick={() => setF({ ...f, city: c, gu: '' })}>{c}</button>)}
               </div>
             </div>
@@ -160,7 +156,7 @@ export default function Onboard() {
 
         {step === 3 && role === 'senior' && (
           <>
-            <Title t={<>어떤 일에<br />관심이 있으세요?</>} sub="고른 일을 먼저 보여 드려요. (최대 3개)" />
+            <Title t={<>어떤 일에<br />관심이 있으세요?</>} sub="고른 일은 목록에 '관심 업무'라고 표시해 드려요. (최대 3개)" />
             <div className="grid2">
               {WANTS.map((t) => (
                 <button key={t} type="button" onClick={() => pick(t)} style={tile(tasks.includes(t))} aria-pressed={tasks.includes(t)}>
@@ -168,7 +164,7 @@ export default function Onboard() {
                 </button>
               ))}
             </div>
-            <label className="field">해 보신 일 <span className="small muted" style={{ fontWeight: 400 }}>(한 줄, 선택)</span><input value={f.exp} onChange={set('exp')} placeholder="예: 식당 주방 10년, 인테리어 현장 3년" /></label>
+            <label className="field">해 보신 일 <span className="small muted" style={{ fontWeight: 400 }}>(한 줄, 선택)</span><input value={f.exp} maxLength={100} onChange={set('exp')} placeholder="예: 식당 주방 10년, 인테리어 현장 3년" /></label>
           </>
         )}
 
@@ -183,8 +179,8 @@ export default function Onboard() {
               </ul>
               <div className="small muted">서로 남긴 평가는 누가 남겼는지 모르게 모아서만 보여요.</div>
             </div>
-            <label className="card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', fontWeight: 700, cursor: 'pointer', border: agree ? '2px solid var(--leaf)' : undefined }}>
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--leaf)' }} />
+            <label className="card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', fontWeight: 700, cursor: 'pointer', border: agree ? '2px solid var(--main)' : undefined }}>
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--main)' }} />
               기록 공개를 읽었고 동의합니다
             </label>
             <ConsentList checked={consents} onChange={setConsents} />
@@ -193,7 +189,7 @@ export default function Onboard() {
 
         {step === 4 && role === 'owner' && (
           <>
-            <Title t={<>마지막으로,<br />약관을 확인해 주세요</>} sub="일하시는 분과 맺는 근로계약은 사장님과 그분이 직접 맺어요. 감자일손은 이어 주고 기록을 도와요." />
+            <Title t={<>마지막으로,<br />약관을 확인해 주세요</>} sub="일하시는 분과 맺는 근로계약은 사장님과 그분이 직접 맺어요. 하루일손은 이어 주고 기록을 도와요." />
             <ConsentList checked={consents} onChange={setConsents} accent="var(--owner)" />
           </>
         )}
@@ -201,7 +197,7 @@ export default function Onboard() {
         {step === 2 && role === 'owner' && (
           <>
             <Title t={<>가게를<br />알려 주세요</>} sub="일하실 분들이 공고에서 보는 이름이에요." />
-            <label className="field">가게 이름<input value={f.store} onChange={set('store')} placeholder="예: 서문 국수집" /></label>
+            <label className="field">가게 이름<input value={f.store} maxLength={40} onChange={set('store')} placeholder="예: 서문 국수집" /></label>
             <div className="field">업종
               <div className="grid3">
                 {CATS.map(([c, t]) => (
@@ -217,7 +213,7 @@ export default function Onboard() {
         {step === 3 && role === 'owner' && (
           <>
             <Title t={<>가게 주소와<br />사업자 정보를 알려 주세요</>} sub="근로계약서와 출근 확인에 쓰여요. 손님에게 사업자번호는 보이지 않아요." />
-            <label className="field">가게 주소<input value={f.addr} onChange={set('addr')} placeholder="예: 대구 중구 큰장로26길 …" /></label>
+            <label className="field">가게 주소<input value={f.addr} maxLength={120} onChange={set('addr')} placeholder="예: 대구 중구 큰장로26길 …" /></label>
             <label className="field">시장·상가 안에 있나요? <span className="small muted" style={{ fontWeight: 400 }}>(선택, 같은 시장 일손을 함께 써요)</span>
               <select value={f.market} onChange={set('market')}>
                 <option value="">아니요 / 목록에 없어요</option>
@@ -226,7 +222,7 @@ export default function Onboard() {
             </label>
             <label className="field">사업자등록번호<input value={f.biz} onChange={set('biz')} inputMode="numeric" placeholder="000-00-00000" /></label>
             {normalizeBizNo(f.biz).length === 10 && !validBizNo(f.biz) && <p className="err" style={{ margin: 0 }}>사업자등록번호가 맞지 않아요. 다시 확인해 주세요.</p>}
-            {validBizNo(f.biz) && <div className="small" style={{ color: 'var(--owner)', fontWeight: 700 }}>번호 형식 확인됨 · 가입 뒤 감자일손이 사업자 상태를 한 번 더 확인해요</div>}
+            {validBizNo(f.biz) && <div className="small" style={{ color: 'var(--owner)', fontWeight: 700 }}>번호 형식 확인됨 · 가입 뒤 하루일손이 사업자 상태를 한 번 더 확인해요</div>}
             <div className="field">일하는 직원 수 <span className="small muted" style={{ fontWeight: 400 }}>(사장님 빼고, 아르바이트 포함 평소 인원)</span>
               <div className="grid2">
                 {([['4', '4명 이하'], ['5+', '5명 이상']] as const).map(([v, t]) => (
@@ -235,17 +231,23 @@ export default function Onboard() {
               </div>
               <span className="small muted" style={{ fontWeight: 400 }}>5명 이상이면 법에 따라 밤(22시~6시)·8시간 넘는 근무에 50%를 더 드려야 해요. 앱이 급여와 계약서에 자동으로 넣어요.</span>
             </div>
-            <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => locate().then(setPos, () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
+            <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => locate().then((p) => { setPos(p); setLater(false); setErr(''); }, () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
               <Icon name="pin" />{pos ? '가게 위치 저장됨' : '지금 가게에 있어요, 위치 저장'}
             </button>
             <div className="small muted">일하시는 분 출근 확인(가게 200m 안)과 가까운 순 정렬에 쓰여요.</div>
+            {!pos && (
+              <label className={`check-row${later ? ' on owner-on' : ''}`} style={{ padding: 12, fontSize: 16 }}>
+                <input type="checkbox" checked={later} onChange={() => setLater(!later)} />
+                <span><b>지금 가게가 아니에요</b><span className="small muted" style={{ display: 'block', fontWeight: 400 }}>나중에 가게에서 저장할게요. 그전에는 출근 QR로만 출근할 수 있어요.</span></span>
+              </label>
+            )}
           </>
         )}
         {err && <p role="alert" className="err">{err}</p>}
       </div>
       {step > 0 && (
         <div className="foot">
-          <button className={`big${role === 'owner' ? ' brown' : ''}`} type="button" disabled={!okStep || busy} onClick={() => (last ? once(save) : setStep(step + 1))}>
+          <button className={`big${role === 'owner' ? ' dusk' : ''}`} type="button" disabled={!okStep || busy} onClick={() => (last ? once(save) : setStep(step + 1))}>
             {busy ? '저장하는 중…' : last ? '가입 완료' : '다음'}
           </button>
         </div>

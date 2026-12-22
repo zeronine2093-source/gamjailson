@@ -1,3 +1,4 @@
+import { isToss } from '../platform';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, session } from '../data';
@@ -8,7 +9,7 @@ import type { Role } from '../domain/types';
 const ICON: Record<string, string> = {
   confirmed: '🎉', auto_confirmed: '🎉', new_applicant: '🙋', unconfirmed: '😢', cancelled: '↩️',
   checked_in: '✅', checked_out: '🏠', late: '⏰', confirm_hours: '📝', completed: '💰', no_show: '⚠️',
-  job_changed: '✏️', remind_tomorrow: '📅', remind_soon: '⏰', hire_proposal: '🤝',
+  job_changed: '✏️', remind_tomorrow: '📅', remind_soon: '⏰', hire_proposal: '🤝', hire_answer: '🤝', job_closed: '📭',
   report_new: '📮', report_reply: '💬', excused: '🧹', suspension: '⛔',
 };
 
@@ -31,7 +32,7 @@ export default function Alarms() {
   const owner = role === 'owner';
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
-      <div className={`top ${owner ? 'brown' : 'yolk'}`}>
+      <div className={`top ${owner ? 'dusk' : 'sun'}`}>
         <Back to={owner ? '/o/today' : '/s/jobs'}>{owner ? '오늘' : '일 찾기'}</Back>
         <h1>알림</h1>
       </div>
@@ -60,7 +61,7 @@ export default function Alarms() {
           );
         })}
 
-        <div className="section-title" style={{ marginTop: 10 }}><h2>알림 받는 방법</h2></div>
+        {!isToss && <div className="section-title" style={{ marginTop: 10 }}><h2>알림 받는 방법</h2></div>}
         <PushCard role={role} />
         <PaidChannels />
         <div className="small faint" style={{ padding: '0 4px' }}>알림에는 이름·전화번호 같은 개인정보를 넣지 않아요. 앱 안 알림함은 늘 켜져 있어요.</div>

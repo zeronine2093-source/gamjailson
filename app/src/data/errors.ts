@@ -10,7 +10,7 @@ const RULES: Array<[RegExp, string]> = [
   [/23514|23502|check constraint|not-null|null value|invalid input/i, '입력한 내용을 다시 확인해 주세요.'],
   [/23503|foreign key/i, '연결된 정보를 찾을 수 없어요. 화면을 새로 고친 뒤 다시 해 주세요.'],
   [/PGRST301|jwt|session|refresh token|not authenticated|auth session missing/i, '로그인이 끝났어요. 다시 로그인해 주세요.'],
-  [/failed to fetch|network|load failed|timeout|fetch/i, '인터넷 연결을 확인한 뒤 다시 해 주세요.'],
+  [/failed to fetch|network|load failed|timeout|timed out|abort|fetch/i, '인터넷 연결을 확인한 뒤 다시 해 주세요.'],
   [/rate limit|too many/i, '요청이 너무 많아요. 잠시 후 다시 해 주세요.'],
   [/geolocation|position/i, '위치를 못 찾았어요. 위치 권한을 허용해 주세요.'],
 ];
@@ -21,7 +21,7 @@ export function toKorean(err: Raw): string {
   const e = (typeof err === 'object' && err !== null ? err : { message: String(err ?? '') }) as { message?: string; code?: string };
   const msg = e.message ?? '';
   if (msg && HANGUL.test(msg)) return msg; // 우리가 만든 한국어 문구는 그대로
-  if (msg || e.code) console.warn('[감자일손 오류 원문]', e.code ?? '', msg);
+  if (msg || e.code) console.warn('[하루일손 오류 원문]', e.code ?? '', msg);
   const hay = `${e.code ?? ''} ${msg}`;
   for (const [re, ko] of RULES) if (re.test(hay)) return ko;
   return FALLBACK;

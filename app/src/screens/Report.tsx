@@ -12,7 +12,7 @@ export function Emergency() {
     <div className="card" style={{ background: '#fff0ee', border: 'none', gap: 8 }}>
       <b>🚨 다치거나 위험하면 앱보다 먼저 전화하세요</b>
       {EMERGENCY.map((e) => (
-        <a key={e.tel} href={`tel:${e.tel}`} className="row" style={{ minHeight: 48, padding: '6px 14px', borderRadius: 14, background: '#fff', textDecoration: 'none', color: 'inherit', gap: 10 }}>
+        <a key={e.tel} href={`tel:${e.tel}`} className="row" style={{ minHeight: 48, padding: '6px 14px', borderRadius: 14, background: '#fff', textDecoration: 'none', color: 'inherit', gap: '0 10px', flexWrap: 'wrap' }}>
           <b style={{ fontSize: 18, whiteSpace: 'nowrap' }}>📞 {e.label}</b>
           <span className="small muted" style={{ textAlign: 'right' }}>{e.note}</span>
         </a>
@@ -63,7 +63,7 @@ export default function Report() {
 
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
-      <div className={`top ${owner ? 'brown' : 'yolk'}`}>
+      <div className={`top ${owner ? 'dusk' : 'sun'}`}>
         <Back to={`/help?r=${role}`}>고객센터</Back>
         <h1>{sent ? '잘 받았어요' : title}</h1>
       </div>
@@ -75,7 +75,7 @@ export default function Report() {
               <b>운영자가 확인하고 알림으로 답해 드릴게요</b>
               <div className="small muted">보내신 분이 누구인지는 운영자만 알아요. 진행 상황은 고객센터에서 볼 수 있어요.</div>
             </div>
-            <Link className={`big${owner ? ' brown' : ''}`} to={`/help?r=${role}`}>고객센터에서 보기</Link>
+            <Link className={`big${owner ? ' dusk' : ''}`} to={`/help?r=${role}`}>고객센터에서 보기</Link>
             <Link className="ghost" to={home}>처음 화면으로</Link>
           </>
         ) : (
@@ -86,7 +86,7 @@ export default function Report() {
               <div className="pills" role="group" aria-label="사유">
                 {reasons.map((r) => (
                   <button key={r} type="button" className={`chip${reason === r ? ' on' : ''}`} aria-pressed={reason === r} onClick={() => setReason(r)}
-                    style={{ minHeight: 44, padding: '8px 14px', borderRadius: 99, border: `2px solid ${reason === r ? (owner ? 'var(--owner)' : 'var(--leaf)') : 'var(--line)'}`, background: reason === r ? (owner ? '#f6ece4' : 'var(--leaf-tint)') : '#fff', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
+                    style={{ minHeight: 44, padding: '8px 14px', borderRadius: 99, border: `2px solid ${reason === r ? (owner ? 'var(--owner)' : 'var(--main)') : 'var(--line)'}`, background: reason === r ? (owner ? 'var(--owner-tint)' : 'var(--main-tint)') : '#fff', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
                     {r}
                   </button>
                 ))}
@@ -100,7 +100,7 @@ export default function Report() {
               <div className="small faint" style={{ textAlign: 'right' }}>{detail.length}/{DETAIL_MAX}</div>
             </div>
             {err && <p role="alert" className="err">{err}</p>}
-            <button className={`big${owner ? ' brown' : ''}`} type="button" disabled={busy || !reason} onClick={send} style={{ minHeight: 60, fontSize: 22 }}>
+            <button className={`big${owner ? ' dusk' : ''}`} type="button" disabled={busy || !reason} onClick={send} style={{ minHeight: 60, fontSize: 22 }}>
               {busy ? '보내는 중…' : kind === 'report' ? '신고 보내기' : '보내기'}
             </button>
             <p className="small muted" style={{ margin: 0 }}>
