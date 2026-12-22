@@ -170,6 +170,9 @@ export interface Api {
   /** 정식 채용 제안 (앱 안에서 전환) */
   proposeHire(storeId: string, seniorId: string, monthlyWage: number): Promise<HireProposal>;
   hireProposals(storeId: string): Promise<HireProposal[]>;
+  /** 일하는 분: 새 일 알림을 켰는지. 서버가 아직 지원하지 않으면 undefined (버튼을 숨겨요) */
+  jobAlert(): Promise<boolean | undefined>;
+  setJobAlert(on: boolean): Promise<void>;
   /** 일하는 분: 받은 정식 채용 제안 */
   myHireProposals(seniorId: string): Promise<MyHireProposal[]>;
   respondHire(proposalId: string, accept: boolean): Promise<void>;

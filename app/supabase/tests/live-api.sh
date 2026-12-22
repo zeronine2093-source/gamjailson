@@ -12,7 +12,7 @@ insert into auth.users select ('00000000-0000-0000-0000-00000000000' || x)::uuid
 insert into profiles (id, role, name, phone) values ('00000000-0000-0000-0000-00000000000d','admin','운영자','010-0000-0000');
 Q
 }
-mk p22 "$(ls supabase/migrations/00*.sql | grep -v 0023 | tr '\n' ' ')" & mk p23 "$(ls supabase/migrations/00*.sql | tr '\n' ' ')" & wait
+mk p22 "$(ls supabase/migrations/00*.sql | grep -v '002[34]' | tr '\n' ' ')" & mk p23 "$(ls supabase/migrations/00*.sql | tr '\n' ' ')" & wait
 su postgres -c "psql -qc \"do \\\$\\\$ begin if not exists (select 1 from pg_roles where rolname='authenticator') then create role authenticator login noinherit password 'x'; end if; end \\\$\\\$; grant anon, authenticated, service_role to authenticator;\""
 for n in 22 23; do PGRST_DB_URI="postgres://authenticator:x@127.0.0.1:5432/p$n" PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET=local-only-secret-local-only-secret-123 PGRST_SERVER_PORT=30$n nohup "$POSTGREST" >/tmp/postgrest-$n.log 2>&1 & done; sleep 1.5
 LIVE_API=1 npx vitest run tests/live-api.test.ts
