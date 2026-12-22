@@ -17,7 +17,7 @@
 - 2026-12-22: 토스 심사 기준과 대조해 토스용 버전 수정: 시험용·준비 중 표시 숨김, 바깥 요청서를 고객센터로, 토스 연결을 끊으면 탈퇴 처리(DB 0022, 실서버 미적용)
 
 ## 다음 작업
-- 서버 함수 push·identity 새 이름으로 다시 올리기 (알림 내용이 비었을 때만 옛 이름이 보임)
+- 서버 함수 push·identity 새 이름으로 다시 올리기
 - 하루일손 등록: 콘솔 사업자 정보 등록 → 약관에 상호·대표자·주소 → 토스 로그인 설정 → 휴대폰 시험 → 검토 요청 (순서: app/docs/toss/CONSOLE.md)
 - 본인인증 정식 오픈 때 실연동 채널로 바꾸기 (app/docs/SETUP-PORTONE.md "정식 오픈 때")
 - 스토어에 올리기 (app/docs/STORE-APP.md 4장, 진행 여부 미확인)
@@ -31,7 +31,7 @@
 - 사전 신청 페이지: 저장소 루트 index.html, GitHub Pages (README 기준)
 - 앱 공개 미리보기: https://zeronine2093-source.github.io/gamjailson/play/ (실제 카카오 로그인·Supabase DB)
 - 시험용 안드로이드 앱: GitHub Releases test-apk (main에 app/ 변경이 합쳐지면 자동 빌드)
-- 마지막 앱 변경 반영: 2026-12-22 (#41 배포 성공 확인)
+- 마지막 앱 변경 반영: 2026-12-22 (#42 배포 성공 확인)
 
 ## 비용
 - GitHub Pages, Supabase 무료 플랜 사용 (app/README.md 기준, 실제 청구 미확인)
