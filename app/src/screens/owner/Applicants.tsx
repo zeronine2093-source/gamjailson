@@ -59,7 +59,7 @@ export default function Applicants() {
             <div key={a.id} className={`card${on ? ' on' : ''}`} style={full && !on ? { background: 'var(--bg)', boxShadow: 'none' } : undefined}>
               <div className="row" style={{ alignItems: 'baseline' }}>
                 <h2 style={{ fontSize: 23 }}>{senior.name} 님</h2>
-                <span className="small muted" style={{ fontWeight: 700 }}>{a.jobChangedAt && <span className="pill sun" style={{ marginRight: 6 }}>바뀐 조건 확인 중</span>}{senior.ageBand}</span>
+                <span className="small muted" style={{ fontWeight: 700 }}>{a.jobChangedAt && <span className="pill sun" style={{ marginRight: 6 }}>바뀐 조건 확인 중</span>}<span style={{ whiteSpace: 'nowrap' }}>{senior.ageBand}</span></span>
               </div>
               {((storeShifts ?? 0) > 0 || (marketShifts ?? 0) > 0) && (
                 <div className="pills">
