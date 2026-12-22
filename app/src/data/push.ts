@@ -20,7 +20,7 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || (na
 
 export function pushSupport(): PushSupport {
   if (!supabase) return 'preview';
-  if (isNative()) return 'native';
+  if (isNative() || __TOSS__) return 'native'; // 토스 알림(스마트 발송)도 다음 단계
   if (/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent)) return 'inapp';
   if (isIos() && !standalone()) return 'ios-install';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';

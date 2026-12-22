@@ -17,6 +17,7 @@ export default function Docs() {
     if (!rows) return;
     const name = `일용근로소득_지급명세_${month}.csv`;
     if (isNative()) return void shareTextFile(name, '\uFEFF' + statementCsv(month, rows)); // 앱 안에서는 내려받기가 안 돼서 공유 창으로
+    if (__TOSS__) return void import('../../data/toss').then((m) => m.saveTextFile(name, 'text/csv', '\uFEFF' + statementCsv(month, rows)));
     const blob = new Blob(['﻿' + statementCsv(month, rows)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

@@ -1,12 +1,15 @@
 import type React from 'react';
 import { toKorean } from '../data/errors';
 import { formatBizNo, normalizeBizNo, validBizNo } from '../domain/bizno';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MARKETS } from '../domain/markets';
 import { session } from '../data';
 import { useNavigate } from 'react-router-dom';
 import { loadSession, peekNext, takeNext } from '../data';
 import { supabase } from '../data/supabase';
+import { locate } from '../data/position';
+import { isToss } from '../platform';
+import { useTossBack } from '../components/useTossBack';
 import { DISCLOSURE } from '../domain/disclosure';
 import { Icon, TaskIcon, useOnce } from '../components/ui';
 import { ConsentList, allConsented } from './Legal';
@@ -35,6 +38,15 @@ export default function Onboard() {
   const [busy, once] = useOnce();
   const [step, setStep] = useState(role ? 1 : 0);
   const [tasks, setTasks] = useState<string[]>([]);
+  // 토스: 토스에서 동의한 이름·전화번호를 미리 채우고, 위쪽 뒤로 가기는 앞 단계로
+  useEffect(() => {
+    if (!__TOSS__) return;
+    import('../data/toss').then((m) => {
+      const p = m.tossPrefill();
+      setF((x) => ({ ...x, name: x.name || p.name, phone: x.phone || p.phone }));
+    });
+  }, []);
+  useTossBack(step > 0, () => setStep((n) => Math.max(0, n - 1)));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const phoneOk = /^010-?\d{4}-?\d{4}$/.test(f.phone.trim());
 
@@ -64,7 +76,7 @@ export default function Onboard() {
       await loadSession();
       const back = takeNext();
       const dest = back && back.startsWith(role === 'senior' ? '/s' : '/o') ? back : role === 'senior' ? '/s/jobs' : '/o/post';
-      nav(`/verify?next=${encodeURIComponent(dest)}`, { replace: true });
+      nav(isToss ? dest : `/verify?next=${encodeURIComponent(dest)}`, { replace: true }); // 포트원 본인인증은 토스 안에서 쓰지 않아요
     } catch (e) {
       setErr(toKorean(e));
     }
@@ -223,7 +235,7 @@ export default function Onboard() {
               </div>
               <span className="small muted" style={{ fontWeight: 400 }}>5명 이상이면 법에 따라 밤(22시~6시)·8시간 넘는 근무에 50%를 더 드려야 해요. 앱이 급여와 계약서에 자동으로 넣어요.</span>
             </div>
-            <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => navigator.geolocation.getCurrentPosition((p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
+            <button className="ghost" type="button" style={pos ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={() => locate().then(setPos, () => setErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'))}>
               <Icon name="pin" />{pos ? '가게 위치 저장됨' : '지금 가게에 있어요, 위치 저장'}
             </button>
             <div className="small muted">일하시는 분 출근 확인(가게 200m 안)과 가까운 순 정렬에 쓰여요.</div>

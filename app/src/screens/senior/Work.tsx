@@ -3,16 +3,13 @@ import { workPlace } from '../../domain/place';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data';
+import { locate } from '../../data/position';
+import { isToss } from '../../platform';
 import { CHECKIN_RADIUS_M, distanceMeters } from '../../domain/geo';
 import { Back, clock, hoursLabel, timeRange, useData } from '../../components/ui';
 import { ContractView } from '../../components/ContractView';
 
-function here(): Promise<{ lat: number; lng: number }> {
-  return new Promise((ok, fail) => {
-    if (!navigator.geolocation) return fail(new Error('no-geo'));
-    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), fail, { enableHighAccuracy: true, timeout: 10_000 });
-  });
-}
+const here = () => locate({ enableHighAccuracy: true, timeout: 10_000 });
 
 export default function Work() {
   const { id = '' } = useParams();
@@ -31,6 +28,15 @@ export default function Work() {
   const place = workPlace(job, store);
   const canGps = place.lat != null && place.lng != null;
 
+  async function scan() {
+    if (!__TOSS__) return;
+    setMsg('');
+    try {
+      nav(await (await import('../../data/toss')).scanStoreQr());
+    } catch (e) {
+      setMsg(toKorean(e));
+    }
+  }
   async function byLocation() {
     setBusy(true);
     setMsg('');
@@ -83,10 +89,11 @@ export default function Work() {
             <p style={{ margin: 0, fontWeight: 700 }}>이 현장은 사장님 휴대폰에 띄운 출근 QR로 출근해요</p>
           )}
           {msg && <p className="err" style={{ margin: 0 }} role="alert">{msg}</p>}
-          <div className="card" style={{ width: '100%', flexDirection: 'row', gap: 12, alignItems: 'center', textAlign: 'left', boxShadow: 'none' }}>
+          {isToss && <button className="ghost" type="button" style={{ width: '100%' }} onClick={scan}>📷 {place.site ? '사장님 휴대폰' : '가게'} QR 찍고 출근하기</button>}
+          {!isToss && <div className="card" style={{ width: '100%', flexDirection: 'row', gap: 12, alignItems: 'center', textAlign: 'left', boxShadow: 'none' }}>
             <span style={{ fontSize: 30 }}>📷</span>
             <div className="small">{canGps ? '위치가 안 잡히면 ' : ''}<b>휴대폰 카메라</b>로 {place.site ? '사장님 휴대폰 화면의' : '가게에 붙은'} <b>감자일손 출근 QR</b>을 비추고, 뜨는 링크를 눌러 주세요.</div>
-          </div>
+          </div>}
         </div>
       )}
       {a.status === 'checked_in' && (
