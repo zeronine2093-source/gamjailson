@@ -36,7 +36,7 @@ npm run app:android   # 웹 빌드 → 앱에 복사 → Android Studio 열기
 npm run app:ios       # Mac 에서만
 ```
 
-아이콘을 바꾸면 `assets/icon.png`(1024×1024)를 바꾼 뒤 `npx capacitor-assets generate`.
+아이콘을 바꾸면 `assets/icon-only.png`·`icon-foreground.png`·`icon-background.png`(1024×1024)와 `splash*.png`를 바꾼 뒤 `npx capacitor-assets generate`.
 
 ## 4. 스토어에 올리기
 
