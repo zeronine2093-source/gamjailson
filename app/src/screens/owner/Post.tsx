@@ -10,6 +10,7 @@ import { toKorean } from '../../data/errors';
 import { api, needsLogin, session } from '../../data';
 import { today } from '../../data/seed';
 import { FEE_FREE, minutesBetween, payBreakdown, won } from '../../domain/fees';
+import { ieyo } from '../../domain/josa';
 import { MAX_TODOS, todoOptions } from '../../domain/todos';
 import { MAX_HEADCOUNT, postErrors } from '../../domain/postRules';
 import { getPayout } from '../../payment';
@@ -91,7 +92,7 @@ export default function Post() {
   // 템플릿으로 만든 공고 문장 (AI 아님)
   const whenLabel = mode === 'weekly' ? (weekdays.length ? `매주 ${weekdaysLabel(weekdays)}` : '매주 (요일을 골라 주세요)') : mode === 'multi' ? (dates.length ? `${dates.map((x) => dayLabel(x)).join(', ')}` : '(날짜를 골라 주세요)') : d.date ? dayLabel(d.date) : '(날짜를 골라 주세요)';
   const weeklyPreview = mode === 'weekly' ? seriesDates(weekdays, today(), until) : [];
-  const sentence = `${whenLabel} ${timeRange(d.start, d.end)}, ${st?.name ?? '우리 가게'}에서 ${d.task} ${d.headcount}명 구해요. 시급 ${won(d.wage)}, 이날 ${won(pay.total)} 받아요.${d.todos.length ? ` 할 일은 ${d.todos.join(', ')}이에요.` : ''}${d.note ? ` ${d.note}` : ''}`;
+  const sentence = `${whenLabel} ${timeRange(d.start, d.end)}, ${st?.name ?? '우리 가게'}에서 ${d.task} ${d.headcount}명 구해요. 시급 ${won(d.wage)}, 이날 ${won(pay.total)} 받아요.${d.todos.length ? ` 할 일은 ${ieyo(d.todos.join(', '))}.` : ''}${d.note ? ` ${d.note}` : ''}`;
   const counts = {
     active: apps?.filter((x) => x.application.status === 'applied' || x.application.status === 'confirmed').length ?? 0,
     confirmed: apps?.filter((x) => ['confirmed', 'checked_in', 'checked_out', 'completed'].includes(x.application.status)).length ?? 0,

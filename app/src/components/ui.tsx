@@ -4,6 +4,7 @@ import { api } from '../data';
 import { cameFrom } from './ScrollManager';
 import { clearLoadFailure, reportLoadFailure } from '../data/loadFailures';
 import { kstClock, kstDate } from '../domain/kst';
+import { addDays } from '../domain/series';
 
 // 앱을 잠깐 내렸다가 돌아오면 새로 불러와요 (확정·지원 소식이 늦게 보이지 않게)
 const STALE_MS = 20_000;
@@ -148,6 +149,7 @@ export function dayLabel(date: string) {
   const d = new Date(date + 'T00:00:00');
   const w = '일월화수목금토'[d.getDay()];
   if (date === today) return `오늘 (${w})`;
+  if (date === addDays(today, 1)) return `내일 (${w})`;
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${w})`;
 }
 
