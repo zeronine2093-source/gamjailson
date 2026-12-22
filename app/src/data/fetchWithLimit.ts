@@ -1,7 +1,11 @@
 /** 지하상가처럼 신호가 약한 곳에서 '불러오는 중'에 끝없이 멈추지 않게, 이 시간이 지나면 끊고 다시 시도하게 해요 */
 export const FETCH_LIMIT_MS = 20_000;
 
-export async function fetchWithLimit(input: RequestInfo | URL, init: RequestInit = {}, limit = FETCH_LIMIT_MS): Promise<Response> {
+/** 토스 로그인·본인인증처럼 우리 서버가 다른 회사 서버에 물어보는 일은 더 오래 걸려요 */
+const FUNCTION_LIMIT_MS = 45_000;
+const limitFor = (input: RequestInfo | URL) => (/\/functions\/v1\//.test(input instanceof Request ? input.url : String(input)) ? FUNCTION_LIMIT_MS : FETCH_LIMIT_MS);
+
+export async function fetchWithLimit(input: RequestInfo | URL, init: RequestInit = {}, limit = limitFor(input)): Promise<Response> {
   const ctl = new AbortController();
   const outer = init.signal;
   const stop = () => ctl.abort();
