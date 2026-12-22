@@ -1,6 +1,8 @@
 import { useParams, useSearchParams } from 'react-router-dom';
 import { kstTime } from '../domain/kst';
 import { api } from '../data';
+import { isNative } from '../data/native';
+import { isToss } from '../platform';
 import { ContractView } from '../components/ContractView';
 import { Back, Loading, useData } from '../components/ui';
 
@@ -24,6 +26,7 @@ export default function Contract() {
           <b>{at ? '일하는 분이 앱에서 동의했어요' : '아직 일하는 분이 동의하지 않았어요'}</b>
           <div className="small">{at ? kstTime(at, { dateStyle: 'long', timeStyle: 'short' }) : '동의해야 출근할 수 있어요.'}</div>
         </div>
+        {!isToss && !isNative() && <button className="ghost no-print" type="button" onClick={() => window.print()}>인쇄하거나 PDF로 저장하기</button>}
       </div>
     </div>
   );

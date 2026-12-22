@@ -15,11 +15,12 @@ const tossBuild = (): Plugin => ({
       html
         .replace('<html lang="ko">', '<html lang="ko" data-platform="toss">')
         .replace('width=device-width, initial-scale=1', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no')
-        .replace(/<link rel="manifest"[^>]*>\n?/, ''),
+        .replace(/<link rel="manifest"[^>]*>\n?/, '')
+        .replace(/<meta property="og:[^>]*>\n?/g, ''), // 카톡 미리보기는 웹 링크에서만 써요
   },
   // 웹앱 설치·웹 푸시용 파일은 토스에서 쓰지 않아요
   closeBundle() {
-    for (const f of ['manifest.webmanifest', 'sw.js']) rmSync(`dist-toss/${f}`, { force: true });
+    for (const f of ['manifest.webmanifest', 'sw.js', 'og.jpg']) rmSync(`dist-toss/${f}`, { force: true });
   },
 });
 
