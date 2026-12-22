@@ -71,7 +71,7 @@ export default function Me() {
           </div>
         )}
         <div className="card">
-          <div className="row"><b>이번 달 번 돈</b><span className="small muted">{earn?.count ?? 0}번 일함</span></div>
+          <div className="row"><b>이번 달 번 돈</b><span className="small muted">{earn ? `${earn.count}번 일함` : ''}</span></div>
           <div style={{ fontWeight: 800, fontSize: 32, color: 'var(--leaf)', letterSpacing: '-.02em' }}>{earn ? won(earn.total) : '…'}</div>
         </div>
 

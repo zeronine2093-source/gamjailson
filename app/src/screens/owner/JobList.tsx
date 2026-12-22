@@ -9,7 +9,7 @@ import type { JobSeries, Store } from '../../domain/types';
 import { MARKETS } from '../../domain/markets';
 import { addDays, weekdaysLabel } from '../../domain/series';
 import { today } from '../../data/seed';
-import { Skeleton, TabBar, dayLabel, ownerTabs, timeRange, useData } from '../../components/ui';
+import { Skeleton, TabBar, dayLabel, ownerTabs, timeRange, useData, useOnce } from '../../components/ui';
 import { Bell } from '../../components/Notify';
 import { CoupangBanner } from '../../components/CoupangBanner';
 
@@ -27,11 +27,17 @@ export default function JobList() {
     api.setConfirmSettings(session.storeId, next).catch((e) => { setCs(cs); throw e; });
   }
   const [store, setStore] = useState<Store>();
-  useEffect(() => { api.storeInfo(session.storeId).then(setStore); }, []);
+  const loadedStore = useData(() => api.storeInfo(session.storeId), []);
+  useEffect(() => { if (loadedStore) setStore(loadedStore); }, [loadedStore]);
   const [series, setSeries] = useState<JobSeries[]>();
-  useEffect(() => { api.ownerSeries(session.storeId).then(setSeries); }, []);
+  const loadedSeries = useData(() => api.ownerSeries(session.storeId), []);
+  useEffect(() => { if (loadedSeries) setSeries(loadedSeries); }, [loadedSeries]);
+  /** '멈추기'를 누른 반복 공고 (확인 단계). 멈추면 다시 켤 수 없어요 */
+  const [stopping, setStopping] = useState<string>();
+  const [busy, once] = useOnce();
   async function stop(id: string) {
     await api.stopSeries(id);
+    setStopping(undefined);
     setSeries(await api.ownerSeries(session.storeId));
   }
   async function pickMarket(id: string) {
@@ -60,9 +66,21 @@ export default function JobList() {
           <div className="card" style={{ gap: 8 }}>
             <h2 style={{ fontSize: 20 }}>매주 반복 공고</h2>
             {series.map((sr) => (
-              <div key={sr.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+              <div key={sr.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="row">
                 <span><b>매주 {weekdaysLabel(sr.weekdays)} · {sr.task}</b><span className="small muted" style={{ display: 'block' }}>{timeRange(sr.start, sr.end)} · {sr.headcount}명 · {sr.until}까지</span></span>
-                <button className="link" type="button" onClick={() => stop(sr.id)}>멈추기</button>
+                {stopping !== sr.id && <button className="link" type="button" onClick={() => setStopping(sr.id)}>멈추기</button>}
+              </div>
+              {stopping === sr.id && (
+                <div role="alert" style={{ background: 'var(--sun-tint)', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <b>이 반복 공고를 멈출까요?</b>
+                  <div className="small">새 공고가 더는 올라가지 않아요. 다시 시작하려면 공고를 새로 올려야 해요.</div>
+                  <div className="grid2">
+                    <button className="ghost" type="button" onClick={() => setStopping(undefined)}>계속 둘게요</button>
+                    <button className="ghost" type="button" disabled={busy} style={{ borderColor: 'var(--err)', color: 'var(--err)' }} onClick={() => once(() => stop(sr.id))}>멈출게요</button>
+                  </div>
+                </div>
+              )}
               </div>
             ))}
             <div className="small muted">멈춰도 이미 올라간 공고는 그대로 있어요.</div>
