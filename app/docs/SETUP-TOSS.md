@@ -42,6 +42,8 @@ npm run check:toss   # 검토 요청 전 점검 (약관 사업자 정보, 남은
 
 ## 4. Supabase 설정
 
+1번과 2번의 배포는 2026-12-22에 실서버에 했어요. 2번의 Verify JWT 끄기와 3번이 남았어요.
+
 1. SQL Editor 에서 `migrations/0022_toss_login.sql` 실행
 2. Edge Function `toss-login` 배포: `index.ts` 와 `toss.ts` 두 파일, **Verify JWT 끄기**
 3. Secrets: `TOSS_MTLS_CERT`, `TOSS_MTLS_KEY`, `TOSS_DECRYPT_KEY`, `TOSS_DECRYPT_AAD`, `TOSS_UNLINK_AUTH`(아이디:비밀번호). 저장소·채팅에는 적지 않아요.
@@ -56,7 +58,7 @@ npm run check:toss   # 검토 요청 전 점검 (약관 사업자 정보, 남은
 ## 6. 남은 일
 
 - **검토 요청 전에 꼭**: `src/legal/docs.ts` 의 `BUSINESS`(상호·대표자·주소)를 채우고 `TERMS_VERSION`·`EFFECTIVE` 올리기. '초안' 표시는 저절로 사라져요
-- 직업정보제공사업 신고, 위치기반서비스사업 신고가 필요한지 확인 (미확인)
+- 직업정보제공사업 신고, 위치기반서비스사업 신고 (toss/CONSOLE.md "검토 요청 전 확인 칸")
 - 사업자등록증 업종이 서비스와 같아야 한다는 조건 확인 (정부지원사업 자격과 함께 판단)
 - 토스 푸시(스마트 발송) 연결. 지금은 앱 안 알림함만 돼요
 - 사장님 이용료를 받기 시작하면 토스페이·인앱 결제 중 무엇인지 확인 (다른 결제 금지)
