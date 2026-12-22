@@ -108,7 +108,7 @@ export default function JobList() {
             {past.map((j) => (
               <div key={j.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
                 <Link to={`/o/jobs/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{dayLabel(j.date)} {timeRange(j.start, j.end)}{j.status === 'closed' && j.date >= t0 ? ' · 내린 공고' : ''}</span></Link>
-                <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700 }}>복사해서 올리기</Link>
+                <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700, whiteSpace: 'nowrap' }}>다시 올리기</Link>
               </div>
             ))}
           </div>

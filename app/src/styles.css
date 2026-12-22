@@ -269,3 +269,6 @@ svg{flex:none}
 span:has(>svg:only-child){flex:none}
 .row>b:last-child{flex:0 0 auto;max-width:70%}
 .row>.pill{flex:none}
+/* 좁은 화면에서 날짜·시간 글자가 잘리지 않게 */
+input[type=date],input[type=time]{padding-left:10px;padding-right:8px;letter-spacing:-.02em}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{margin-left:0;padding:0;width:16px}
