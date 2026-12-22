@@ -84,6 +84,8 @@ export default function Post() {
   const q = payout.quote(pay.total);
   const options = todoOptions(d.task);
   const toggleTodo = (t: string) => set('todos', d.todos.includes(t) ? d.todos.filter((x) => x !== t) : d.todos.length < MAX_TODOS ? [...d.todos, t] : d.todos);
+  /** 오늘 이미 지난 시간대를 고르면 내일로 옮겨요 */
+  const pickTime = (start: string, end: string) => setD({ ...d, start, end, date: !editId && startOf(d.date, start) <= new Date() ? firstDate(start) : d.date });
   const pickTask = (t: string) => setD({ ...d, task: t, todos: todoOptions(t).slice(0, 2) });
   // 템플릿으로 만든 공고 문장 (AI 아님)
   const whenLabel = mode === 'weekly' ? (weekdays.length ? `매주 ${weekdaysLabel(weekdays)}` : '매주 (요일을 골라 주세요)') : mode === 'multi' ? (dates.length ? `${dates.map((x) => dayLabel(x)).join(', ')}` : '(날짜를 골라 주세요)') : dayLabel(d.date);
@@ -224,6 +226,11 @@ export default function Post() {
               ))}
             </div>
           )}
+          <div className="seg3" role="group" aria-label="시간 빨리 고르기">
+            {([['아침', '07:00', '10:00'], ['점심', '11:00', '14:00'], ['저녁', '17:00', '21:00']] as const).map(([t, start, end]) => (
+              <button key={t} type="button" aria-pressed={d.start === start && d.end === end} onClick={() => pickTime(start, end)}>{t}<span style={{ display: 'block', fontWeight: 500, fontSize: 14 }}>{Number(start.slice(0, 2))}~{Number(end.slice(0, 2))}시</span></button>
+            ))}
+          </div>
           <div className="grid2">
             {mode === 'once' && <label className="field">날짜<input type="date" value={d.date} min={today()} onChange={(e) => set('date', e.target.value)} /></label>}
             <label className="field">몇 명<input type="number" min={1} max={MAX_HEADCOUNT} inputMode="numeric" value={d.headcount || ''} onChange={(e) => set('headcount', Number(e.target.value))} /></label>

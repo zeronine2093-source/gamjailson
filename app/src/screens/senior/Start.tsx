@@ -121,7 +121,7 @@ function TossStart() {
   return (
     <div className="phone" style={{ background: 'var(--paper)' }}>
       <Hero />
-      <div className="sheet" style={{ marginTop: 'auto' }}>
+      <div className="sheet" style={{ marginTop: 'auto', position: 'sticky', bottom: 0 }}>
         {next && <div className="pill lgreen" style={{ alignSelf: 'center', fontSize: 15 }}>로그인하면 바로 이어서 할 수 있어요</div>}
         <button type="button" className="big" disabled={busy} onClick={start}>{busy ? '로그인하는 중…' : '토스로 시작하기'}</button>
         {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
@@ -139,7 +139,7 @@ function KakaoStart() {
   return (
     <div className="phone" style={{ background: 'var(--paper)' }}>
       <Hero />
-      <div className="sheet" style={{ marginTop: 'auto' }}>
+      <div className="sheet" style={{ marginTop: 'auto', position: 'sticky', bottom: 0 }}>
         {next && <div className="pill lgreen" style={{ alignSelf: 'center', fontSize: 15 }}>{next.startsWith('/o') ? '로그인하면 쓰던 공고를 이어서 올려요' : '로그인하면 바로 이어서 할 수 있어요'}</div>}
         <button type="button" className="big" style={{ background: '#FEE500', color: 'rgba(0,0,0,.85)', boxShadow: '0 6px 16px rgba(200,170,0,.3)' }} onClick={() => signInWithKakao().catch((e: Error) => setErr(toKorean(e)))}>
           <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1 1 .1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" /></svg>
