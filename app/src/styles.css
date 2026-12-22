@@ -195,7 +195,8 @@ a.card:active{transform:scale(.99);border-color:var(--line-2)}
 .mission.done .mt { color: var(--soft); text-decoration: line-through; }
 @media print {
   @page { size: A4; margin: 14mm; }
-  body { background: #fff !important; }
+  body, .phone { background: #fff !important; }
+  .phone { max-width: none !important; box-shadow: none !important; }
   .no-print, .tabbar, .load-error, .preview-bar, .toast { display: none !important; }
   .qr-page, .qr-page .body { padding: 0 !important; background: #fff !important; box-shadow: none !important; max-width: none !important; }
   .print-sheet { border: none; gap: 24px; }
