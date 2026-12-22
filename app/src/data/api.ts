@@ -5,7 +5,7 @@ import type { SeniorRecord } from '../domain/reputation';
 import type { ConfirmSettings } from '../domain/confirm';
 import type { CancelKind, PenaltyView } from '../domain/cancel';
 import type { MyReport, NewReport } from '../domain/report';
-import type { Application, Job, JobSeries, Rating, Role, SeniorProfile, Store } from '../domain/types';
+import type { Application, ApplicationStatus, Job, JobSeries, Rating, Role, SeniorProfile, Store } from '../domain/types';
 
 export interface JobView {
   job: Job;
@@ -63,6 +63,46 @@ export interface AppNotification {
   readAt?: string;
 }
 
+/** 내 정보 고치기 (일하는 분·사장님 공통 + 일하는 분 항목) */
+export interface MyProfile {
+  name: string;
+  phone: string;
+  /** 일하는 분만 */
+  ageBand?: string;
+  /** '서울 마포구' 처럼 시까지 */
+  district?: string;
+  experience?: string;
+  wantedTasks?: string[];
+}
+
+export interface StoreEdit {
+  name: string;
+  category: string;
+  address: string;
+  lat: number;
+  lng: number;
+  /** 새로 적었을 때만 보내요. 바꾸면 사업자 확인을 다시 받아요 */
+  bizNo?: string;
+}
+
+/** 근로계약서·지난 일 목록 한 줄 */
+export interface WorkRecord {
+  applicationId: string;
+  status: ApplicationStatus;
+  date: string;
+  start: string;
+  end: string;
+  task: string;
+  /** 일하는 분에게는 가게 이름, 사장님에게는 일한 분 이름 */
+  who: string;
+  pay: number;
+  agreedAt?: string;
+}
+
+export interface MyHireProposal extends HireProposal {
+  storeName: string;
+}
+
 export interface NewSeriesInput extends NewJobInput {
   weekdays: number[];
   until: string;
@@ -90,6 +130,8 @@ export interface Api {
   ownerJobs(storeId: string): Promise<Job[]>;
   /** 공고 수정. 지원자가 있으면 시급은 올리기만, 핵심 조건이 바뀌면 지원자에게 다시 확인받아요 */
   updateJob(jobId: string, input: NewJobInput): Promise<Job>;
+  /** 공고 내리기. 확정한 분이 있으면 먼저 확정을 취소해야 해요 */
+  closeJob(jobId: string): Promise<void>;
   /** 매주 반복 공고: 앞으로 4주치를 자동으로 올리고, 날이 지나면 계속 채워요 */
   createSeries(storeId: string, input: NewSeriesInput): Promise<JobSeries>;
   ownerSeries(storeId: string): Promise<JobSeries[]>;
@@ -102,6 +144,9 @@ export interface Api {
   applicants(jobId: string): Promise<ApplicantView[]>;
   /** 내 가게 정보 (5인 이상, 사업자 확인 상태 포함) */
   storeInfo(storeId: string): Promise<Store>;
+  updateStore(storeId: string, input: StoreEdit): Promise<void>;
+  /** 아직 끝나지 않은 확정 근무가 있는지 (있으면 가게 위치를 못 바꿔요) */
+  hasUpcomingWork(storeId: string): Promise<boolean>;
   setFivePlus(storeId: string, fivePlus: boolean): Promise<void>;
   /** 첫 화면 미션용: 올린 공고 수, 확정한 사람 수 */
   ownerProgress(storeId: string): Promise<{ jobs: number; confirmed: number }>;
@@ -119,12 +164,21 @@ export interface Api {
   /** 정식 채용 제안 (앱 안에서 전환) */
   proposeHire(storeId: string, seniorId: string, monthlyWage: number): Promise<HireProposal>;
   hireProposals(storeId: string): Promise<HireProposal[]>;
+  /** 일하는 분: 받은 정식 채용 제안 */
+  myHireProposals(seniorId: string): Promise<MyHireProposal[]>;
+  respondHire(proposalId: string, accept: boolean): Promise<void>;
   // 서류 대행
   contract(applicationId: string): Promise<DailyContract>;
   agreeContract(applicationId: string): Promise<Application>;
+  /** 사장님: 그달 확정된 근무의 계약서 목록 */
+  storeContracts(storeId: string, month: string): Promise<WorkRecord[]>;
+  /** 일하는 분: 그제까지 끝난 일 (최근 50건) */
+  myHistory(seniorId: string): Promise<WorkRecord[]>;
   /** month = YYYY-MM, 완료된 근무 기준 */
   wageStatement(storeId: string, month: string): Promise<StatementRow[]>;
   // 공통
+  myProfile(userId: string): Promise<MyProfile>;
+  updateProfile(userId: string, input: MyProfile): Promise<void>;
   getApplication(applicationId: string): Promise<MyShift | undefined>;
   /** 블라인드 평가: 남길 수만 있고, 상대가 나에게 남긴 개별 평가를 읽는 API는 일부러 없어요. */
   rate(applicationId: string, from: Role, rating: Rating): Promise<void>;

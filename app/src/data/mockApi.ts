@@ -1,18 +1,19 @@
+import { kstDate, kstTime } from '../domain/kst';
 import { shouldAutoConfirm } from '../domain/confirm';
 import { OWNER_CANCEL_SHOW_DAYS, canMarkNoShow, cancelKind, penalty, startOf, type CancelKind, type StrikeEvent } from '../domain/cancel';
 import type { MyReport } from '../domain/report';
 import { editBlockReason, isCoreChange } from '../domain/jobEdit';
-import { dailyContract, monthlyStatement } from '../domain/documents';
+import { contractFrom, dailyContract, monthlyStatement, snapshotOf } from '../domain/documents';
 import { jobPay } from '../domain/fees';
 import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
 import { seniorRecord, storeRecord, storeRecordLine } from '../domain/reputation';
 import type { Application, ApplicationStatus, Job, JobSeries, Role } from '../domain/types';
 import { seriesDates } from '../domain/series';
-import type { Api, AppNotification, ApplicantView, JobView, MyShift, NewJobInput } from './api';
+import type { Api, AppNotification, ApplicantView, JobView, MyShift, NewJobInput, WorkRecord } from './api';
 import { distanceLabels, ownerPhones, seed, today } from './seed';
 
-type State = ReturnType<typeof seed> & { plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[]; reports?: MyReport[]; ownerCancels?: { storeId: string; at: string; kind: CancelKind }[] };
+type State = ReturnType<typeof seed> & { owner?: { name: string; phone: string }; plans?: Record<string, OwnerPlan>; hires?: HireProposal[]; series?: JobSeries[]; notes?: (AppNotification & { role: Role })[]; reports?: MyReport[]; ownerCancels?: { storeId: string; at: string; kind: CancelKind }[] };
 
 const KEY = 'gamjailson-mock-v6';
 /** 연락처를 서로 보여 줘도 되는 상태 (사장님 확정 이후) */
@@ -136,7 +137,64 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     return { ...a };
   }
 
+  const record = (a: Application, who: string): WorkRecord => {
+    const j = job(a.jobId)!;
+    return { applicationId: a.id, status: a.status, date: j.date, start: j.start, end: j.end, task: j.task, who, pay: jobPay(j), agreedAt: a.contractAgreedAt };
+  };
+  const upcomingWork = (storeId: string) =>
+    state.applications.some((a) => (a.status === 'confirmed' || a.status === 'checked_in') && job(a.jobId)?.storeId === storeId && job(a.jobId)!.date >= today());
+
   return {
+    async myProfile(uid) {
+      const s = state.seniors.find((x) => x.id === uid);
+      if (!s) return { name: state.owner?.name ?? '최사장', phone: state.owner?.phone ?? '010-1234-5678' };
+      return { name: s.name, phone: s.phone, ageBand: s.ageBand, district: s.district, experience: s.experience, wantedTasks: s.wantedTasks ?? [] };
+    },
+    async updateProfile(uid, p) {
+      const s = state.seniors.find((x) => x.id === uid);
+      if (s) Object.assign(s, { name: p.name, phone: p.phone, ageBand: p.ageBand ?? s.ageBand, district: p.district ?? s.district, experience: p.experience ?? '', wantedTasks: p.wantedTasks ?? [] });
+      else state.owner = { name: p.name, phone: p.phone };
+      save();
+    },
+    async updateStore(storeId, i) {
+      const st = store(storeId);
+      if (upcomingWork(storeId) && (st.address !== i.address || st.lat !== i.lat || st.lng !== i.lng)) throw new Error('확정된 근무가 남아 있어서 가게 위치를 바꿀 수 없어요');
+      Object.assign(st, { name: i.name, category: i.category, address: i.address, lat: i.lat, lng: i.lng });
+      if (i.bizNo) st.bizStatus = 'pending';
+      save();
+    },
+    async hasUpcomingWork(storeId) {
+      return upcomingWork(storeId);
+    },
+    async closeJob(jobId) {
+      const j = job(jobId);
+      if (!j) throw new Error('공고를 찾을 수 없어요');
+      if (state.applications.some((a) => a.jobId === jobId && CONTACT_VISIBLE.includes(a.status))) throw new Error('확정한 분이 있어요. 먼저 확정을 취소해 주세요');
+      j.status = 'closed';
+      save();
+    },
+    async myHireProposals(seniorId) {
+      return (state.hires ?? []).filter((h) => h.seniorId === seniorId).map((h) => ({ ...h, storeName: store(h.storeId).name })).reverse();
+    },
+    async respondHire(pid, accept) {
+      const h = state.hires?.find((x) => x.id === pid && x.status === 'proposed');
+      if (!h) throw new Error('받은 제안을 찾을 수 없어요');
+      h.status = accept ? 'accepted' : 'declined';
+      note('owner', 'hire_answer', accept ? '정식 채용 제안에 좋다고 답했어요' : '정식 채용 제안에 답이 왔어요', accept ? '전화로 일하는 날과 급여를 정해 주세요.' : '이번에는 어렵다고 하셨어요.', '/o/today');
+      save();
+    },
+    async storeContracts(storeId, month) {
+      return state.applications
+        .filter((a) => CONTACT_VISIBLE.includes(a.status) && job(a.jobId)?.storeId === storeId && job(a.jobId)!.date.startsWith(month))
+        .map((a) => record(a, state.seniors.find((s) => s.id === a.seniorId)!.name))
+        .sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
+    },
+    async myHistory(seniorId) {
+      return state.applications
+        .filter((a) => a.seniorId === seniorId && (a.status === 'completed' || a.status === 'checked_out' || a.status === 'no_show') && job(a.jobId)!.date < today())
+        .map((a) => record(a, store(job(a.jobId)!.storeId).name))
+        .sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 50);
+    },
     async listJobs(seniorId, from, to) {
       ensureSeries();
       const worked = workedStores(seniorId);
@@ -154,8 +212,9 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     async apply(seniorId, jobId, message) {
       const existing = state.applications.find((a) => a.jobId === jobId && a.seniorId === seniorId && a.status !== 'cancelled');
       if (existing) return existing;
+      if (job(jobId)?.status === 'closed') throw new Error('마감된 공고예요');
       const pen = penaltyOf(seniorId);
-      if (pen.blockedUntil) throw new Error(`최근 30일에 노쇼가 쌓여서 ${pen.blockedUntil.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} 까지 신청할 수 없어요. 사정이 있었다면 고객센터에 알려 주세요`);
+      if (pen.blockedUntil) throw new Error(`최근 30일에 노쇼가 쌓여서 ${kstTime(pen.blockedUntil)} 까지 신청할 수 없어요. 사정이 있었다면 고객센터에 알려 주세요`);
       const a: Application = { id: id('app'), jobId, seniorId, status: 'applied', message };
       state.applications.push(a);
       const j = job(jobId)!;
@@ -235,7 +294,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async myShifts(seniorId) {
       return state.applications
-        .filter((a) => a.seniorId === seniorId && a.status !== 'cancelled' && job(a.jobId)!.date >= today())
+        .filter((a) => a.seniorId === seniorId && a.status !== 'cancelled' && job(a.jobId)!.date >= kstDate(new Date(Date.now() - 86_400_000)))
         .map((a) => ({ application: a, view: view(job(a.jobId)!, a) }));
     },
     async checkIn(aid, method) {
@@ -357,17 +416,17 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       return h;
     },
     async hireProposals(storeId) {
-      return (state.hires ?? []).filter((h) => h.storeId === storeId);
+      return (state.hires ?? []).filter((h) => h.storeId === storeId).map((h) => ({ ...h, applicationId: state.applications.find((a) => a.seniorId === h.seniorId && a.status === 'completed' && job(a.jobId)?.storeId === storeId)?.id }));
     },
     async contract(aid) {
       const a = app(aid);
       const j = job(a.jobId)!;
       const s = state.seniors.find((x) => x.id === a.seniorId)!;
-      return dailyContract(j, store(j.storeId), s);
+      return a.contractSnapshot ? contractFrom(a.contractSnapshot) : dailyContract(j, store(j.storeId), s);
     },
     async agreeContract(aid) {
       if (!CONTACT_VISIBLE.includes(app(aid).status)) throw new Error('확정된 일만 계약할 수 있어요');
-      return setStatus(aid, app(aid).status, { contractAgreedAt: new Date().toISOString() });
+      return setStatus(aid, app(aid).status, { contractAgreedAt: new Date().toISOString(), contractSnapshot: snapshotOf(job(app(aid).jobId)!, store(job(app(aid).jobId)!.storeId), state.seniors.find((s) => s.id === app(aid).seniorId)!.name) });
     },
     async wageStatement(storeId, month) {
       const shifts = state.applications

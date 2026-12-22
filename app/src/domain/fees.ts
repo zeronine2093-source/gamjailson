@@ -13,6 +13,9 @@ export function wageFor(hourlyWage: number, minutes: number): number {
   return Math.floor((hourlyWage * minutes) / 60);
 }
 
+/** 지금은 이용료를 받지 않아요 (이용약관 제8조). 받기 시작하면 30일 전에 알리고 이 값을 바꿔요 */
+export const FEE_FREE = true;
+
 export function platformFee(wage: number): number {
   const raw = Math.floor((wage * FEE_RATE) / 10) * 10;
   return Math.min(raw, FEE_CAP);

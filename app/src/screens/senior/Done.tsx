@@ -5,7 +5,7 @@ import { kstMonth } from '../../domain/kst';
 import { jobPay, minutesBetween, won } from '../../domain/fees';
 import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
-import { clock, useData } from '../../components/ui';
+import { Loading, clock, useData } from '../../components/ui';
 
 export const RATINGS: { id: Rating; label: string }[] = [
   { id: 'good', label: '좋았어요' },
@@ -22,7 +22,7 @@ export default function Done() {
   useEffect(() => {
     api.myRating(id, 'senior').then(setRating);
   }, [id]);
-  if (!s) return <div className="phone"><div className="body">불러오는 중…</div></div>;
+  if (!s) return <Loading />;
   const { application: a, view: { job, store } } = s;
   const min = minutesBetween(job.start, job.end);
   const wage = jobPay(job);

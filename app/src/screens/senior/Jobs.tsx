@@ -7,25 +7,21 @@ import { Bell } from '../../components/Notify';
 import { isoDate } from '../../data/seed';
 import { marketName } from '../../domain/markets';
 import { jobPay, minutesBetween, won } from '../../domain/fees';
-import { Icon, TASK_FILTERS, TabBar, TaskIcon, dayLabel, hoursLabel, jobBadges, seniorTabs, taskKind, timeRange, useData } from '../../components/ui';
+import { Icon, Skeleton, TASK_FILTERS, TabBar, TaskIcon, dayLabel, hoursLabel, jobBadges, seniorTabs, taskKind, timeRange, useData } from '../../components/ui';
 import type { JobView } from '../../data/api';
-import { distanceLabel as distLabel, distanceMeters, sortByDistance, type LatLng } from '../../domain/geo';
-import { workPlace } from '../../domain/place';
+import { sortByDistance, type LatLng } from '../../domain/geo';
+import { startOf } from '../../domain/cancel';
+import { CITIES, cityOf, inCity, type City } from '../../domain/region';
+import { distanceText, workPlace } from '../../domain/place';
 import { refreshPosition, savedPosition } from '../../data/position';
 import { CoupangBanner } from '../../components/CoupangBanner';
 
-/** 내 위치에서 공고 근무지까지 거리 표시 (모르면 기존 표시) */
-function distText(v: JobView, me: LatLng | null): string {
-  const p = workPlace(v.job, v.store);
-  if (me && p.lat != null && p.lng != null) return distLabel(distanceMeters(me, { lat: p.lat, lng: p.lng }));
-  return v.distanceLabel;
-}
-
+const CITY_KEY = 'gamjailson-city';
 const plus = (n: number) => isoDate(new Date(Date.now() + n * 86_400_000));
 
-function JobCard({ v, me }: { v: JobView; me: LatLng | null }) {
+function JobCard({ v, me, wanted }: { v: JobView; me: LatLng | null; wanted: boolean }) {
   const { job, store, workedHere } = v;
-  const dist = distText(v, me);
+  const dist = distanceText(v, me);
   const mkt = marketName(store.marketId);
   const min = minutesBetween(job.start, job.end);
   const badges = jobBadges(job);
@@ -33,7 +29,7 @@ function JobCard({ v, me }: { v: JobView; me: LatLng | null }) {
     <Link to={`/s/jobs/${job.id}`} className="card job">
       <TaskIcon task={job.task} />
       <div className="meta">
-        {(workedHere || job.workAddress || mkt || badges.length > 0) && <div className="pills">{workedHere && <span className="pill green">일해 본 가게</span>}{job.workAddress && <span className="pill violet">현장 근무</span>}{mkt && <span className="pill sun">{mkt}</span>}{badges.slice(0, workedHere || job.workAddress || mkt ? 1 : 2).map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+        {(wanted || workedHere || job.workAddress || mkt || badges.length > 0) && <div className="pills">{wanted && <span className="pill sun">관심 업무</span>}{workedHere && <span className="pill green">일해 본 가게</span>}{job.workAddress && <span className="pill violet">현장 근무</span>}{mkt && <span className="pill sun">{mkt}</span>}{badges.slice(0, wanted || workedHere || job.workAddress || mkt ? 1 : 2).map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
         <div className="title">{job.task}</div>
         <div className="store">{store.name}{dist ? ` · ${dist}` : job.workAddress ? ` · ${job.workAddress.split(' ').slice(0, 3).join(' ')}` : ''}{store.bizStatus === 'verified' && <span style={{ color: 'var(--leaf)', fontWeight: 700 }}> · <Icon name="shield" size={15} /> 확인된 가게</span>}</div>
         <div className="when">{dayLabel(job.date)} {timeRange(job.start, job.end)} <span className="muted" style={{ fontWeight: 500 }}>({hoursLabel(min)})</span></div>
@@ -47,7 +43,17 @@ function JobCard({ v, me }: { v: JobView; me: LatLng | null }) {
 export default function Jobs() {
   const [day, setDay] = useState<string>('all');
   const [kind, setKind] = useState<string>('all');
-  const week = useData(() => api.listJobs(session.seniorId, plus(0), plus(6)), []);
+  const loaded = useData(() => api.listJobs(session.seniorId, plus(0), plus(6)), []);
+  const profile = useData(() => (session.guest || session.role === 'owner' ? Promise.resolve(undefined) : api.myProfile(session.seniorId)), []);
+  const [picked, setPicked] = useState<City | 'all' | null>(() => (localStorage.getItem(CITY_KEY) as City | 'all' | null));
+  // 고른 적이 없으면 내가 사는 도시부터 보여요
+  const city: City | 'all' = picked ?? cityOf(profile?.district ?? '') ?? 'all';
+  const pickCity = (c: City | 'all') => { localStorage.setItem(CITY_KEY, c); setPicked(c); };
+  // 이미 시작한 일은 신청할 수 없으니 빼요
+  const open = loaded?.filter((v) => startOf(v.job.date, v.job.start) > new Date());
+  const week = open?.filter((v) => inCity(city, workPlace(v.job, v.store).address, v.job.workAddress ? null : v.store.marketId));
+  const wants = new Set((profile?.wantedTasks ?? []).map(taskKind));
+  const isWanted = (v: JobView) => wants.has(taskKind(v.job.task));
   const [me, setMe] = useState<LatLng | null>(savedPosition);
   const [locMsg, setLocMsg] = useState('');
   const locate = () => {
@@ -59,7 +65,8 @@ export default function Jobs() {
     if (me) refreshPosition().then(setMe).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const near = (list?: JobView[]) => list && sortByDistance(list, me, (v) => workPlace(v.job, v.store));
+  // 위치를 알면 가까운 순, 모르면 관심 업무 먼저
+  const near = (list?: JobView[]) => list && (me ? sortByDistance(list, me, (v) => workPlace(v.job, v.store)) : [...list.filter(isWanted), ...list.filter((v) => !isWanted(v))]);
   const days = Array.from({ length: 7 }, (_, i) => plus(i));
   const count = (d: string) => week?.filter((v) => v.job.date === d).length ?? 0;
   const todays = near(week?.filter((v) => v.job.date === plus(0)));
@@ -86,6 +93,9 @@ export default function Jobs() {
 
       <div className="body" style={{ paddingTop: 18 }}>
         <div className="section-title"><h2>{todays?.length ? `오늘 바로 할 수 있는 일 ${todays.length}건` : '일자리'}</h2><span>{shown ? `모두 ${shown.length}건` : ''}</span></div>
+        <div className="seg3" role="group" aria-label="지역">
+          {(['all', ...CITIES] as const).map((c) => <button key={c} type="button" aria-pressed={city === c} onClick={() => pickCity(c)}>{c === 'all' ? '전체 지역' : c}</button>)}
+        </div>
         <div className="scroll-x" role="group" aria-label="날짜">
           <button type="button" className="daychip" aria-pressed={day === 'all'} onClick={() => setDay('all')}>
             <span className="d">전체</span><span className="w">7일</span>
@@ -118,14 +128,16 @@ export default function Jobs() {
             <Icon name="chev" />
           </Link>
         )}
+        {!shown && <Skeleton />}
         {shown?.length === 0 && (
           <div className="empty">
             <DayScene small />
             <b style={{ color: 'var(--ink)' }}>조건에 맞는 일이 아직 없어요</b>
-            <span className="small">다른 날짜나 업무를 골라 보세요. 새 공고가 올라오면 알려 드릴게요.</span>
+            <span className="small">다른 날짜나 업무를 골라 보세요.</span>
+            {!!open?.length && <button type="button" className="ghost" onClick={() => { pickCity('all'); setDay('all'); setKind('all'); }}>모든 일 {open.length}건 보기</button>}
           </div>
         )}
-        {shown?.map((v) => <JobCard key={v.job.id} v={v} me={me} />)}
+        {shown?.map((v) => <JobCard key={v.job.id} v={v} me={me} wanted={isWanted(v)} />)}
 
         {shown && shown.length > 0 && <CoupangBanner where="jobs" />}
 

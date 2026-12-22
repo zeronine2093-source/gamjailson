@@ -1,4 +1,5 @@
 import type React from 'react';
+import { AGES, CATS, MAX_WANTS, REGIONS, WANTS, phoneOk as isPhone } from '../domain/options';
 import { toKorean } from '../data/errors';
 import { formatBizNo, normalizeBizNo, validBizNo } from '../domain/bizno';
 import { useEffect, useState } from 'react';
@@ -14,15 +15,6 @@ import { DISCLOSURE } from '../domain/disclosure';
 import { Icon, TaskIcon, useOnce } from '../components/ui';
 import { ConsentList, allConsented } from './Legal';
 import { TERMS_VERSION } from '../legal/docs';
-
-// 주 대상은 시니어지만 나이 제한은 두지 않아요 (만 18세 이상).
-const AGES = ['20대 이하 (만 18세 이상)', '30대', '40대', '50대', '60대', '70세 이상'];
-const REGIONS: Record<string, string[]> = {
-  서울: ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'],
-  대구: ['중구', '동구', '서구', '남구', '북구', '수성구', '달서구', '달성군', '군위군'],
-};
-const CATS: [string, string][] = [['한식·일반 식당', '주방'], ['분식·패스트푸드', '주방'], ['카페·베이커리', '서빙'], ['급식소·구내식당', '급식'], ['반찬가게·도시락', '재료'], ['시장·도소매 가게', '매장'], ['인테리어·시공', '현장'], ['물류·창고', '운반'], ['그 밖의 업종', '기타']];
-const WANTS = ['주방 보조', '설거지', '홀 서빙', '급식 배식', '매장 보조', '현장 보조', '짐 운반', '청소·정리'];
 
 /** 카카오 로그인 후 처음 한 번: 어르신/사장님 정보 */
 export default function Onboard() {
@@ -48,7 +40,7 @@ export default function Onboard() {
   }, []);
   useTossBack(step > 0, () => setStep((n) => Math.max(0, n - 1)));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const phoneOk = /^010-?\d{4}-?\d{4}$/.test(f.phone.trim());
+  const phoneOk = isPhone(f.phone);
 
   async function save() {
     setErr('');
@@ -93,7 +85,7 @@ export default function Onboard() {
   const last = step === steps;
   const accent = role === 'owner' ? 'var(--owner)' : 'var(--main)';
   const tint = role === 'owner' ? 'var(--owner-tint)' : 'var(--main-tint)';
-  const pick = (t: string) => setTasks(tasks.includes(t) ? tasks.filter((x) => x !== t) : tasks.length < 3 ? [...tasks, t] : tasks);
+  const pick = (t: string) => setTasks(tasks.includes(t) ? tasks.filter((x) => x !== t) : tasks.length < MAX_WANTS ? [...tasks, t] : tasks);
   const tile = (on: boolean): React.CSSProperties => ({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 104, borderRadius: 22, border: `2px solid ${on ? accent : 'var(--line)'}`, background: on ? tint : 'var(--paper)', fontWeight: 700, fontSize: 16, cursor: 'pointer', boxShadow: on ? 'none' : 'var(--sh-1)' });
   const Title = ({ t, sub }: { t: React.ReactNode; sub?: string }) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '6px 2px 6px' }}>
@@ -160,7 +152,7 @@ export default function Onboard() {
 
         {step === 3 && role === 'senior' && (
           <>
-            <Title t={<>어떤 일에<br />관심이 있으세요?</>} sub="고른 일을 먼저 보여 드려요. (최대 3개)" />
+            <Title t={<>어떤 일에<br />관심이 있으세요?</>} sub="고른 일은 목록에 '관심 업무'라고 표시해 드려요. (최대 3개)" />
             <div className="grid2">
               {WANTS.map((t) => (
                 <button key={t} type="button" onClick={() => pick(t)} style={tile(tasks.includes(t))} aria-pressed={tasks.includes(t)}>

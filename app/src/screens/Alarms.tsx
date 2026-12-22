@@ -8,7 +8,7 @@ import type { Role } from '../domain/types';
 const ICON: Record<string, string> = {
   confirmed: '🎉', auto_confirmed: '🎉', new_applicant: '🙋', unconfirmed: '😢', cancelled: '↩️',
   checked_in: '✅', checked_out: '🏠', late: '⏰', confirm_hours: '📝', completed: '💰', no_show: '⚠️',
-  job_changed: '✏️', remind_tomorrow: '📅', remind_soon: '⏰', hire_proposal: '🤝',
+  job_changed: '✏️', remind_tomorrow: '📅', remind_soon: '⏰', hire_proposal: '🤝', hire_answer: '🤝', job_closed: '📭',
   report_new: '📮', report_reply: '💬', excused: '🧹', suspension: '⛔',
 };
 

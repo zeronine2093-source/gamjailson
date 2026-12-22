@@ -3,9 +3,8 @@
 //    (근로기준법상 일용직도 근로조건을 서면으로 주어야 해요)
 // 2) 일용근로소득 원천징수 계산 + 월별 지급명세서 자료 (홈택스 제출용 정리)
 // 세법 수치는 2026년 기준. 해마다 확인 필요. 세무사 검토 전 참고용.
-import { workPlace } from './place';
 import { jobPay, minutesBetween } from './fees';
-import type { Job, SeniorProfile, Store } from './types';
+import type { ContractSnapshot, Job, SeniorProfile, Store } from './types';
 
 export const DAILY_DEDUCTION = 150_000; // 일 15만 원 근로소득공제
 export const DAILY_TAX_RATE = 0.06;
@@ -32,10 +31,24 @@ export interface DailyContract {
   clauses: string[];
 }
 
-export function dailyContract(job: Job, store: Store, senior: Pick<SeniorProfile, 'name'>): DailyContract {
+/** 법정 휴게: 4시간 이상 30분, 8시간 이상 1시간 */
+export const breakMinutes = (minutes: number) => (minutes >= 480 ? 60 : minutes >= 240 ? 30 : 0);
+
+type ContractJob = Pick<Job, 'task' | 'date' | 'start' | 'end' | 'hourlyWage' | 'fivePlus' | 'workAddress'>;
+
+export function snapshotOf(job: ContractJob, store: Pick<Store, 'name' | 'address'>, worker: string): ContractSnapshot {
+  return { store: store.name, address: store.address, worker, task: job.task, date: job.date, start: job.start, end: job.end, wage: job.hourlyWage, fivePlus: !!job.fivePlus, workAddress: job.workAddress };
+}
+
+/** 동의한 그때의 내용으로 만든 계약서 */
+export function contractFrom(c: ContractSnapshot): DailyContract {
+  return dailyContract({ task: c.task, date: c.date, start: c.start, end: c.end, hourlyWage: c.wage, fivePlus: c.fivePlus, workAddress: c.workAddress ?? undefined }, { name: c.store, address: c.address }, { name: c.worker });
+}
+
+export function dailyContract(job: ContractJob, store: Pick<Store, 'name' | 'address'>, senior: Pick<SeniorProfile, 'name'>): DailyContract {
   const min = minutesBetween(job.start, job.end);
   const wage = jobPay(job);
-  const breakMin = min >= 480 ? 60 : min >= 240 ? 30 : 0; // 4시간 이상 30분, 8시간 이상 1시간 휴게
+  const breakMin = breakMinutes(min);
   return {
     title: '일용 근로계약서',
     rows: [
@@ -44,7 +57,7 @@ export function dailyContract(job: Job, store: Store, senior: Pick<SeniorProfile
       ['근무일', job.date],
       ['근무 시간', `${job.start} ~ ${job.end}${breakMin ? ` (휴게 ${breakMin}분 포함)` : ''}`],
       ['하는 일', job.task],
-      ['일하는 곳', workPlace(job, store).address],
+      ['일하는 곳', (job.workAddress || store.address)],
       ['임금', `시급 ${job.hourlyWage.toLocaleString('ko-KR')}원, 이날 합계 ${wage.toLocaleString('ko-KR')}원${job.fivePlus ? ' (5인 이상 사업장: 야간·연장 50% 가산 포함)' : ''}`],
       ['지급', '근무 당일, 근로자 본인 계좌로 전액'],
     ],
@@ -80,7 +93,13 @@ export function monthlyStatement(shifts: { seniorId: string; seniorName: string;
   return [...by.values()];
 }
 
+/** 엑셀이 수식으로 실행하지 않게, 쉼표가 칸을 밀지 않게 */
+const csvText = (s: string) => {
+  const safe = /^[=+@\-\t\r]/.test(s) ? `'${s}` : s;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
 export function statementCsv(month: string, rows: StatementRow[]): string {
   const head = '귀속월,성명,근무일수,지급총액,소득세,지방소득세';
-  return [head, ...rows.map((r) => [month, r.seniorName, r.workDays, r.totalWage, r.incomeTax, r.localTax].join(','))].join('\n');
+  return [head, ...rows.map((r) => [month, csvText(r.seniorName), r.workDays, r.totalWage, r.incomeTax, r.localTax].join(','))].join('\n');
 }

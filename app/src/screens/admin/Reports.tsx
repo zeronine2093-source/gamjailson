@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { kstTime } from '../../domain/kst';
 import { supabase } from '../../data/supabase';
 import { toKorean } from '../../data/errors';
 import { REPORT_STATUS_LABEL, type ReportStatus } from '../../domain/report';
@@ -13,7 +14,7 @@ type Strike = { application_id: string; kind: string; at: string; place: string;
 
 const ROLE: Record<string, string> = { senior: '일하는 분', owner: '사장님', admin: '운영자' };
 const KIND: Record<string, string> = { no_show: '노쇼', very_late: '3시간 안 취소(노쇼)', late: '늦은 취소' };
-const day = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const day = (iso: string) => kstTime(iso);
 
 /** 운영자 신고함: 신고·문의 처리, 답변, 기록 지우기, 이용 정지 */
 export default function AdminReports() {

@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { api } from '../data';
+import { cameFrom } from './ScrollManager';
 import { clearLoadFailure, reportLoadFailure } from '../data/loadFailures';
-import { kstDate } from '../domain/kst';
+import { kstClock, kstDate } from '../domain/kst';
+
+// 앱을 잠깐 내렸다가 돌아오면 새로 불러와요 (확정·지원 소식이 늦게 보이지 않게)
+const STALE_MS = 20_000;
+const reloads = new Set<() => void>();
+let hiddenAt = 0;
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > STALE_MS) [...reloads].forEach((run) => run());
+  });
+}
 
 /** api 를 부르고, 데이터가 바뀌면 다시 불러오는 훅 */
 export function useData<T>(load: () => Promise<T>, deps: unknown[] = []): T | undefined {
@@ -20,8 +32,10 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[] = []): T | un
     };
     run();
     const off = api.subscribe(run);
+    reloads.add(run);
     return () => {
       alive = false;
+      reloads.delete(run);
       clearLoadFailure(run);
       off();
     };
@@ -48,6 +62,20 @@ export function useOnce(): [boolean, (work: () => Promise<void>) => Promise<void
   return [busy, run];
 }
 
+/** 불러오는 동안: 회색 칸 (글자가 갑자기 튀어나오지 않게) */
+export function Skeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <span className="sr-only">불러오는 중</span>
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton" />)}
+    </div>
+  );
+}
+
+export function Loading({ owner, back }: { owner?: boolean; back?: [string, string] }) {
+  return <div className={`phone${owner ? ' owner' : ''}`}><div className="body" style={{ paddingTop: back ? 84 : 28 }}>{back && <Back to={back[0]}>{back[1]}</Back>}<Skeleton /></div></div>;
+}
+
 const Chevron = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true">
     <path d="M15 5l-7 7 7 7" />
@@ -55,8 +83,10 @@ const Chevron = () => (
 );
 
 export function Back({ to, children }: { to: string; children: ReactNode }) {
+  const nav = useNavigate();
   return (
-    <Link className="back" to={to}>
+    // 바로 앞 화면이 그 화면이면 진짜 뒤로 가요: 보던 자리로 돌아가고 기록도 쌓이지 않아요
+    <Link className="back" to={to} onClick={(e) => { if (cameFrom(to)) { e.preventDefault(); nav(-1); } }}>
       <Chevron />
       {children}
     </Link>
@@ -122,8 +152,7 @@ export function dayLabel(date: string) {
 
 export function clock(iso?: string) {
   if (!iso) return '';
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return kstClock(iso);
 }
 
 /* ---------- 업무별 아이콘·색 ---------- */

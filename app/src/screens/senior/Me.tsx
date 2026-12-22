@@ -1,11 +1,11 @@
 import { isToss } from '../../platform';
 import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
-import { kstMonth } from '../../domain/kst';
+import { kstMonth, kstTime } from '../../domain/kst';
 import { resetMock } from '../../data/mockApi';
 import { won } from '../../domain/fees';
 import AccountCard from '../../components/AccountCard';
-import { Icon, TabBar, TaskIcon, seniorTabs, useData } from '../../components/ui';
+import { Icon, TabBar, TaskIcon, seniorTabs, useData, useOnce } from '../../components/ui';
 import { CoupangBanner } from '../../components/CoupangBanner';
 import { myIdentity } from '../../data/identity';
 
@@ -14,8 +14,11 @@ export default function Me() {
   const earn = useData(() => api.myEarnings(session.seniorId, month), []);
   const rec = useData(() => api.myRecord(session.seniorId), []);
   const pen = useData(() => api.myPenalty(session.seniorId), []);
+  const hires = useData(() => api.myHireProposals(session.seniorId), []);
+  const profile = useData(() => api.myProfile(session.seniorId), []);
+  const [busy, once] = useOnce();
   const idv = useData(() => myIdentity().catch(() => null), []);
-  const until = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const until = kstTime;
 
   const stats: [string, string][] = [
     ['일한 횟수', rec ? `${rec.worked}번` : '…'],
@@ -28,7 +31,7 @@ export default function Me() {
     <div className="phone">
       <div className="top sun" style={{ paddingBottom: 22 }}>
         <div className="row">
-          <h1>내 정보</h1>
+          <h1>{profile?.name ? `${profile.name} 님` : '내 정보'}</h1>
           <span className="pill" style={{ background: 'rgba(255,255,255,.7)', padding: '6px 12px' }}><Icon name="shield" size={14} />기록은 내 것</span>
         </div>
         <div className="card" style={{ marginTop: 8, gap: 12 }}>
@@ -48,6 +51,18 @@ export default function Me() {
       </div>
 
       <div className="body">
+        {hires?.filter((h) => h.status !== 'declined').map((h) => (
+          <div key={h.id} className="card on">
+            <b>{h.status === 'accepted' ? `${h.storeName}에 좋다고 답했어요` : `${h.storeName}에서 정식으로 함께 일하자고 해요`}</b>
+            <div className="small">{h.status === 'accepted' ? '사장님이 전화로 일하는 날과 급여를 정하러 연락할 거예요.' : '좋다고 답하면 사장님이 전화로 일하는 날과 급여를 의논해요. 답한다고 바로 채용되는 것은 아니에요.'}</div>
+            {h.status === 'proposed' && (
+              <div className="grid2">
+                <button className="ghost" type="button" disabled={busy} onClick={() => once(() => api.respondHire(h.id, false))}>이번엔 어려워요</button>
+                <button className="ghost" type="button" disabled={busy} style={{ borderColor: 'var(--main)', color: 'var(--main)' }} onClick={() => once(() => api.respondHire(h.id, true))}>좋아요</button>
+              </div>
+            )}
+          </div>
+        ))}
         {pen && (pen.blockedUntil || pen.suspendedUntil || pen.strikes > 0 || pen.lateCancels > 0) && (
           <div className="card" style={{ background: 'var(--sun-tint)', border: 'none' }}>
             <b>{pen.suspendedUntil ? `운영자가 ${until(pen.suspendedUntil)}까지 이용을 멈췄어요` : pen.blockedUntil ? `${until(pen.blockedUntil)}까지 신청할 수 없어요` : '최근 30일에 노쇼·늦은 취소가 있어요'}</b>
@@ -88,7 +103,7 @@ export default function Me() {
         )}
 
         <div className="card" style={{ padding: '6px 4px' }}>
-          {([['/alarms?r=senior', '알림·휴대폰 알림 설정', 'bolt'], ['/s/shifts', '근로계약서·내 일정', 'clock'], ['/s/jobs', '일자리 둘러보기', 'pin']] as const).map(([to, l, ic]) => (
+          {([['/my-info', '내 정보 고치기', 'people'], ['/alarms?r=senior', '알림·휴대폰 알림 설정', 'bolt'], ['/s/shifts', '지난 일·근로계약서', 'clock'], ['/s/jobs', '일자리 둘러보기', 'pin']] as const).map(([to, l, ic]) => (
             <Link key={l} to={to} className="row" style={{ minHeight: 54, padding: '0 14px', textDecoration: 'none' }}>
               <span style={{ display: 'flex', gap: 12, alignItems: 'center', fontWeight: 700 }}><Icon name={ic} size={20} />{l}</span>
               <Icon name="chev" />

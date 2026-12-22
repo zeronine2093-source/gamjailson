@@ -22,9 +22,12 @@ export function seed() {
     { id: 'job-4', storeId: 'store-4', task: '매장 보조(진열·포장)', date: d, start: '14:30', end: '17:30', headcount: 1, hourlyWage: 11200, note: '반찬 포장과 진열을 도와주세요.', status: 'open', todos: ['상품 진열', '포장'] },
     { id: 'job-5', storeId: 'store-5', task: '현장 보조(인테리어·시공)', date: d, start: '08:00', end: '17:00', headcount: 2, hourlyWage: 13000, note: '안전화는 저희가 빌려 드려요. 점심 제공.', status: 'open', todos: ['자재 나르기', '현장 청소'], workAddress: '대구 수성구 범어동 ○○아파트', workLat: 35.859, workLng: 128.625 },
     { id: 'job-3', storeId: 'store-3', task: '설거지', date: d, start: '17:00', end: '21:00', headcount: 1, hourlyWage: 11500, note: '저녁 식사 드려요.', status: 'open' },
+    // 밤에 열어 봐도 볼 일이 있게 내일·모레 일도 넣어요
+    { id: 'job-6', storeId: 'store-3', task: '홀 서빙', date: daysAgo(-1), start: '11:00', end: '15:00', headcount: 2, hourlyWage: 11500, note: '점심 식사 드려요.', status: 'open', todos: ['주문 받기', '상 치우기'] },
+    { id: 'job-7', storeId: 'store-5', task: '짐 운반·상하차', date: daysAgo(-2), start: '09:00', end: '13:00', headcount: 1, hourlyWage: 14000, note: '장갑은 드려요.', status: 'open' },
   ];
   const seniors: SeniorProfile[] = [
-    { id: 'sen-1', name: '김○자', ageBand: '60~64세', district: '마포구', experience: '식당 주방 10년, 단체 급식 경험', phone: '010-2345-6789' },
+    { id: 'sen-1', name: '김○자', ageBand: '60~64세', district: '서울 마포구', wantedTasks: ['주방 보조', '설거지'], experience: '식당 주방 10년, 단체 급식 경험', phone: '010-2345-6789' },
     { id: 'sen-2', name: '박○수', ageBand: '60~64세', district: '마포구', experience: '회사 구내식당 조리 5년', phone: '010-3456-7890' },
     { id: 'sen-3', name: '이○희', ageBand: '65~69세', district: '마포구', experience: '분식집 운영 8년', phone: '010-4567-8901' },
     { id: 'sen-9', name: '정○호', ageBand: '55~59세', district: '마포구', experience: '물류 창고 6년', phone: '010-5678-9012' },
