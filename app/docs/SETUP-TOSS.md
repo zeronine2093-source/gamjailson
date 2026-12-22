@@ -6,10 +6,13 @@
 > **지금 막힌 것 (2026-12-22)**: 콘솔이 "생활서비스 중개 관련 서비스는 오픈 준비 중"이라고 안내해요. 토스 답변을 받기 전에는 검토 요청을 하지 않아요.
 > 서비스 설명을 다르게 적어서 심사를 통과하려고 하지 않아요.
 
+콘솔 첫 버전 입력값(글·이미지·카테고리)과 등록 순서는 [toss/CONSOLE.md](toss/CONSOLE.md)에 있어요.
+
 ## 1. 빌드
 
 ```sh
 npm run build:toss   # dist-toss/ 와 haruilson.ait 가 생겨요
+npm run check:toss   # 검토 요청 전 점검 (약관 사업자 정보, 남은 이름, 금지 주소, 크기)
 ```
 
 `apps-in-toss.config.ts` 의 `appName`(haruilson)은 콘솔에 등록한 값과 같아야 해요. 등록한 뒤에는 바꿀 수 없어요.
@@ -39,6 +42,8 @@ npm run build:toss   # dist-toss/ 와 haruilson.ait 가 생겨요
 
 ## 4. Supabase 설정
 
+1번과 2번의 배포는 2026-12-22에 실서버에 했어요. 2번의 Verify JWT 끄기와 3번이 남았어요.
+
 1. SQL Editor 에서 `migrations/0022_toss_login.sql` 실행
 2. Edge Function `toss-login` 배포: `index.ts` 와 `toss.ts` 두 파일, **Verify JWT 끄기**
 3. Secrets: `TOSS_MTLS_CERT`, `TOSS_MTLS_KEY`, `TOSS_DECRYPT_KEY`, `TOSS_DECRYPT_AAD`, `TOSS_UNLINK_AUTH`(아이디:비밀번호). 저장소·채팅에는 적지 않아요.
@@ -52,7 +57,8 @@ npm run build:toss   # dist-toss/ 와 haruilson.ait 가 생겨요
 
 ## 6. 남은 일
 
-- **검토 요청 전에 꼭**: `src/legal/docs.ts` 의 [대괄호] 빈칸(상호·대표자·책임자·저장 지역 등)을 채우고 '초안' 표시 떼기
+- **검토 요청 전에 꼭**: `src/legal/docs.ts` 의 `BUSINESS`(상호·대표자·주소)를 채우고 `TERMS_VERSION`·`EFFECTIVE` 올리기. '초안' 표시는 저절로 사라져요
+- 직업정보제공사업 신고, 위치기반서비스사업 신고 (toss/CONSOLE.md "검토 요청 전 확인 칸")
 - 사업자등록증 업종이 서비스와 같아야 한다는 조건 확인 (정부지원사업 자격과 함께 판단)
 - 토스 푸시(스마트 발송) 연결. 지금은 앱 안 알림함만 돼요
 - 사장님 이용료를 받기 시작하면 토스페이·인앱 결제 중 무엇인지 확인 (다른 결제 금지)

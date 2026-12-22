@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '../components/ui';
 import { useTossBack } from '../components/useTossBack';
-import { EFFECTIVE, LEGAL, LEGAL_ORDER, type LegalDoc, type LegalKey } from '../legal/docs';
+import { EFFECTIVE, IS_DRAFT, LEGAL, LEGAL_ORDER, type LegalDoc, type LegalKey } from '../legal/docs';
 
 /** 약관 본문. 링크로 보는 화면과 가입 중 펼쳐 보는 창이 같이 써요. */
 export function LegalBody({ doc }: { doc: LegalDoc }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, lineHeight: 1.6 }}>
-      <div className="pill" style={{ background: 'var(--yolk-tint)', fontSize: 14 }}>시범 운영용 초안 · 시행 {EFFECTIVE}</div>
+      <div className="pill" style={{ background: 'var(--yolk-tint)', fontSize: 14 }}>{IS_DRAFT && '시범 운영용 초안 · '}시행 {EFFECTIVE}</div>
       {doc.sections.map((s) => (
         <section key={s.h} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <h2 style={{ fontSize: 18, margin: 0 }}>{s.h}</h2>
