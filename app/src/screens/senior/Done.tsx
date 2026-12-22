@@ -5,6 +5,7 @@ import { kstMonth } from '../../domain/kst';
 import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
+import { SHORT_NOTICE_MIN, shortMinutes } from '../../domain/worked';
 import { Back, Loading, clock, hoursLabel, useData } from '../../components/ui';
 
 export const RATINGS: { id: Rating; label: string }[] = [
@@ -26,6 +27,7 @@ export default function Done() {
   const { application: a, view: { job, store } } = s;
   const min = minutesBetween(job.start, job.end);
   const wage = jobPay(job);
+  const short = shortMinutes(job, a.checkInAt, a.checkOutAt);
   const pay = payBreakdown(job.hourlyWage, job.start, job.end, job.fivePlus);
 
   return (
@@ -44,6 +46,7 @@ export default function Done() {
             <br />
             {getPayout().copy.seniorPayLine}
           </div>
+          {short > SHORT_NOTICE_MIN && <div className="small" style={{ background: 'var(--sun-tint)', borderRadius: 14, padding: '10px 14px' }}>공고 시간보다 {hoursLabel(short)} 짧게 일한 것으로 기록됐어요. 위 금액은 공고 시간대로 계산한 것이라, 실제 받을 돈은 사장님과 확인해 주세요.</div>}
           <Link to={`/report?t=application&id=${a.id}&r=senior&why=${encodeURIComponent('임금을 안 줘요')}`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700 }}>돈을 아직 못 받으셨나요? 알려 주세요</Link>
         </div>
         <div className="card" style={{ border: 'none' }}>

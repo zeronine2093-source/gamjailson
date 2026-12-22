@@ -7,7 +7,8 @@ import { conversionFee } from '../../domain/conversion';
 import { FEE_FREE, jobPay, minutesBetween, platformFee, won } from '../../domain/fees';
 import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
-import { Back, Skeleton, clock, hoursLabel, useData, useOnce } from '../../components/ui';
+import { Back, Skeleton, clock, hoursLabel, timeRange, useData, useOnce } from '../../components/ui';
+import { SHORT_NOTICE_MIN, shortMinutes } from '../../domain/worked';
 import { RATINGS } from '../senior/Done';
 import { NO_SHOW_AFTER_MIN, canMarkNoShow, startOf } from '../../domain/cancel';
 
@@ -74,6 +75,7 @@ export default function Review() {
   const fee = FEE_FREE ? 0 : platformFee(wage);
   const monthly = job.hourlyWage * 4 * 22; // 하루 4시간 × 22일 예시
   const convFee = conversionFee(monthly);
+  const short = shortMinutes(job, a.checkInAt, a.checkOutAt);
   const finished = a.status === 'completed';
   const hire = hires?.filter((h) => h.seniorId === a.seniorId).pop();
   // 거절하신 뒤 30일이 지나면 다시 제안할 수 있어요
@@ -93,11 +95,18 @@ export default function Review() {
         <h1 style={{ fontSize: 27 }}>{senior?.name} 님 근무 마무리</h1>
       </div>
       <div className="body">
-        <div className="card kv" style={{ border: 'none', display: 'grid' }}>
-          <span className="muted">근무 시간</span><b>{clock(a.checkInAt)} ~ {clock(a.checkOutAt) || '퇴근 전'} ({hoursLabel(minutes)})</b>
+        <div className="card kv" style={{ border: 'none', display: 'grid', gridTemplateColumns: '112px minmax(0,1fr)' }}>
+          <span className="muted">공고 시간</span><b>{timeRange(job.start, job.end)} ({hoursLabel(minutes)})</b>
+          <span className="muted">출퇴근</span><b>{clock(a.checkInAt)} ~ {clock(a.checkOutAt) || '퇴근 전'}</b>
           <span className="muted">{payout.copy.ownerWageLine}</span><b style={{ color: 'var(--leaf)' }}>{won(wage)}</b>
           <span className="muted">하루일손 이용료</span><b>{FEE_FREE ? '지금은 무료' : won(fee)}</b>
         </div>
+        {short > SHORT_NOTICE_MIN && (
+          <div className="card" role="status" style={{ background: 'var(--sun-tint)', boxShadow: 'none' }}>
+            <b>공고 시간보다 {hoursLabel(short)} 짧게 일하셨어요</b>
+            <div className="small">위 급여는 공고 시간대로 계산한 금액이에요. 서류함 자료에도 이 금액으로 적혀요. 실제로 드릴 금액이 다르면 먼저 전화로 서로 확인해 주세요. 잘 모르겠으면 고용노동부 1350에 물어보세요.</div>
+          </div>
+        )}
         {a.status === 'checked_in' && (
           <div className="card" role="status" style={{ background: 'var(--sun-tint)', boxShadow: 'none' }}>
             <b>아직 퇴근을 누르지 않으셨어요</b>
