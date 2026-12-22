@@ -2,11 +2,14 @@ import { isToss } from '../../platform';
 import { Link } from 'react-router-dom';
 import { api, session } from '../../data';
 import { today } from '../../data/seed';
-import { Icon, TabBar, clock, ownerTabs, useData } from '../../components/ui';
+import { addDays } from '../../domain/series';
+import { Icon, TabBar, clock, dayLabel, ownerTabs, useData } from '../../components/ui';
 import { Bell, PushCard } from '../../components/Notify';
 
 export default function Today() {
   const list = useData(() => api.todayShifts(session.storeId, today()), []);
+  // 지난 3일 근무 가운데 아직 마무리하지 않은 것 (퇴근 확인을 해야 기록과 서류에 들어가요)
+  const late = useData(() => Promise.all([1, 2, 3].map((n) => api.todayShifts(session.storeId, addDays(today(), -n)))).then((x) => x.flat().filter((v) => ['confirmed', 'checked_in', 'checked_out'].includes(v.application.status))), []);
   const jobs = useData(() => api.ownerJobs(session.storeId), []);
   const store = useData(() => api.storeInfo(session.storeId), []);
   const prog = useData(() => api.ownerProgress(session.storeId), []);
@@ -41,6 +44,22 @@ export default function Today() {
             <span><b>정식 채용 제안에 좋다고 하신 분이 있어요</b><span className="small muted" style={{ display: 'block' }}>전화로 일하는 날과 급여를 정해 주세요</span></span><Icon name="chev" />
           </Link>
         ))}
+        {!!late?.length && (
+          <div className="card" style={{ background: 'var(--sun-tint)', border: 'none' }}>
+            <b>지난 근무 {late.length}건을 마무리해 주세요</b>
+            <div className="small">확인을 마쳐야 일하신 분 기록과 지급 서류에 들어가요.</div>
+            {late.map(({ application: a, senior }) => (
+              <Link key={a.id} to={`/o/review/${a.id}`} className="row tap" style={{ borderTop: '1px solid var(--line)', paddingTop: 8, textDecoration: 'none', color: 'inherit' }}>
+                <span><b>{senior.name} 님 · {jobOf(a.jobId)?.task}</b><span className="small muted" style={{ display: 'block' }}>{jobOf(a.jobId) ? dayLabel(jobOf(a.jobId)!.date) : ''} · {a.status === 'checked_out' ? '퇴근했어요' : a.status === 'checked_in' ? '퇴근을 안 눌렀어요' : '출근 기록이 없어요'}</span></span><Icon name="chev" />
+              </Link>
+            ))}
+          </div>
+        )}
+        {store && store.lat == null && (
+          <Link to="/o/store" className="card on row" style={{ flexDirection: 'row', textDecoration: 'none' }}>
+            <span><b>가게 위치를 저장해 주세요</b><span className="small muted" style={{ display: 'block' }}>가게에 계실 때 한 번만 누르면 돼요. 그전에는 QR로만 출근할 수 있어요</span></span><Icon name="chev" />
+          </Link>
+        )}
         {showMissions && (
           <div className="card" style={{ gap: 4 }}>
             <div className="row"><h2 style={{ fontSize: 20 }}>시작 미션</h2><span className="pill orange">{doneCount}/{missions.length}</span></div>

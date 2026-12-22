@@ -79,8 +79,8 @@ export interface StoreEdit {
   name: string;
   category: string;
   address: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   /** 새로 적었을 때만 보내요. 바꾸면 사업자 확인을 다시 받아요 */
   bizNo?: string;
 }
@@ -161,6 +161,8 @@ export interface Api {
   todayShifts(storeId: string, date: string): Promise<ApplicantView[]>;
   complete(applicationId: string): Promise<Application>;
   markNoShow(applicationId: string): Promise<Application>;
+  /** 출근을 못 눌렀지만 일하신 분: 공고 시간대로 일한 것으로 기록 */
+  markAttended(applicationId: string): Promise<Application>;
   /** 정식 채용 제안 (앱 안에서 전환) */
   proposeHire(storeId: string, seniorId: string, monthlyWage: number): Promise<HireProposal>;
   hireProposals(storeId: string): Promise<HireProposal[]>;

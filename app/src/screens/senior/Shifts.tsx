@@ -89,10 +89,21 @@ export default function Shifts() {
                 <div className="small" style={{ fontWeight: 700 }}>{job.status === 'closed' ? '사장님이 공고를 내렸어요.' : '확정되지 않은 채 시작 시간이 지났어요.'} <Link to="/s/jobs" style={{ color: 'var(--main)' }}>다른 일 찾기</Link></div>
               )}
               {a.status === 'applied' && (
+                asking === a.id && !gone ? (
+                  <div style={{ background: 'var(--sun-tint)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <b>신청을 취소할까요?</b>
+                    <div className="small">기록은 남지 않아요. 다만 취소한 공고에는 다시 신청할 수 없어요.</div>
+                    <div className="grid2">
+                      <button className="ghost" type="button" onClick={() => setAsking(undefined)}>그대로 둘게요</button>
+                      <button className="ghost" type="button" style={{ borderColor: 'var(--err)', color: 'var(--err)' }} onClick={() => cancel(a.id)}>취소할게요</button>
+                    </div>
+                  </div>
+                ) : (
                 <div className="row">
                   <span className="small muted">{gone ? '' : '사장님이 확정하면 알려 드려요.'}</span>
-                  <button className="link" type="button" onClick={() => cancel(a.id, gone)}>{gone ? '목록에서 지우기' : '신청 취소'}</button>
+                  <button className="link" type="button" onClick={() => { if (gone) void cancel(a.id, true); else { setAsking(a.id); setErr(''); } }}>{gone ? '목록에서 지우기' : '신청 취소'}</button>
                 </div>
+                )
               )}
               {a.status === 'no_show' && (
                 <Link className="ghost" to={`/report?t=application&id=${a.id}&k=inquiry&r=senior`}>사정이 있었어요 · 알리기</Link>
@@ -105,7 +116,7 @@ export default function Shifts() {
                   </div>
                   {missed ? <div className="small" style={{ background: 'var(--sun-tint)', borderRadius: 14, padding: '10px 14px' }}><b>출근 기록이 없어요.</b> 일하셨다면 사장님께 전화하고, 아래 신고하기로 알려 주세요.</div>
                   : <Link className="big" to={`/s/work/${a.id}`} style={{ minHeight: 64, fontSize: 24 }}>
-                    {a.status === 'confirmed' ? '도착했어요, 출근하기' : '일하는 중 · 퇴근하기'}
+                    {a.status === 'checked_in' ? '일하는 중 · 퇴근하기' : !a.contractAgreedAt ? '근로계약서 동의하기' : startOf(job.date, job.start).getTime() - Date.now() > 30 * 60_000 ? '출근 준비 보기' : '도착했어요, 출근하기'}
                   </Link>}
                 </>
               )}

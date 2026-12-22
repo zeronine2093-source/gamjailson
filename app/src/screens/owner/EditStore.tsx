@@ -36,13 +36,19 @@ export default function EditStore() {
     void once(async () => {
       setErr('');
       try {
-        await api.updateStore(session.storeId, { name: f!.name.trim(), category: f!.category, ...(locked ? { address: loaded!.address, lat: loaded!.lat, lng: loaded!.lng } : { address: f!.address.trim(), lat: f!.lat, lng: f!.lng }), bizNo: biz.trim() ? formatBizNo(biz) : undefined });
+        await api.updateStore(session.storeId, { name: f!.name.trim(), category: f!.category, ...(locked ? { address: loaded!.address, lat: loaded!.lat ?? f!.lat, lng: loaded!.lng ?? f!.lng } : { address: f!.address.trim(), lat: f!.lat, lng: f!.lng }), bizNo: biz.trim() ? formatBizNo(biz) : undefined });
         nav('/o/jobs', { replace: true });
       } catch (e) {
         setErr(toKorean(e));
       }
     });
   }
+
+  const locBtn = (
+    <button type="button" className="ghost" style={moved ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={saveHere}>
+      <Icon name="pin" />{moved ? '새 위치를 받았어요. 아래 저장을 눌러 주세요' : loaded.lat == null ? '지금 가게에 있어요, 위치 저장' : '지금 가게에 있어요, 위치 다시 저장'}
+    </button>
+  );
 
   return (
     <div className="phone owner">
@@ -64,15 +70,14 @@ export default function EditStore() {
             <>
               <b>가게 주소</b>
               <div>{loaded.address}</div>
+              {loaded.lat == null && locBtn}
               <div className="small muted">확정된 근무가 남아 있어서 지금은 주소와 위치를 바꿀 수 없어요. 그 근무가 끝나거나 취소되면 바꿀 수 있어요.</div>
             </>
           ) : (
             <>
               <label className="field">가게 주소<input value={f.address} maxLength={120} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
-              <button type="button" className="ghost" style={moved ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={saveHere}>
-                <Icon name="pin" />{moved ? '새 위치를 받았어요' : '지금 가게에 있어요, 위치 다시 저장'}
-              </button>
-              {addressChanged && !moved
+              {locBtn}
+              {f.lat == null ? <div className="small" style={{ fontWeight: 700 }}>아직 가게 위치가 없어요. 가게에 계실 때 눌러 주세요. 그전에는 일하시는 분이 출근 QR로만 출근할 수 있어요.</div> : addressChanged && !moved
                 ? <p className="err small" style={{ margin: 0 }}>가게를 옮기셨다면 새 가게에서 위치도 다시 저장해 주세요. 그대로 두면 일하시는 분이 옛 위치에서만 출근할 수 있어요.</p>
                 : <div className="small muted">일하시는 분은 이 위치 200m 안에서 출근 버튼을 누를 수 있어요.</div>}
             </>

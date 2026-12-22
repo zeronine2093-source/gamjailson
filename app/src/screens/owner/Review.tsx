@@ -1,3 +1,4 @@
+import { toKorean } from '../../data/errors';
 import { kstClock } from '../../domain/kst';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -16,6 +17,7 @@ export default function Review() {
   const s = useData(() => api.getApplication(id), [id]);
   const people = useData(async () => (s ? api.applicants(s.application.jobId) : []), [s?.application.jobId]);
   const [rating, setRating] = useState<Rating>();
+  const [err, setErr] = useState('');
   const [paid, setPaid] = useState(false);
   const [busy, once] = useOnce();
   const hires = useData(() => api.hireProposals(session.storeId), []);
@@ -30,14 +32,23 @@ export default function Review() {
   if (a.status === 'confirmed') {
     const start = startOf(job.date, job.start);
     const ready = canMarkNoShow(start);
+    const over = startOf(job.date, job.end) <= new Date();
     const at = kstClock(new Date(start.getTime() + NO_SHOW_AFTER_MIN * 60_000));
     return (
       <div className="phone owner">
-        <div className="top dusk"><Back to="/o/today">오늘 근무</Back><h1 style={{ fontSize: 26 }}>{senior?.name} 님이 안 오셨나요?</h1></div>
+        <div className="top dusk"><Back to="/o/today">오늘 근무</Back><h1 style={{ fontSize: 26 }}>{over ? `${senior?.name ?? ''} 님, 일하러 오셨나요?` : `${senior?.name ?? ''} 님이 안 오셨나요?`}</h1></div>
         <div className="body">
-          <p style={{ margin: 0 }}>먼저 전화해 보시고, 연락이 안 되면 아래를 눌러 주세요. 노쇼 기록은 집계로만 남아요.</p>
+          {over && (
+            <div className="card" style={{ background: 'var(--leaf-tint)', border: 'none' }}>
+              <b>오셔서 일하셨어요</b>
+              <div className="small">출근 버튼을 못 누르신 것뿐이라면, 공고 시간({job.start} ~ {job.end})대로 일한 것으로 기록하고 마무리해요.</div>
+              <button className="ghost" type="button" disabled={busy} style={{ borderColor: 'var(--leaf)', color: 'var(--leaf)' }} onClick={() => once(() => api.markAttended(a.id).then(() => undefined, (e: Error) => setErr(toKorean(e))))}>일하셨어요, 마무리하기</button>
+            </div>
+          )}
+          {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
+          <p style={{ margin: 0 }}>{over ? '안 오셨다면' : '먼저 전화해 보시고, 연락이 안 되면'} 아래를 눌러 주세요. 노쇼 기록은 집계로만 남아요.</p>
           {senior?.phone && <a className="ghost" href={`tel:${senior.phone}`}>{senior.name} 님께 전화하기</a>}
-          <button className="big dusk" type="button" disabled={!ready} onClick={async () => { await api.markNoShow(a.id); nav('/o/today'); }}>안 오셨어요 (노쇼)</button>
+          <button className="big dusk" type="button" disabled={!ready || busy} onClick={() => once(async () => { await api.markNoShow(a.id); nav('/o/today'); })}>안 오셨어요 (노쇼)</button>
           {!ready && <p className="small muted" style={{ margin: 0 }}>근무 시작 30분 뒤({at})부터 누를 수 있어요. 길이 막히거나 늦을 수 있으니 조금만 기다려 주세요.</p>}
           <Link to={`/report?t=application&id=${a.id}&r=owner`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700 }}>다른 문제가 있었나요? 신고하기</Link>
         </div>
@@ -92,7 +103,7 @@ export default function Review() {
         )}
         <div className="card" style={{ border: 'none' }}>
           <h2 style={{ fontSize: 21 }}>어떠셨어요?</h2>
-          <div className="seg" role="group" aria-label="어르신 평가">
+          <div className="seg" role="group" aria-label="일하신 분 평가">
             {RATINGS.map((r) => (
               <button key={r.id} type="button" aria-pressed={rating === r.id} onClick={() => setRating(r.id)} style={{ fontSize: 18 }}>{r.label}</button>
             ))}

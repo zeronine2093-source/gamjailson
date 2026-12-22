@@ -43,7 +43,7 @@ function JobCard({ v, me, wanted }: { v: JobView; me: LatLng | null; wanted: boo
 export default function Jobs() {
   const [day, setDay] = useState<string>('all');
   const [kind, setKind] = useState<string>('all');
-  const loaded = useData(() => api.listJobs(session.seniorId, plus(0), plus(6)), []);
+  const loaded = useData(() => api.listJobs(session.seniorId, plus(0), plus(27)), []);
   const profile = useData(() => (session.guest || session.role === 'owner' ? Promise.resolve(undefined) : api.myProfile(session.seniorId)), []);
   const [picked, setPicked] = useState<City | 'all' | null>(() => (localStorage.getItem(CITY_KEY) as City | 'all' | null));
   // 고른 적이 없으면 내가 사는 도시부터 보여요
@@ -69,8 +69,9 @@ export default function Jobs() {
   const near = (list?: JobView[]) => list && (me ? sortByDistance(list, me, (v) => workPlace(v.job, v.store)) : [...list.filter(isWanted), ...list.filter((v) => !isWanted(v))]);
   const days = Array.from({ length: 7 }, (_, i) => plus(i));
   const count = (d: string) => week?.filter((v) => v.job.date === d).length ?? 0;
+  const later = week?.filter((v) => v.job.date > plus(6)).length ?? 0;
   const todays = near(week?.filter((v) => v.job.date === plus(0)));
-  const shown = near(week?.filter((v) => (day === 'all' || v.job.date === day) && (kind === 'all' || taskKind(v.job.task) === kind)));
+  const shown = near(week?.filter((v) => (day === 'all' || (day === 'later' ? v.job.date > plus(6) : v.job.date === day)) && (kind === 'all' || taskKind(v.job.task) === kind)));
 
   return (
     <div className="phone">
@@ -98,7 +99,7 @@ export default function Jobs() {
         </div>
         <div className="scroll-x" role="group" aria-label="날짜">
           <button type="button" className="daychip" aria-pressed={day === 'all'} onClick={() => setDay('all')}>
-            <span className="d">전체</span><span className="w">7일</span>
+            <span className="d">전체</span><span className="w">4주</span>
           </button>
           {days.map((d, i) => {
             const dt = new Date(d + 'T00:00:00');
@@ -111,6 +112,10 @@ export default function Jobs() {
               </button>
             );
           })}
+          <button type="button" className="daychip" aria-pressed={day === 'later'} onClick={() => setDay('later')}>
+            {later > 0 && <span className="n">{later}</span>}
+            <span className="d">그 뒤</span><span className="w">일주일 뒤</span>
+          </button>
         </div>
         <div className="scroll-x" role="group" aria-label="업무 종류">
           {TASK_FILTERS.map((f) => (
