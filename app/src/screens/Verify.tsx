@@ -74,7 +74,7 @@ export default function Verify() {
         {done ? (
           <>
             <h1 style={{ fontSize: 26 }}>본인인증이<br />끝났어요</h1>
-            <div className="muted">이제 근로계약서에 인증한 이름이 들어가요.</div>
+            <div className="muted">본인이 맞는지 확인했어요. 이제 바로 시작하시면 돼요.</div>
             {done.test && (
               <div className="card" style={{ background: 'var(--sun-tint)', borderColor: '#f6e3a6', boxShadow: 'none' }}>
                 <b>지금은 시험 인증이에요</b>
@@ -85,9 +85,9 @@ export default function Verify() {
         ) : (
           <>
             <h1 style={{ fontSize: 26 }}>가입 완료!<br />본인인증을 한 번만 해 주세요</h1>
-            <div className="muted">근로계약서를 만들고, 다른 사람이 내 이름으로 가입하지 못하게 막는 데 써요.</div>
+            <div className="muted">다른 사람이 내 이름으로 가입하지 못하게 막는 데 써요.</div>
             <div className="card" style={{ gap: 10 }}>
-              {['휴대폰으로 1분이면 끝나요', '인증한 정보는 근로계약서에만 쓰여요', owner ? '인증한 사장님 공고에는 "본인인증" 표시가 붙어요' : '인증하면 사장님이 더 믿고 확정해요'].map((t) => (
+              {['휴대폰으로 1분이면 끝나요', '만 18세 이상인지, 한 사람이 여러 번 가입하지 않았는지 확인해요', '인증한 정보는 다른 회원에게 보이지 않아요'].map((t) => (
                 <div key={t} style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span style={{ color: 'var(--leaf)' }}><Icon name="shield" size={18} /></span>{t}</div>
               ))}
             </div>

@@ -58,3 +58,6 @@ psql -q -d gt -f supabase/tests/review-fixes.sql
 ```sh
 psql -q -d gt -f supabase/tests/takedown.sql
 ```
+
+## live-api.sh
+`supabaseApi` 를 진짜 Postgres와 PostgREST 위에서 가입부터 공고·신청·확정·계약·신고까지 써 봐요. 0022까지만 적용한 DB와 모두 적용한 DB 두 벌로 돌려서, 새 migration을 적용하기 전에도 앱이 도는지 같이 확인해요. 실서버에는 접속하지 않아요.

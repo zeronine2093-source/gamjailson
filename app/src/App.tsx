@@ -33,6 +33,8 @@ import Docs from './screens/owner/Docs';
 import EditStore from './screens/owner/EditStore';
 import EditProfile from './screens/EditProfile';
 import Contract from './screens/Contract';
+import WrongRole from './screens/WrongRole';
+import { wrongRole } from './domain/access';
 import ScrollManager from './components/ScrollManager';
 
 // HashRouter: 무료 정적 호스팅(GitHub Pages 등)에서 새로고침해도 404가 안 나요.
@@ -159,6 +161,9 @@ function PreviewWatcher() {
 }
 
 function AppRoutes() {
+  const loc = useLocation();
+  const wrong = live && !session.preview && !session.guest ? wrongRole(session.role, loc.pathname) : null;
+  if (wrong) return <WrongRole role={wrong} />;
   return (
     <Routes>
       <Route path="/onboard" element={<Onboard />} />

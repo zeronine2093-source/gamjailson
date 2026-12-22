@@ -7,7 +7,7 @@ import { Bell } from '../../components/Notify';
 import { isoDate } from '../../data/seed';
 import { marketName } from '../../domain/markets';
 import { jobPay, minutesBetween, won } from '../../domain/fees';
-import { Icon, Skeleton, TASK_FILTERS, TabBar, TaskIcon, dayLabel, hoursLabel, jobBadges, seniorTabs, taskKind, timeRange, useData } from '../../components/ui';
+import { Icon, Skeleton, TASK_FILTERS, TabBar, TaskIcon, dayLabel, hoursLabel, jobBadges, ownerTabs, seniorTabs, taskKind, timeRange, useData } from '../../components/ui';
 import type { JobView } from '../../data/api';
 import { sortByDistance, type LatLng } from '../../domain/geo';
 import { startOf } from '../../domain/cancel';
@@ -146,12 +146,13 @@ export default function Jobs() {
 
         {shown && shown.length > 0 && <CoupangBanner where="jobs" />}
 
-        <Link to="/o/post" className="owner-cta">
+        {/* 이미 일하는 분으로 가입했으면 사장님 화면을 쓸 수 없으니 보여 주지 않아요 */}
+        {(!live || session.preview || session.guest) && <Link to="/o/post" className="owner-cta">
           <span>사장님이세요? <span style={{ fontWeight: 500 }}>3분이면 공고를 올려요</span></span>
           <Icon name="chev" size={22} />
-        </Link>
+        </Link>}
       </div>
-      <TabBar items={seniorTabs} />
+      <TabBar items={live && !session.preview && session.role === 'owner' ? ownerTabs : seniorTabs} />
     </div>
   );
 }
