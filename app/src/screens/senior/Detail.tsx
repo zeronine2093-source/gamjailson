@@ -10,7 +10,7 @@ import { startOf } from '../../domain/cancel';
 import { breakMinutes } from '../../domain/documents';
 import { savedPosition } from '../../data/position';
 import { distanceText, mapUrl, workPlace } from '../../domain/place';
-import { api, needsLogin, session } from '../../data';
+import { api, live, needsLogin, session } from '../../data';
 import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { getPayout } from '../../payment';
 import { PushCard } from '../../components/Notify';
@@ -32,7 +32,8 @@ function JobDetail({ id }: { id: string }) {
   const [err, setErr] = useState('');
   const [result, setResult] = useState<Application | null>(null);
   const sameDay = useData(() => (v ? api.listJobs(session.seniorId, v.job.date, v.job.date) : Promise.resolve([])), [v?.job.id]);
-  const mine = useData(() => (session.guest ? Promise.resolve([]) : api.myShifts(session.seniorId)), []);
+  const mine = useData(() => (session.guest || session.role === 'owner' ? Promise.resolve([]) : api.myShifts(session.seniorId)), []);
+  const isOwner = live && !session.preview && session.role === 'owner';
   if (v === undefined) return <Loading />;
   if (v === null) return (
     <div className="phone">
@@ -218,7 +219,9 @@ function JobDetail({ id }: { id: string }) {
         {!session.guest && <Link to={`/report?t=job&id=${job.id}&r=senior`} className="small center tap" style={{ justifyContent: 'center', color: 'var(--soft)', fontWeight: 700 }}>이 공고가 이상해요 · 신고하기</Link>}
       </div>
       <div className="foot">
-        {applied ? (
+        {isOwner ? (
+          <div className="center" role="status" style={{ fontWeight: 700 }}>사장님 계정이라 신청은 할 수 없어요</div>
+        ) : applied ? (
           <button className="big" type="button" onClick={() => nav('/s/shifts')}>신청했어요 · 내 일정 보기</button>
         ) : shut ? (
           <>
@@ -235,7 +238,7 @@ function JobDetail({ id }: { id: string }) {
             {session.guest ? '로그인하고 신청하기' : '이 일 할게요'}
           </button>
         )}
-        {!shut && !applied && !clashFixed && <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>}
+        {!isOwner && !shut && !applied && !clashFixed && <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>}
       </div>
     </div>
   );

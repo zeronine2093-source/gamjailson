@@ -38,7 +38,7 @@ export default function Me() {
           <div className="row">
             <b>내 일 기록</b>
           </div>
-          <div className="grid2" style={{ gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 4 }}>
+          <div className="stats4">
             {stats.map(([l, v]) => (
               <div key={l} style={{ textAlign: 'center' }}>
                 <div style={{ fontWeight: 800, fontSize: 20 }}>{v}</div>
