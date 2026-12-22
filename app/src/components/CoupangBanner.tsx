@@ -17,6 +17,7 @@ export function coupangSrc(id: string, tracking: string, width = 320, height = 1
 }
 
 export function CoupangBanner({ where }: { where: string }) {
+  if (__TOSS__) return null; // 앱인토스는 토스 광고만 허용해요
   const ready = !!(ID && TRACKING);
   // 공개 링크에는 코드가 들어오기 전까지 빈 광고 칸을 보이지 않아요. (개발 화면에서만 자리 표시)
   if (!ready && !import.meta.env.DEV) return null;

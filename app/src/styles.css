@@ -237,3 +237,8 @@ textarea{border-radius:14px!important;font-family:var(--sans)}
 .ad-head { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: var(--faint); }
 .ad-tag { flex: none; font-size: 12px; font-weight: 700; color: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
 .ad-empty { height: 100px; display: grid; place-items: center; border: 2px dashed var(--line); border-radius: 12px; color: var(--faint); font-size: 15px; }
+
+/* 토스 앱인토스: 뒤로 가기는 토스 위쪽 바에 있어서 우리 버튼은 숨기고, 아래 탭은 떠 있는 모양 (검수 기준) */
+[data-platform=toss] .back { display: none !important; }
+[data-platform=toss] .tabbar { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0 12px calc(10px + env(safe-area-inset-bottom)); padding: 6px 8px; border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--sh-2); }
+[data-platform=toss] .tabbar a.active::before { display: none; }

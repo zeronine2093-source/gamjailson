@@ -1,3 +1,4 @@
+import { locate } from '../../data/position';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { siteFirstCategory } from '../../domain/place';
@@ -67,10 +68,9 @@ export default function Post() {
     if (st && d.site === undefined && !editId && !copyId) setD((x) => ({ ...x, site: siteFirstCategory(st.category) }));
   }, [st]); // eslint-disable-line react-hooks/exhaustive-deps
   function saveHere() {
-    navigator.geolocation.getCurrentPosition(
-      (p) => setD((x) => ({ ...x, workLat: p.coords.latitude, workLng: p.coords.longitude })),
+    locate({ enableHighAccuracy: true, timeout: 10_000 }).then(
+      (p) => setD((x) => ({ ...x, workLat: p.lat, workLng: p.lng })),
       () => setSaveErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'),
-      { enableHighAccuracy: true, timeout: 10_000 },
     );
   }
   const min = minutesBetween(d.start, d.end);

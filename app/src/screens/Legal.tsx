@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '../components/ui';
+import { useTossBack } from '../components/useTossBack';
 import { EFFECTIVE, LEGAL, LEGAL_ORDER, type LegalDoc, type LegalKey } from '../legal/docs';
 
 /** 약관 본문. 링크로 보는 화면과 가입 중 펼쳐 보는 창이 같이 써요. */
@@ -45,6 +46,7 @@ export function LegalSheet({ k, onClose }: { k: LegalKey; onClose: () => void })
   const doc = LEGAL[k];
   const close = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
+  useTossBack(true, onClose);
   onCloseRef.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

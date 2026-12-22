@@ -1,3 +1,4 @@
+import { locate } from './position';
 import { AppError } from './errors';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { HireProposal } from '../domain/conversion';
@@ -90,8 +91,8 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     async checkIn(id, method) {
       // 위치 확인은 서버에서 다시 함. QR은 가게 비밀값이 필요 (TODO: 카메라 스캔)
       if (method === 'qr') throw new Error('QR 출근은 아직 준비 중이에요');
-      const pos = await new Promise<GeolocationPosition>((ok, fail) => navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 10_000 }));
-      await mutate('check_in', { p_app: id, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude });
+      const pos = await locate({ enableHighAccuracy: true, timeout: 10_000 });
+      await mutate('check_in', { p_app: id, p_lat: pos.lat, p_lng: pos.lng });
       return getAppRow(id);
     },
     async undoCheckIn(id) { await mutate('undo_check_in', { p_app: id }); return getAppRow(id); },

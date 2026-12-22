@@ -5,6 +5,7 @@ import { toKorean } from '../data/errors';
 import { resetMock } from '../data/mockApi';
 import { Back, Icon } from '../components/ui';
 import { REQUEST_FORM } from '../legal/docs';
+import { isToss } from '../platform';
 
 /** 회원 탈퇴: 스토어(구글·애플) 규정상 앱 안에서 바로 할 수 있어야 해요 */
 export default function Withdraw() {
@@ -44,7 +45,7 @@ export default function Withdraw() {
     );
   }
 
-  const gone = ['로그인 계정과 카카오 연결', '휴대폰 번호', owner ? '앞으로의 공고 (모두 마감돼요)' : '나이대·사는 곳·관심 일·해 본 일', '확정 전 신청과 정식 채용 제안'];
+  const gone = [isToss ? '로그인 계정과 토스 연결' : '로그인 계정과 카카오 연결', '휴대폰 번호', owner ? '앞으로의 공고 (모두 마감돼요)' : '나이대·사는 곳·관심 일·해 본 일', '확정 전 신청과 정식 채용 제안'];
   const kept = ['근로계약서·출퇴근·급여 기록과 거기 적힌 이름은 근로기준법에 따라 3년 보관한 뒤 지워요', '평가는 누가 남겼는지 모르는 집계로만 남아요'];
 
   return (

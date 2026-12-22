@@ -4,6 +4,10 @@ import { api, session } from '../../data';
 import { MIN_HOURLY_WAGE } from '../../domain/wage';
 import { won } from '../../domain/fees';
 import { Back, useData } from '../../components/ui';
+import { isToss } from '../../platform';
+
+// 토스 안에서도 웹과 같은 QR을 만들어요 (한 장으로 카메라·토스 모두 출근)
+const publicUrl = isToss ? import.meta.env.VITE_PUBLIC_URL : `${location.origin}${location.pathname}`;
 
 const MONTH_HOURS = 209; // 주 40시간 + 주휴 8시간 기준 월 소정근로시간
 
@@ -25,10 +29,16 @@ export default function QrPrint() {
       setBusy(false);
     }
   }
-  const url = secret ? `${location.origin}${location.pathname}#/s/qr?c=${session.storeId}&k=${secret}` : '';
+  const url = secret ? `${publicUrl}#/s/qr?c=${session.storeId}&k=${secret}` : '';
   useEffect(() => {
     if (url) QRCode.toDataURL(url, { width: 640, margin: 1, errorCorrectionLevel: 'M' }).then(setImg);
   }, [url]);
+
+  async function print() {
+    localStorage.setItem('gamjailson-qr-printed', '1');
+    if (__TOSS__) await (await import('../../data/toss')).saveFile('출근QR.png', 'image/png', img.split(',')[1]);
+    else window.print();
+  }
 
   return (
     <div className="phone owner qr-page">
@@ -43,8 +53,8 @@ export default function QrPrint() {
           <div className="ps-store">{store?.name ?? '…'}</div>
           {img ? <img className="ps-qr" src={img} alt="출근 QR" /> : <div className="ps-qr muted">만드는 중…</div>}
           <ol className="ps-how">
-            <li>휴대폰 <b>카메라</b>를 켜고 이 QR을 비춰요</li>
-            <li>뜨는 링크를 누르면 <b>출근 완료</b></li>
+            <li>{isToss ? <>토스 하루일손의 오늘 일에서 <b>QR 찍고 출근하기</b>를 눌러 이 QR을 비춰요</> : <>휴대폰 <b>카메라</b>를 켜고 이 QR을 비춰요</>}</li>
+            <li>{isToss ? <>휴대폰 카메라로 비췄다면 뜨는 링크를 눌러요</> : <>뜨는 링크를 누르면 <b>출근 완료</b></>}</li>
             <li>퇴근할 때는 앱에서 <b>퇴근하기</b>를 눌러요</li>
           </ol>
           <div className="ps-wage">
@@ -53,7 +63,7 @@ export default function QrPrint() {
             <div className="ps-note">최저임금법 제11조에 따라 사업주는 최저임금을 근로자가 쉽게 볼 수 있는 곳에 게시해야 해요.</div>
           </div>
         </div>
-        <button className="big brown no-print" type="button" onClick={() => { localStorage.setItem('gamjailson-qr-printed', '1'); window.print(); }} disabled={!img}>인쇄하기 (PDF로 저장도 돼요)</button>
+        <button className="big brown no-print" type="button" onClick={print} disabled={!img}>{isToss ? 'QR 그림 저장하기' : '인쇄하기 (PDF로 저장도 돼요)'}</button>
         <p className="small muted no-print" style={{ margin: 0 }}>QR은 우리 가게 전용이에요. 사진으로 찍어 다른 곳에 올리지 마세요.</p>
         <div className="card no-print" style={{ gap: 10 }}>
           <b>QR이 밖으로 퍼진 것 같나요?</b>

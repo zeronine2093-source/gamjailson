@@ -12,15 +12,21 @@ export function savedPosition(): LatLng | null {
   }
 }
 
-export function currentPosition(highAccuracy = false): Promise<LatLng> {
+/** 지금 위치. 웹·스토어 앱은 브라우저 위치, 토스 안에서는 토스 위치 기능을 써요 */
+export function locate(options?: PositionOptions): Promise<LatLng> {
+  if (__TOSS__) return import('./toss').then((m) => m.tossPosition(!!options?.enableHighAccuracy));
   return new Promise((ok, fail) => {
     if (!navigator.geolocation) return fail(new Error('no-geo'));
     navigator.geolocation.getCurrentPosition(
       (p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }),
       fail,
-      { enableHighAccuracy: highAccuracy, timeout: 10_000, maximumAge: highAccuracy ? 0 : 600_000 },
+      options,
     );
   });
+}
+
+export function currentPosition(highAccuracy = false): Promise<LatLng> {
+  return locate({ enableHighAccuracy: highAccuracy, timeout: 10_000, maximumAge: highAccuracy ? 0 : 600_000 });
 }
 
 /** 위치를 새로 받아 이 기기에 저장 */

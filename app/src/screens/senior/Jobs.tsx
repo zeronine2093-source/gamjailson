@@ -1,3 +1,4 @@
+import { isToss } from '../../platform';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
@@ -111,7 +112,7 @@ export default function Jobs() {
         {live && session.guest && (
           <Link to="/" className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, background: 'var(--leaf-tint)', boxShadow: 'none' }}>
             <Icon name="star" size={24} />
-            <div style={{ flex: 1 }}><b>관심 있는 일을 먼저 보고 싶다면</b><div className="small muted">카카오로 1분 가입하면 맞춤으로 보여 드려요</div></div>
+            <div style={{ flex: 1 }}><b>관심 있는 일을 먼저 보고 싶다면</b><div className="small muted">{isToss ? '토스로' : '카카오로'} 1분 가입하면 맞춤으로 보여 드려요</div></div>
             <Icon name="chev" />
           </Link>
         )}

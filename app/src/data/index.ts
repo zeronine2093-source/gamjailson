@@ -70,7 +70,16 @@ export function stopPreview(adminId: string) {
 export async function loadSession(): Promise<'none' | 'onboard' | 'consent' | 'ready' | 'admin'> {
   if (!supabase) return 'ready';
   // 기기에 저장된 로그인부터 확인 (네트워크가 잠깐 느려도 로그아웃된 것처럼 보이지 않게)
-  const user = (await supabase.auth.getSession()).data.session?.user ?? null;
+  let user = (await supabase.auth.getSession()).data.session?.user ?? null;
+  // 토스 앱에서 연결을 끊으면 서버가 로그인을 끊어요. 기기에 남은 로그인도 바로 지우게 서버에 한 번 확인해요
+  if (__TOSS__ && user) {
+    const { error } = await supabase.auth.getUser();
+    if (error) {
+      if (error.name !== 'AuthSessionMissingError' && error.status !== 401 && error.status !== 403) throw error;
+      await supabase.auth.signOut({ scope: 'local' });
+      user = null;
+    }
+  }
   if (!user) {
     session.guest = true;
     return 'none';
@@ -108,8 +117,11 @@ export async function agreeTerms() {
 /** 회원 탈퇴: 서버가 연락처를 지우고 로그인 계정을 없애요. 근로 기록은 법정 기간 보관 */
 export async function withdrawAccount() {
   if (!supabase) return;
-  const { error } = await supabase.rpc('withdraw_account');
-  if (error) throw error;
+  if (__TOSS__) await (await import('./toss')).withdrawToss();
+  else {
+    const { error } = await supabase.rpc('withdraw_account');
+    if (error) throw error;
+  }
   await supabase.auth.signOut({ scope: 'local' });
   for (const k of Object.keys(localStorage)) if (k.startsWith('gamjailson')) localStorage.removeItem(k);
 }

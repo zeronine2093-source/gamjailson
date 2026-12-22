@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DISCLOSURE } from '../../domain/disclosure';
 import { live, peekNext } from '../../data';
-import { TaskIcon } from '../../components/ui';
+import { TaskIcon, useOnce } from '../../components/ui';
 import { signInWithKakao } from '../../data/supabase';
+import { isToss } from '../../platform';
 
 // TODO(auth): 카카오 로그인 또는 문자 인증으로 교체. 지금은 화면 흐름만.
 export default function Start() {
   const nav = useNavigate();
+  if (isToss) return <TossStart />;
   if (live) return <KakaoStart />;
   const [phone, setPhone] = useState('');
   const [sent, setSent] = useState(false);
@@ -97,6 +99,35 @@ function inAppBrowser(): 'kakao' | 'other' | null {
   if (/KAKAOTALK/i.test(ua)) return 'kakao';
   if (/NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua)) return 'other';
   return null;
+}
+
+/** 토스 앱인토스: 어떤 서비스인지 먼저 보여 주고, 버튼을 눌러야 토스 로그인이 떠요 (검수 기준) */
+function TossStart() {
+  const [err, setErr] = useState('');
+  const [busy, once] = useOnce();
+  const next = peekNext();
+  const start = () => once(async () => {
+    setErr('');
+    try {
+      const m = await import('../../data/toss');
+      await m.signInWithToss();
+      location.reload(); // 로그인된 상태로 처음부터 다시 그리기
+    } catch (e) {
+      setErr(toKorean(e as Error));
+    }
+  });
+  return (
+    <div className="phone" style={{ background: 'var(--yolk)' }}>
+      <Hero />
+      <div className="sheet" style={{ marginTop: 'auto' }}>
+        {next && <div className="pill lgreen" style={{ alignSelf: 'center', fontSize: 15 }}>로그인하면 바로 이어서 할 수 있어요</div>}
+        <button type="button" className="big" disabled={busy} onClick={start}>{busy ? '로그인하는 중…' : '토스로 시작하기'}</button>
+        {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
+        <p className="muted center small" style={{ margin: 0 }}>처음이시면 동네와 하고 싶은 일만 고르면 돼요 (1분)</p>
+        <Link to="/legal/terms" className="center small muted">이용약관·개인정보처리방침 보기</Link>
+      </div>
+    </div>
+  );
 }
 
 function KakaoStart() {

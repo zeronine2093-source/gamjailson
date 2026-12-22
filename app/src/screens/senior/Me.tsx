@@ -1,3 +1,4 @@
+import { isToss } from '../../platform';
 import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
 import { kstMonth } from '../../domain/kst';
@@ -60,11 +61,11 @@ export default function Me() {
         </div>
 
         <div className="grid3">
-          <Link to="/verify?next=/s/me" className="stat" style={{ gap: 6, padding: '14px 8px', color: 'inherit', textDecoration: 'none' }}>
+          {!isToss && <Link to="/verify?next=/s/me" className="stat" style={{ gap: 6, padding: '14px 8px', color: 'inherit', textDecoration: 'none' }}>
             <span style={{ color: idv ? 'var(--leaf)' : 'var(--faint)' }}><Icon name="shield" size={26} /></span>
             <b style={{ fontSize: 15 }}>본인인증</b>
             <span style={{ color: idv ? 'var(--leaf)' : 'var(--soft)' }}>{idv ? (idv.test ? '시험 완료' : '완료') : '하러 가기'}</span>
-          </Link>
+          </Link>}
           {([['계좌 등록', 'won'], ['보건증', 'star']] as const).map(([l, ic]) => (
             <div key={l} className="stat" style={{ gap: 6, padding: '14px 8px' }}>
               <span style={{ color: 'var(--faint)' }}><Icon name={ic} size={26} /></span>
