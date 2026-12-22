@@ -1,16 +1,20 @@
-import { DayBar } from '../../components/Brand';
+import { DayBar, DayScene } from '../../components/Brand';
 import { useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import type { Application } from '../../domain/types';
 import { toKorean } from '../../data/errors';
 import { chainCandidates } from '../../domain/chain';
 import { marketName } from '../../domain/markets';
-import { mapUrl, workPlace } from '../../domain/place';
+import { kstDate } from '../../domain/kst';
+import { startOf } from '../../domain/cancel';
+import { breakMinutes } from '../../domain/documents';
+import { savedPosition } from '../../data/position';
+import { distanceText, mapUrl, workPlace } from '../../domain/place';
 import { api, needsLogin, session } from '../../data';
 import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { getPayout } from '../../payment';
 import { PushCard } from '../../components/Notify';
-import { Back, Icon, TaskIcon, dayLabel, hoursLabel, jobBadges, timeRange, useData } from '../../components/ui';
+import { Back, Icon, Loading, TaskIcon, dayLabel, hoursLabel, jobBadges, timeRange, useData } from '../../components/ui';
 
 /** 공고마다 새로 시작해요: 이어서 일하기로 넘어갈 때 앞 공고의 확인 체크·한마디가 남지 않게 */
 export default function Detail() {
@@ -20,7 +24,7 @@ export default function Detail() {
 
 function JobDetail({ id }: { id: string }) {
   const nav = useNavigate();
-  const v = useData(() => api.getJob(session.seniorId, id), [id]);
+  const v = useData(() => api.getJob(session.seniorId, id).then((x) => x ?? null), [id]);
   const [step, setStep] = useState<'view' | 'check' | 'done'>('view');
   const [checks, setChecks] = useState([false, false, false]);
   const [msg, setMsg] = useState('');
@@ -29,15 +33,28 @@ function JobDetail({ id }: { id: string }) {
   const [result, setResult] = useState<Application | null>(null);
   const sameDay = useData(() => (v ? api.listJobs(session.seniorId, v.job.date, v.job.date) : Promise.resolve([])), [v?.job.id]);
   const mine = useData(() => (session.guest ? Promise.resolve([]) : api.myShifts(session.seniorId)), []);
-  if (!v) return <div className="phone"><div className="body muted">불러오는 중…</div></div>;
-  const { job, store, distanceLabel, storeLine, ownerLateCancels } = v;
+  if (v === undefined) return <Loading />;
+  if (v === null) return (
+    <div className="phone">
+      <div className="body empty" style={{ justifyContent: 'center' }}>
+        <DayScene small />
+        <h1 style={{ fontSize: 24 }}>공고를 찾을 수 없어요</h1>
+        <div className="muted">내려갔거나 주소가 바뀐 공고예요.</div>
+        <Link className="big" to="/s/jobs">다른 일 찾아보기</Link>
+      </div>
+    </div>
+  );
+  const { job, store, storeLine, ownerLateCancels } = v;
+  const distanceLabel = distanceText(v, savedPosition());
   const min = minutesBetween(job.start, job.end);
   const applied = mine?.some((s) => s.application.jobId === job.id);
+  const breakMin = breakMinutes(min);
+  const shut = startOf(job.date, job.start) <= new Date() ? (job.date < kstDate() ? '이미 지난 일이에요' : '이미 시작한 일이에요') : job.status === 'closed' ? '사장님이 내린 공고예요' : job.status === 'filled' ? '모집이 끝났어요' : '';
   const badges = jobBadges(job);
   const place = workPlace(job, store);
   const pay = payBreakdown(job.hourlyWage, job.start, job.end, job.fivePlus);
 
-  const chain = sameDay ? chainCandidates(v, sameDay) : [];
+  const chain = sameDay ? chainCandidates(v, sameDay).filter((c) => startOf(c.job.date, c.job.start) > new Date()) : [];
   const mkt = marketName(store.marketId);
   const chainCard = chain.length > 0 && (
     <div className="card" style={{ gap: 8, textAlign: 'left', width: '100%' }}>
@@ -155,7 +172,7 @@ function JobDetail({ id }: { id: string }) {
         <div className="card" style={{ gap: 12 }}>
           <div style={{ display: 'flex', gap: 12 }}>
             <span style={{ color: 'var(--main)' }}><Icon name="clock" size={22} /></span>
-            <div><b>{dayLabel(job.date)}</b><div className="muted small">{timeRange(job.start, job.end)}</div></div>
+            <div><b>{dayLabel(job.date)}</b><div className="muted small">{timeRange(job.start, job.end)}{breakMin ? ` · 쉬는 시간 ${breakMin}분 포함` : ''}</div></div>
           </div>
           <DayBar start={job.start} end={job.end} labels />
           <div style={{ display: 'flex', gap: 12 }}>
@@ -200,12 +217,17 @@ function JobDetail({ id }: { id: string }) {
       <div className="foot">
         {applied ? (
           <button className="big" type="button" onClick={() => nav('/s/shifts')}>신청했어요 · 내 일정 보기</button>
+        ) : shut ? (
+          <>
+            <div className="center" role="status" style={{ fontWeight: 800, fontSize: 19 }}>{shut}</div>
+            <Link className="big" to="/s/jobs">다른 일 찾아보기</Link>
+          </>
         ) : (
           <button className="big" type="button" onClick={start}>
             {session.guest ? '로그인하고 신청하기' : '이 일 할게요'}
           </button>
         )}
-        <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>
+        {!shut && !applied && <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>}
       </div>
     </div>
   );

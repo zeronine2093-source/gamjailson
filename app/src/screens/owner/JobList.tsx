@@ -1,6 +1,6 @@
 import { isToss } from '../../platform';
 import { Link } from 'react-router-dom';
-import { api, session } from '../../data';
+import { api, live, session } from '../../data';
 import { PLAN_LABEL } from '../../domain/disclosure';
 import { REGULAR_MIN_SHIFTS, confirmModeLabel, type ConfirmSettings } from '../../domain/confirm';
 import { useEffect, useState } from 'react';
@@ -9,7 +9,7 @@ import type { JobSeries, Store } from '../../domain/types';
 import { MARKETS } from '../../domain/markets';
 import { addDays, weekdaysLabel } from '../../domain/series';
 import { today } from '../../data/seed';
-import { TabBar, dayLabel, ownerTabs, timeRange, useData } from '../../components/ui';
+import { Skeleton, TabBar, dayLabel, ownerTabs, timeRange, useData } from '../../components/ui';
 import { Bell } from '../../components/Notify';
 import { CoupangBanner } from '../../components/CoupangBanner';
 
@@ -44,15 +44,17 @@ export default function JobList() {
     setStore({ ...store, fivePlus: v });
     await api.setFivePlus(session.storeId, v).catch((e) => { setStore(store); throw e; });
   }
+  const demo = !isToss && (!live || session.preview); // 예시 데이터에서만 시험용 버튼을 보여요
   const t0 = today();
   const weekLater = addDays(t0, 7);
   const upcoming = jobs?.filter((j) => j.status !== 'closed' && j.date >= t0 && !(j.seriesId && j.date > weekLater)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-  const past = jobs?.filter((j) => j.date < t0).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 5);
+  const past = jobs?.filter((j) => j.date < t0 || j.status === 'closed').sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 5);
   return (
     <div className="phone owner">
       <div className="top dusk"><div className="row"><h1 style={{ fontSize: 30 }}>내 공고</h1><Bell role="owner" light /></div></div>
       <div className="body">
-        {upcoming?.length === 0 && <p className="muted">올린 공고가 없어요.</p>}
+        {!upcoming && <Skeleton rows={2} />}
+        {upcoming?.length === 0 && <div className="empty"><b style={{ color: 'var(--ink)' }}>지금 올려 둔 공고가 없어요</b><Link to="/o/post" className="big dusk">일손 구하기</Link></div>}
         {series && series.length > 0 && (
           <div className="card" style={{ gap: 8 }}>
             <h2 style={{ fontSize: 20 }}>매주 반복 공고</h2>
@@ -67,7 +69,7 @@ export default function JobList() {
         )}
         {upcoming?.map((j) => (
           <div key={j.id} className="card" style={{ gap: 6 }}>
-            <Link to={`/o/jobs/${j.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <Link to={`/o/jobs/${j.id}`} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="row"><h2 style={{ fontSize: 22 }}>{j.task} {j.headcount}명</h2><span className={`pill ${j.status === 'filled' ? 'green' : 'orange'}`}>{j.status === 'filled' ? '확정 완료' : '모집 중'}</span></div>
               <div>{dayLabel(j.date)} {timeRange(j.start, j.end)}</div>
               <div className="pills">
@@ -83,7 +85,7 @@ export default function JobList() {
             <h2 style={{ fontSize: 20 }}>지난 공고</h2>
             {past.map((j) => (
               <div key={j.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-                <span><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{j.date} {timeRange(j.start, j.end)}</span></span>
+                <span><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{j.date} {timeRange(j.start, j.end)}{j.status === 'closed' && j.date >= t0 ? ' · 내린 공고' : ''}</span></span>
                 <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700 }}>복사해서 올리기</Link>
               </div>
             ))}
@@ -103,6 +105,9 @@ export default function JobList() {
         </div>
         <div className="card" style={{ gap: 10 }}>
           <div className="row"><h2 style={{ fontSize: 20 }}>가게 정보</h2>{store?.bizStatus && <span className={`pill ${store.bizStatus === 'verified' ? 'green' : store.bizStatus === 'rejected' ? 'rose' : 'sun'}`}>{BIZ_STATUS_LABEL[store.bizStatus]}</span>}</div>
+          <div><b>{store?.name}</b><div className="small muted">{store?.address}</div></div>
+          <Link to="/o/store" className="ghost">가게 정보 고치기</Link>
+          {store?.bizStatus === 'rejected' && <p className="err small" style={{ margin: 0 }}>사업자등록번호를 확인하지 못했어요. 가게 정보 고치기에서 번호를 다시 적어 주세요.</p>}
           {store?.bizStatus === 'pending' && <div className="small muted">하루일손이 국세청 기준으로 사업자 상태를 확인하고 있어요. 확인되면 공고에 '사업자 확인' 표시가 붙어요.</div>}
           <label className="field" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>속한 시장·상가 <span className="small muted" style={{ fontWeight: 400 }}>(같은 시장 일손을 함께 써요)</span>
             <select value={store?.marketId ?? ''} onChange={(e) => pickMarket(e.target.value)}>
@@ -115,7 +120,7 @@ export default function JobList() {
             <input type="checkbox" checked={!!store?.fivePlus} onChange={toggleFive} />
           </label>
         </div>
-        {!isToss && <div className="card" style={{ border: '2px dashed var(--line)' }}>
+        {demo && <div className="card" style={{ border: '2px dashed var(--line)' }}>
           <b>지금 요금제: {plan ? PLAN_LABEL[plan] : '…'}</b>
           <div className="small muted">플러스는 지원자의 출근율·지각·업무별 평가까지 보여요. (요금은 사전 신청 응답을 보고 정해요)</div>
           <button className="ghost" type="button" onClick={() => api.setOwnerPlan(session.storeId, plan === 'plus' ? 'basic' : 'plus')}>
@@ -123,7 +128,7 @@ export default function JobList() {
           </button>
         </div>}
         <CoupangBanner where="owner-jobs" />
-        {!isToss && <Link to="/s/jobs" className="small" style={{ color: 'var(--main)', fontWeight: 700 }}>일하는 분 화면으로 바꿔 보기 (시험용)</Link>}
+        {demo && <Link to="/s/jobs" className="small" style={{ color: 'var(--main)', fontWeight: 700 }}>일하는 분 화면으로 바꿔 보기 (시험용)</Link>}
       </div>
       <TabBar items={ownerTabs} />
     </div>

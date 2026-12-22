@@ -99,6 +99,7 @@ export interface SeniorProfile {
   ageBand: string; // 60~64세
   district: string;
   experience: string;
+  wantedTasks?: string[]; // 관심 업무 (최대 3개)
   phone: string; // 확정 전에는 사장님께 보내지 않음
 }
 

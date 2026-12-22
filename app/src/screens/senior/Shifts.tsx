@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { mapUrl, workPlace } from '../../domain/place';
 import { toKorean } from '../../data/errors';
 import { timeRange } from '../../components/ui';
+import { kstDate } from '../../domain/kst';
 import { won, jobPay } from '../../domain/fees';
 import { api, session } from '../../data';
 import type { ApplicationStatus } from '../../domain/types';
-import { TabBar, dayLabel, seniorTabs, useData } from '../../components/ui';
+import { Skeleton, TabBar, dayLabel, seniorTabs, useData } from '../../components/ui';
 import { Bell, PushCard } from '../../components/Notify';
 import { CANCEL_COPY, cancelKind, startOf, type CancelKind } from '../../domain/cancel';
 
@@ -22,6 +23,8 @@ const badge: Partial<Record<ApplicationStatus, { text: string; cls: string }>> =
 export default function Shifts() {
   const [tick, setTick] = useState(0);
   const shifts = useData(() => api.myShifts(session.seniorId), [tick]);
+  const history = useData(() => api.myHistory(session.seniorId), [tick]);
+  const [all, setAll] = useState(false);
   const nav = useNavigate();
   const [err, setErr] = useState('');
   /** '못 가게 됐어요'를 누른 신청 (확인 단계) */
@@ -42,6 +45,8 @@ export default function Shifts() {
       setTick(tick + 1);
     } catch (e) { setErr(toKorean(e as Error)); }
   }
+  // 어제 일이라도 아직 안 끝났으면 위에, 끝난 일은 아래 '지난 일'로
+  const now = shifts?.filter((s) => s.view.job.date >= kstDate() || s.application.status === 'checked_in');
   return (
     <div className="phone">
       <div className="top sun"><div className="row"><h1>내 일정</h1><Bell role="senior" /></div></div>
@@ -53,17 +58,19 @@ export default function Shifts() {
             <div className="small">사장님께 알려 드렸어요.</div>
           </div>
         )}
-        {shifts?.length === 0 && (
+        {now?.length === 0 && (
           <p className="muted">
-            아직 신청한 일이 없어요. <Link to="/s/jobs" style={{ fontWeight: 700, color: 'var(--main)' }}>일 찾으러 가기</Link>
+            앞으로 할 일이 없어요. <Link to="/s/jobs" style={{ fontWeight: 700, color: 'var(--main)' }}>일 찾으러 가기</Link>
           </p>
         )}
-        {shifts?.map(({ application: a, view: { job, store, distanceLabel, ownerPhone } }) => {
+        {!shifts && <Skeleton rows={2} />}
+        {now?.map(({ application: a, view: { job, store, distanceLabel, ownerPhone } }) => {
           const b = badge[a.status];
+          const gone = a.status === 'applied' && (job.status === 'closed' || startOf(job.date, job.start) <= new Date());
           const active = a.status === 'confirmed' || a.status === 'checked_in';
           return (
             <div key={a.id} className={`card${active ? ' on' : ''}`}>
-              {b && <span className={`pill ${b.cls}`}>{b.text}</span>}
+              {b && <span className={`pill ${gone ? 'gray' : b.cls}`}>{gone ? '확정되지 않았어요' : b.text}</span>}
               <h2>{dayLabel(job.date)} {job.start} · {job.task}</h2>
               <div>{store.name}{job.workAddress ? ` · 현장: ${job.workAddress}` : distanceLabel ? ` · ${distanceLabel}` : ''}</div>
               {a.jobChangedAt && (a.status === 'applied' || a.status === 'confirmed') && (
@@ -77,10 +84,13 @@ export default function Shifts() {
                   </div>
                 </div>
               )}
+              {a.status === 'applied' && (job.status === 'closed' || startOf(job.date, job.start) <= new Date()) && (
+                <div className="small" style={{ fontWeight: 700 }}>{job.status === 'closed' ? '사장님이 공고를 내렸어요.' : '확정되지 않은 채 시작 시간이 지났어요.'} <Link to="/s/jobs" style={{ color: 'var(--main)' }}>다른 일 찾기</Link></div>
+              )}
               {a.status === 'applied' && (
                 <div className="row">
-                  <span className="small muted">사장님이 확정하면 알려 드려요.</span>
-                  <button className="link" type="button" onClick={() => cancel(a.id)}>신청 취소</button>
+                  <span className="small muted">{gone ? '' : '사장님이 확정하면 알려 드려요.'}</span>
+                  <button className="link" type="button" onClick={() => cancel(a.id)}>{gone ? '목록에서 지우기' : '신청 취소'}</button>
                 </div>
               )}
               {a.status === 'no_show' && (
@@ -113,6 +123,7 @@ export default function Shifts() {
                   </div>
                 );
               })()}
+              {a.contractAgreedAt && <Link to={`/contract/${a.id}`} className="small tap" style={{ color: 'var(--main)', fontWeight: 700 }}>근로계약서 보기</Link>}
               {a.status !== 'applied' && <Link to={`/report?t=application&id=${a.id}&r=senior`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700, alignSelf: 'flex-end' }}>문제가 있었나요? 신고하기</Link>}
               {(a.status === 'checked_out' || a.status === 'completed') && (
                 <Link className="ghost" to={`/s/done/${a.id}`}>받을 돈·평가 보기</Link>
@@ -120,6 +131,22 @@ export default function Shifts() {
             </div>
           );
         })}
+        {!!history?.length && (
+          <div className="card" style={{ gap: 8 }}>
+            <h2 style={{ fontSize: 20 }}>지난 일</h2>
+            {history.slice(0, all ? undefined : 5).map((h) => (
+              <div key={h.applicationId} style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+                <div className="row"><span><b>{h.who} · {h.task}</b><span className="small muted" style={{ display: 'block' }}>{dayLabel(h.date)} {timeRange(h.start, h.end)}</span></span>{h.status === 'no_show' ? <span className="pill orange">못 간 일</span> : <b>{won(h.pay)}</b>}</div>
+                <div style={{ display: 'flex', gap: 18 }}>
+                  {h.agreedAt && <Link to={`/contract/${h.applicationId}`} className="small tap" style={{ color: 'var(--main)', fontWeight: 700 }}>계약서</Link>}
+                  {h.status !== 'no_show' && <Link to={`/s/done/${h.applicationId}`} className="small tap" style={{ color: 'var(--main)', fontWeight: 700 }}>받을 돈·평가</Link>}
+                  <Link to={`/report?t=application&id=${h.applicationId}&r=senior`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700 }}>신고·문의</Link>
+                </div>
+              </div>
+            ))}
+            {!all && history.length > 5 && <button className="link" type="button" onClick={() => setAll(true)}>{history.length - 5}건 더 보기</button>}
+          </div>
+        )}
         {err && <p role="alert" className="err">{err}</p>}
         <div className="card small" style={{ border: 'none' }}>
           일하는 전날 저녁과 1시간 전에 알림을 드려요. 못 가게 되면 미리 취소해 주세요. 24시간 전까지는 기록이 남지 않아요.

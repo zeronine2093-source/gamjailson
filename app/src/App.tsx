@@ -30,6 +30,10 @@ import Applicants from './screens/owner/Applicants';
 import Today from './screens/owner/Today';
 import Review from './screens/owner/Review';
 import Docs from './screens/owner/Docs';
+import EditStore from './screens/owner/EditStore';
+import EditProfile from './screens/EditProfile';
+import Contract from './screens/Contract';
+import ScrollManager from './components/ScrollManager';
 
 // HashRouter: 무료 정적 호스팅(GitHub Pages 등)에서 새로고침해도 404가 안 나요.
 // VITE_ROUTER=memory: 주소를 못 바꾸는 미리보기(샌드박스) 환경용.
@@ -72,6 +76,7 @@ function LoadErrorBar() {
 export default function App() {
   return (
     <Router>
+      <ScrollManager />
       <ErrorToast />
       <LoadErrorBar />
       {live && <PreviewWatcher />}
@@ -180,6 +185,9 @@ function AppRoutes() {
       <Route path="/o/review/:id" element={<Need><Review /></Need>} />
       <Route path="/o/docs" element={<Need><Docs /></Need>} />
       <Route path="/o/qr" element={<Need><QrPrint /></Need>} />
+      <Route path="/o/store" element={<Need><EditStore /></Need>} />
+      <Route path="/my-info" element={<Need><EditProfile /></Need>} />
+      <Route path="/contract/:id" element={<Need><Contract /></Need>} />
       <Route path="/s/qr" element={<Need><QrCheckin /></Need>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

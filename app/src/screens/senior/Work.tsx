@@ -6,7 +6,7 @@ import { api } from '../../data';
 import { locate } from '../../data/position';
 import { isToss } from '../../platform';
 import { CHECKIN_RADIUS_M, distanceMeters } from '../../domain/geo';
-import { Back, clock, hoursLabel, timeRange, useData } from '../../components/ui';
+import { Back, Loading, clock, hoursLabel, timeRange, useData, useOnce } from '../../components/ui';
 import { ContractView } from '../../components/ContractView';
 
 const here = () => locate({ enableHighAccuracy: true, timeout: 10_000 });
@@ -18,12 +18,13 @@ export default function Work() {
   const contract = useData(() => api.contract(id), [id]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [saving, once] = useOnce();
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 30_000);
     return () => clearInterval(t);
   }, []);
-  if (!s) return <div className="phone"><div className="body">불러오는 중…</div></div>;
+  if (!s) return <Loading />;
   const { application: a, view: { job, store } } = s;
   const place = workPlace(job, store);
   const canGps = place.lat != null && place.lng != null;
@@ -73,7 +74,7 @@ export default function Work() {
           <h2 style={{ fontSize: 26 }}>출근 전에 계약서를 확인해 주세요</h2>
           <p className="muted" style={{ margin: 0 }}>오늘 하루 일하는 조건이에요. 앱에 보관돼서 언제든 다시 볼 수 있어요.</p>
           <ContractView c={contract} />
-          <button className="big" type="button" onClick={() => api.agreeContract(a.id)}>내용 확인했어요, 동의합니다</button>
+          <button className="big" type="button" disabled={saving} onClick={() => once(async () => { await api.agreeContract(a.id); })}>내용 확인했어요, 동의합니다</button>
         </div>
       )}
       {a.status === 'confirmed' && a.contractAgreedAt && (
@@ -103,9 +104,9 @@ export default function Work() {
           <div className="card" style={{ width: '100%', border: 'none' }}>
             <div className="muted">지금까지 일한 시간</div>
             <div className="num" style={{ fontSize: 52, color: 'var(--leaf)' }}>{hoursLabel(worked)}</div>
-            <div className="small muted">{job.end}에 퇴근 시간 알림을 드려요</div>
+            <div className="small muted">{job.end}에 끝나요. 일이 끝나면 아래 버튼을 눌러 주세요.</div>
           </div>
-          <button className="big dusk" type="button" onClick={async () => { await api.checkOut(a.id); nav(`/s/done/${a.id}`); }} style={{ minHeight: 72, fontSize: 28 }}>
+          <button className="big dusk" type="button" disabled={saving} onClick={() => once(async () => { await api.checkOut(a.id); nav(`/s/done/${a.id}`, { replace: true }); })} style={{ minHeight: 72, fontSize: 28 }}>
             일 끝났어요, 퇴근하기
           </button>
           <button className="link" type="button" onClick={() => api.undoCheckIn(a.id)}>잘못 눌렀어요</button>

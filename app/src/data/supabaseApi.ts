@@ -9,7 +9,9 @@ import type { Application, ApplicationStatus, Job, JobSeries, Rating, Store } fr
 import { getPayout } from '../payment';
 import type { CancelKind } from '../domain/cancel';
 import type { MyReport } from '../domain/report';
-import type { Api, AppNotification, ApplicantView, JobView, MyShift } from './api';
+import { kstDate } from '../domain/kst';
+import { jobPay } from '../domain/fees';
+import type { Api, AppNotification, ApplicantView, JobView, MyShift, WorkRecord } from './api';
 
 // DB 행 → 앱 모델
 type JobRow = { id: string; store_id: string; task: string; date: string; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; status: Job['status']; five_plus?: boolean; todos?: string[]; series_id?: string | null; priority_until?: string | null; work_address?: string | null; work_lat?: number | null; work_lng?: number | null };
@@ -19,6 +21,17 @@ const toJob = (r: JobRow): Job => ({ id: r.id, storeId: r.store_id, task: r.task
 type SeriesRow = { id: string; store_id: string; task: string; weekdays: number[]; start_time: string; end_time: string; headcount: number; hourly_wage: number; note: string; todos: string[]; priority_hours: number; until: string; active: boolean; work_address?: string | null; work_lat?: number | null; work_lng?: number | null };
 const toSeries = (r: SeriesRow): JobSeries => ({ id: r.id, storeId: r.store_id, task: r.task, weekdays: r.weekdays, start: hm(r.start_time), end: hm(r.end_time), headcount: r.headcount, hourlyWage: r.hourly_wage, note: r.note, todos: r.todos, priorityHours: r.priority_hours, until: r.until, active: r.active, workAddress: r.work_address ?? undefined, workLat: r.work_lat ?? undefined, workLng: r.work_lng ?? undefined });
 const toStore = (r: StoreRow): Store => ({ id: r.id, name: r.name, category: r.category, address: r.address, lat: r.lat, lng: r.lng, autoFirst: !!r.auto_confirm_first, autoRegulars: !!r.auto_confirm_regulars, fivePlus: !!r.five_plus, bizStatus: r.biz_status, marketId: r.market_id ?? undefined });
+
+const WORKED: ApplicationStatus[] = ['confirmed', 'checked_in', 'checked_out', 'completed'];
+type AppMini = { id: string; status: ApplicationStatus; contract_agreed_at: string | null };
+const toRecord = (a: AppMini, r: JobRow, who: string): WorkRecord => {
+  const j = toJob(r);
+  return { applicationId: a.id, status: a.status, date: j.date, start: j.start, end: j.end, task: j.task, who, pay: jobPay(j), agreedAt: a.contract_agreed_at ?? undefined };
+};
+const monthEnd = (month: string) => {
+  const [y, m] = month.split('-').map(Number);
+  return `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
+};
 
 export function createSupabaseApi(db: SupabaseClient): Api {
   const listeners = new Set<() => void>();
@@ -44,8 +57,12 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     return ((await db.rpc('store_late_cancels', { p_store: storeId })).data as number | null) ?? undefined;
   }
 
-  async function jobView(row: JobRow & { stores: StoreRow }, ownerPhone?: string): Promise<JobView> {
-    const [line, late] = await Promise.all([storeLine(row.store_id), lateCancels(row.store_id)]);
+  type StoreFacts = Promise<[string, number | undefined]>;
+  /** cache: 목록에서 같은 가게를 공고마다 다시 묻지 않게 */
+  async function jobView(row: JobRow & { stores: StoreRow }, ownerPhone?: string, cache?: Map<string, StoreFacts>): Promise<JobView> {
+    const facts: StoreFacts = cache?.get(row.store_id) ?? Promise.all([storeLine(row.store_id), lateCancels(row.store_id)]);
+    cache?.set(row.store_id, facts);
+    const [line, late] = await facts;
     return { job: toJob(row), store: toStore(row.stores), distanceLabel: '', ownerPhone, storeLine: line, ownerLateCancels: late };
   }
 
@@ -66,12 +83,12 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       const now = new Date().toISOString();
       const rows = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id)').eq('status', 'open').gte('date', from).lte('date', to).order('date').order('start_time')) as (JobRow & { stores: StoreRow })[];
       const visible = rows.filter((r) => !r.priority_until || r.priority_until < now || worked.has(r.store_id));
-      return Promise.all(visible.map(async (r) => ({ ...(await jobView(r)), workedHere: worked.has(r.store_id) })));
+      const cache = new Map<string, StoreFacts>();
+      return Promise.all(visible.map(async (r) => ({ ...(await jobView(r, undefined, cache)), workedHere: worked.has(r.store_id) })));
     },
     async getJob(_s, jobId) {
       const r = must(await db.from('jobs').select('*, stores(id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id)').eq('id', jobId).maybeSingle()) as (JobRow & { stores: StoreRow }) | null;
-      if (!r) throw new AppError('공고를 찾을 수 없어요');
-      return jobView(r);
+      return r ? jobView(r) : undefined;
     },
     async apply(_s, jobId, message) {
       // 가게가 바로 확정을 켜 두었으면 DB 트리거가 confirmed 로 바꿔요
@@ -120,6 +137,13 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       changed();
       return toJob(r);
     },
+    async closeJob(jobId) {
+      const taken = must(await db.from('applications').select('id').eq('job_id', jobId).in('status', ['confirmed', 'checked_in', 'checked_out', 'completed']).limit(1)) as { id: string }[];
+      if (taken.length) throw new AppError('확정한 분이 있어요. 먼저 확정을 취소해 주세요');
+      const rows = must(await db.from('jobs').update({ status: 'closed' }).eq('id', jobId).select('id')) as { id: string }[];
+      if (!rows.length) throw new AppError('공고를 찾을 수 없어요');
+      changed();
+    },
     async createJob(storeId, i) {
       const r = must(await db.from('jobs').insert({ store_id: storeId, task: i.task, date: i.date, start_time: i.start, end_time: i.end, headcount: i.headcount, hourly_wage: i.hourlyWage, note: i.note, todos: i.todos ?? [], priority_until: i.priorityHours ? new Date(Date.now() + i.priorityHours * 3_600_000).toISOString() : null, work_address: i.workAddress || null, work_lat: i.workAddress ? i.workLat ?? null : null, work_lng: i.workAddress ? i.workLng ?? null : null }).select('*').single()) as JobRow;
       changed();
@@ -144,6 +168,35 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     },
     async storeInfo(storeId) {
       return toStore(must(await db.from('stores').select('id,name,category,address,lat,lng,plan,auto_confirm_first,auto_confirm_regulars,five_plus,biz_status,market_id').eq('id', storeId).single()) as StoreRow);
+    },
+    async hasUpcomingWork(storeId) {
+      const rows = must(await db.from('applications').select('id, jobs!inner(store_id,date)').eq('jobs.store_id', storeId).gte('jobs.date', kstDate()).in('status', ['confirmed', 'checked_in']).limit(1)) as unknown[];
+      return rows.length > 0;
+    },
+    async updateStore(storeId, i) {
+      const info: Record<string, unknown> = { name: i.name, category: i.category, address: i.address, lat: i.lat, lng: i.lng };
+      if (i.bizNo) info.biz_no = i.bizNo;
+      const rows = must(await db.from('stores').update(info).eq('id', storeId).select('id')) as { id: string }[];
+      if (!rows.length) throw new AppError('가게 정보를 찾을 수 없어요');
+      changed();
+    },
+    async myProfile(uid) {
+      const [p, s] = await Promise.all([
+        db.from('profiles').select('name,phone').eq('id', uid).single(),
+        db.from('seniors').select('age_band,district,experience,wanted_tasks').eq('id', uid).maybeSingle(),
+      ]);
+      const pr = must(p) as { name: string; phone: string | null };
+      const sr = must(s) as { age_band: string; district: string; experience: string | null; wanted_tasks: string[] | null } | null;
+      return { name: pr.name, phone: pr.phone ?? '', ...(sr ? { ageBand: sr.age_band, district: sr.district, experience: sr.experience ?? '', wantedTasks: sr.wanted_tasks ?? [] } : {}) };
+    },
+    async updateProfile(uid, p) {
+      const rows = must(await db.from('profiles').update({ name: p.name, phone: p.phone }).eq('id', uid).select('id')) as { id: string }[];
+      if (!rows.length) throw new AppError('내 정보를 찾을 수 없어요');
+      if (p.ageBand !== undefined) {
+        const sr = must(await db.from('seniors').update({ age_band: p.ageBand, district: p.district, experience: p.experience ?? '', wanted_tasks: p.wantedTasks ?? [] }).eq('id', uid).select('id')) as { id: string }[];
+        if (!sr.length) throw new AppError('내 정보를 찾을 수 없어요');
+      }
+      changed();
     },
     async setFivePlus(storeId, v) {
       must(await db.from('stores').update({ five_plus: v }).eq('id', storeId).select('id'));
@@ -215,15 +268,36 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     async markNoShow(id) { await mutate('mark_no_show', { p_app: id }); return getAppRow(id); },
     async proposeHire(storeId, seniorId, monthlyWage) {
       const r = must(await db.from('hire_proposals').insert({ store_id: storeId, senior_id: seniorId, monthly_wage: monthlyWage }).select('*').single()) as Record<string, string>;
+      changed();
       return { id: r.id, storeId, seniorId, monthlyWage, status: 'proposed', createdAt: r.created_at } satisfies HireProposal;
     },
     async hireProposals(storeId) {
-      const rows = must(await db.from('hire_proposals').select('*').eq('store_id', storeId)) as Record<string, string & number>[];
+      const rows = must(await db.from('hire_proposals').select('*').eq('store_id', storeId).order('created_at')) as Record<string, string & number>[];
       return rows.map((r) => ({ id: r.id, storeId, seniorId: r.senior_id, monthlyWage: r.monthly_wage, status: r.status as HireProposal['status'], createdAt: r.created_at }));
+    },
+    async myHireProposals(uid) {
+      const rows = must(await db.from('hire_proposals').select('*, stores(name)').eq('senior_id', uid).order('created_at', { ascending: false })) as { id: string; store_id: string; senior_id: string; monthly_wage: number; status: HireProposal['status']; created_at: string; stores: { name: string } | null }[];
+      return rows.map((r) => ({ id: r.id, storeId: r.store_id, seniorId: r.senior_id, monthlyWage: r.monthly_wage, status: r.status, createdAt: r.created_at, storeName: r.stores?.name ?? '가게' }));
+    },
+    async respondHire(id, accept) { await mutate('respond_hire_proposal', { p_id: id, p_accept: accept }); },
+    async storeContracts(storeId, month) {
+      const jobs = must(await db.from('jobs').select('*, applications(id,status,contract_agreed_at,senior_id)').eq('store_id', storeId).gte('date', `${month}-01`).lte('date', monthEnd(month)).order('date', { ascending: false }).order('start_time', { ascending: false })) as (JobRow & { applications: AppMini[] })[];
+      const busy = jobs.map((j) => ({ j, apps: j.applications.filter((a) => WORKED.includes(a.status)) })).filter((x) => x.apps.length);
+      const lists = await Promise.all(busy.map(async ({ j, apps }) => {
+        const names = new Map((await rpc<{ application_id: string; name: string }[]>('applicants_for_job', { p_job: j.id })).map((r) => [r.application_id, r.name]));
+        return apps.map((a) => toRecord(a, j, names.get(a.id) ?? '일손'));
+      }));
+      return lists.flat();
+    },
+    async myHistory(uid) {
+      const rows = must(await db.from('applications').select('id,status,contract_agreed_at,jobs!inner(*, stores(name))').eq('senior_id', uid).in('status', ['completed', 'checked_out', 'no_show']).lt('jobs.date', kstDate()).order('id').limit(1000)) as unknown as (AppMini & { jobs: JobRow & { stores: { name: string } | null } })[];
+      return rows.map((r) => toRecord(r, r.jobs, r.jobs.stores?.name ?? '가게')).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 50);
     },
     async contract(id) {
       const s = await shiftOf(await getAppRow(id));
-      const name = ((await db.from('profiles').select('name').eq('id', s.application.seniorId).maybeSingle()).data as { name: string } | null)?.name ?? '';
+      const name = ((await db.from('profiles').select('name').eq('id', s.application.seniorId).maybeSingle()).data as { name: string } | null)?.name
+        // 사장님은 일하는 분의 가입 정보를 직접 못 읽어요: 지원자 목록에 보이는 이름을 써요
+        ?? (await rpc<{ application_id: string; name: string }[]>('applicants_for_job', { p_job: s.application.jobId })).find((r) => r.application_id === id)?.name ?? '';
       return dailyContract(s.view.job, s.view.store, { name });
     },
     async agreeContract(id) { await mutate('agree_contract', { p_app: id }); return getAppRow(id); },

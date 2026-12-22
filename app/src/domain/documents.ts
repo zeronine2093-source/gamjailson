@@ -32,10 +32,13 @@ export interface DailyContract {
   clauses: string[];
 }
 
+/** 법정 휴게: 4시간 이상 30분, 8시간 이상 1시간 */
+export const breakMinutes = (minutes: number) => (minutes >= 480 ? 60 : minutes >= 240 ? 30 : 0);
+
 export function dailyContract(job: Job, store: Store, senior: Pick<SeniorProfile, 'name'>): DailyContract {
   const min = minutesBetween(job.start, job.end);
   const wage = jobPay(job);
-  const breakMin = min >= 480 ? 60 : min >= 240 ? 30 : 0; // 4시간 이상 30분, 8시간 이상 1시간 휴게
+  const breakMin = breakMinutes(min);
   return {
     title: '일용 근로계약서',
     rows: [

@@ -1,11 +1,12 @@
 import { isToss } from '../../platform';
 import { toKorean } from '../../data/errors';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Link, useParams } from 'react-router-dom';
-import { api, session } from '../../data';
+import { api, live, session } from '../../data';
 import { recordLines } from '../../domain/disclosure';
 import { OWNER_CANCEL_COPY, cancelKind, startOf } from '../../domain/cancel';
-import { Back, dayLabel, timeRange, useData } from '../../components/ui';
+import { Back, Skeleton, dayLabel, timeRange, useData, useOnce } from '../../components/ui';
 
 export default function Applicants() {
   const { id = '' } = useParams();
@@ -13,13 +14,18 @@ export default function Applicants() {
   const list = useData(() => api.applicants(id), [id]);
   const [err, setErr] = useState('');
   const [asking, setAsking] = useState<string>();
+  const [closing, setClosing] = useState(false);
+  const [busy, once] = useOnce();
+  const nav = useNavigate();
   const job = jobs?.find((j) => j.id === id);
-  // 우리 가게·같은 시장에서 일해 본 분을 위로 (확정된 분은 그대로)
-  const sorted = list ? [...list].sort((a, b) => ((b.storeShifts ?? 0) * 100 + (b.marketShifts ?? 0)) - ((a.storeShifts ?? 0) * 100 + (a.marketShifts ?? 0))) : list;
+  // 확정한 분, 그다음 우리 가게·같은 시장에서 일해 본 분을 위로
+  const sorted = list ? [...list].sort((a, b) => Number(b.application.status !== 'applied') - Number(a.application.status !== 'applied') || ((b.storeShifts ?? 0) * 100 + (b.marketShifts ?? 0)) - ((a.storeShifts ?? 0) * 100 + (a.marketShifts ?? 0))) : list;
   if (jobs && !job) return <div className="phone owner"><div className="body"><Back to="/o/jobs">내 공고</Back><p>공고를 찾을 수 없어요.</p></div></div>;
-  if (!job || !list) return <div className="phone owner"><div className="body">불러오는 중…</div></div>;
+  if (!job || !list) return <div className="phone owner"><div className="body"><Skeleton /></div></div>;
   const confirmed = list.filter((x) => x.application.status !== 'applied').length;
   const full = confirmed >= job.headcount;
+  const closed = job.status === 'closed';
+  const over = startOf(job.date, job.start) <= new Date();
   const basic = list[0]?.record.plan === 'basic';
 
   return (
@@ -28,10 +34,11 @@ export default function Applicants() {
         <Back to="/o/jobs">내 공고</Back>
         <h1 style={{ fontSize: 26 }}>{dayLabel(job.date)} {job.task}</h1>
         <div style={{ opacity: 0.92 }}>{timeRange(job.start, job.end)} · {job.headcount}명 구함 · 지원 {list.length}명</div>
-        <Link to={`/o/jobs/${job.id}/edit`} className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(255,255,255,.22)', color: '#fff', padding: '6px 14px' }}>공고 고치기</Link>
+        {closed ? <div className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(255,255,255,.22)', color: '#fff', padding: '6px 14px' }}>내린 공고예요</div>
+          : !over && <Link to={`/o/jobs/${job.id}/edit`} className="pill tap" style={{ alignSelf: 'flex-start', background: 'rgba(255,255,255,.22)', color: '#fff', padding: '6px 14px' }}>공고 고치기</Link>}
       </div>
       <div className="body">
-        {list.length === 0 && <p className="muted">아직 지원한 분이 없어요. 지원이 오면 문자로 알려 드려요.</p>}
+        {list.length === 0 && <p className="muted">아직 지원한 분이 없어요. 지원이 오면 알림함에 알려 드려요.</p>}
         {sorted!.map(({ application: a, senior, record, marketShifts, storeShifts }) => {
           const on = a.status !== 'applied';
           return (
@@ -69,9 +76,9 @@ export default function Applicants() {
                   <Link to={`/report?t=application&id=${a.id}&r=owner`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700, alignSelf: 'flex-end' }}>문제가 있었나요? 신고하기</Link>
                 </>
               ) : (
-                !full && (
+                !full && !closed && !over && (
                   <button className="ghost" type="button" style={{ borderColor: 'var(--owner)', color: 'var(--owner)', fontSize: 19, fontWeight: 800 }}
-                    onClick={() => api.confirm(a.id).catch((e: Error) => setErr(toKorean(e)))}>
+                    disabled={busy} onClick={() => once(() => api.confirm(a.id).then(() => setErr(''), (e: Error) => setErr(toKorean(e))))}>
                     이분으로 확정
                   </button>
                 )
@@ -80,8 +87,19 @@ export default function Applicants() {
           );
         })}
         {err && <p role="alert" className="err">{err}</p>}
+        {!closed && !over && confirmed === 0 && (closing ? (
+          <div className="card" style={{ background: 'var(--sun-tint)', border: 'none' }}>
+            <b>이 공고를 내릴까요?</b>
+            <div className="small">더는 지원을 받지 않아요.{list.length > 0 ? ` 신청한 ${list.length}명의 내 일정에도 '내려간 공고'로 표시돼요.` : ''} 필요하면 복사해서 다시 올릴 수 있어요.</div>
+            <div className="grid2">
+              <button className="ghost" type="button" onClick={() => setClosing(false)}>그대로 둘게요</button>
+              <button className="ghost" type="button" disabled={busy} style={{ borderColor: 'var(--err)', color: 'var(--err)' }}
+                onClick={() => once(() => api.closeJob(job.id).then(() => nav('/o/jobs', { replace: true }), (e: Error) => { setClosing(false); setErr(toKorean(e)); }))}>내릴게요</button>
+            </div>
+          </div>
+        ) : <button className="link" type="button" onClick={() => setClosing(true)}>공고 내리기</button>)}
         <p className="small muted" style={{ margin: 0 }}>연락처는 확정한 분만 보여요. 평가는 누가 남겼는지 모르게 모아서 보여 드려요.</p>
-        {basic && !isToss && <p className="small" style={{ margin: 0 }}><Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>플러스 구독</Link>하면 출근율·지각·업무별 평가도 볼 수 있어요.</p>}
+        {basic && !isToss && (!live || session.preview) && <p className="small" style={{ margin: 0 }}><Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>플러스 구독</Link>하면 출근율·지각·업무별 평가도 볼 수 있어요.</p>}
       </div>
       <div className="foot">
         <Link className="big dusk" to="/o/today" style={{ minHeight: 60, fontSize: 24 }}>오늘 근무 보기</Link>

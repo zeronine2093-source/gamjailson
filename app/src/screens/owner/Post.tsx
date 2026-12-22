@@ -8,17 +8,17 @@ import { editBlockReason, isCoreChange } from '../../domain/jobEdit';
 import { toKorean } from '../../data/errors';
 import { api, needsLogin, session } from '../../data';
 import { today } from '../../data/seed';
-import { minutesBetween, payBreakdown, won } from '../../domain/fees';
+import { FEE_FREE, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { MAX_TODOS, todoOptions } from '../../domain/todos';
-import { MIN_HOURLY_WAGE } from '../../domain/wage';
+import { MAX_HEADCOUNT, postErrors } from '../../domain/postRules';
 import { getPayout } from '../../payment';
-import { Icon, TabBar, TaskIcon, dayLabel, hoursLabel, ownerTabs, timeRange, useData, useOnce } from '../../components/ui';
+import { Icon, Skeleton, TabBar, TaskIcon, dayLabel, hoursLabel, ownerTabs, timeRange, useData, useOnce } from '../../components/ui';
 
 const TASKS = ['주방 보조', '설거지', '급식 배식', '홀 서빙', '재료 손질', '매장 보조(진열·포장)', '짐 운반·상하차', '현장 보조(인테리어·시공)', '청소·정리', '기타'];
 const DRAFT_KEY = 'gamjailson-post-draft';
 
 type Draft = { task: string; date: string; start: string; end: string; headcount: number; wage: number; note: string; todos: string[]; site?: boolean; workAddress?: string; workLat?: number; workLng?: number };
-const initial: Draft = { task: '주방 보조', date: today(), start: '11:00', end: '14:00', headcount: 1, wage: 11000, note: '편한 신발만 신고 오세요.', todos: ['채소·재료 손질', '주방 정리'] };
+const initial = (): Draft => ({ task: '주방 보조', date: today(), start: '11:00', end: '14:00', headcount: 1, wage: 11000, note: '편한 신발만 신고 오세요.', todos: ['채소·재료 손질', '주방 정리'] });
 
 async function findJob(id: string) {
   const j = (await api.ownerJobs(session.storeId)).find((x) => x.id === id);
@@ -32,6 +32,7 @@ export default function Post() {
   const editing = useData(() => (editId ? findJob(editId) : Promise.resolve(undefined)), [editId]);
   const apps = useData(() => (editId ? api.applicants(editId) : Promise.resolve([])), [editId]);
   const [loadedEdit, setLoadedEdit] = useState(false);
+  const [loadedCopy, setLoadedCopy] = useState('');
   const [params] = useSearchParams();
   const copyId = params.get('copy');
   const copying = useData(() => (copyId ? findJob(copyId) : Promise.resolve(undefined)), [copyId]);
@@ -47,9 +48,10 @@ export default function Post() {
   // 로그인하러 갔다 오면 쓰던 내용을 그대로 되살려요
   const [d, setD] = useState<Draft>(() => {
     try {
-      return { ...initial, ...JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') };
+      const d: Draft = { ...initial(), ...JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') };
+      return d.date < today() ? { ...d, date: today() } : d;
     } catch {
-      return initial;
+      return initial();
     }
   });
   useEffect(() => {
@@ -59,8 +61,10 @@ export default function Post() {
     }
   }, [editing, loadedEdit]);
   useEffect(() => {
-    if (copying) setD({ task: copying.task, date: today(), start: copying.start, end: copying.end, headcount: copying.headcount, wage: copying.hourlyWage, note: copying.note, todos: copying.todos ?? [], site: !!copying.workAddress, workAddress: copying.workAddress, workLat: copying.workLat, workLng: copying.workLng });
-  }, [copying]);
+    if (!copying || loadedCopy === copying.id) return;
+    setLoadedCopy(copying.id); // 다시 불러와도 고치던 내용은 그대로 둬요
+    setD({ task: copying.task, date: today(), start: copying.start, end: copying.end, headcount: copying.headcount, wage: copying.hourlyWage, note: copying.note, todos: copying.todos ?? [], site: !!copying.workAddress, workAddress: copying.workAddress, workLat: copying.workLat, workLng: copying.workLng });
+  }, [copying, loadedCopy]);
   useEffect(() => { if (!editId) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }, [d, editId]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD({ ...d, [k]: v });
 
@@ -98,9 +102,7 @@ export default function Post() {
     d.site && !d.workAddress?.trim() && '일하는 곳 주소를 적어 주세요.',
     mode === 'multi' && dates.length === 0 && '날짜를 하나 이상 골라 주세요.',
     mode === 'weekly' && weekdays.length === 0 && '반복할 요일을 골라 주세요.',
-    min <= 0 && '끝나는 시간이 시작보다 늦어야 해요.',
-    d.wage < MIN_HOURLY_WAGE && `시급은 최저임금(${won(MIN_HOURLY_WAGE)}) 이상이어야 해요.`,
-    d.headcount < 1 && '1명 이상이어야 해요.',
+    ...postErrors({ dates: mode === 'multi' ? dates : mode === 'weekly' ? [] : [d.date], start: d.start, end: d.end, headcount: d.headcount, wage: d.wage }),
   ].filter(Boolean) as string[];
 
   async function submit() {
@@ -130,7 +132,7 @@ export default function Post() {
   }
 
   // 원래 공고를 다 불러오기 전에는 폼을 열지 않아요 (기본값으로 덮어쓰는 것 방지)
-  if (editId && (!loadedEdit || !apps)) return <div className="phone owner"><div className="body">불러오는 중…</div></div>;
+  if (editId && (!loadedEdit || !apps)) return <div className="phone owner"><div className="body"><Skeleton /></div></div>;
 
   return (
     <div className="phone owner">
@@ -217,7 +219,7 @@ export default function Post() {
           )}
           <div className="grid2">
             {mode === 'once' && <label className="field">날짜<input type="date" value={d.date} min={today()} onChange={(e) => set('date', e.target.value)} /></label>}
-            <label className="field">몇 명<input type="number" min={1} max={10} value={d.headcount} onChange={(e) => set('headcount', Number(e.target.value))} /></label>
+            <label className="field">몇 명<input type="number" min={1} max={MAX_HEADCOUNT} inputMode="numeric" value={d.headcount || ''} onChange={(e) => set('headcount', Number(e.target.value))} /></label>
             <label className="field">시작<input type="time" value={d.start} onChange={(e) => set('start', e.target.value)} /></label>
             <label className="field">끝<input type="time" value={d.end} onChange={(e) => set('end', e.target.value)} /></label>
           </div>
@@ -242,7 +244,7 @@ export default function Post() {
         </div>
         <div className="card" style={{ gap: 12 }}>
           <b>시급과 안내</b>
-          <label className="field">시급 (원)<input type="number" step={100} value={d.wage} onChange={(e) => set('wage', Number(e.target.value))} /></label>
+          <label className="field">시급 (원)<input type="number" step={100} inputMode="numeric" value={d.wage || ''} onChange={(e) => set('wage', Number(e.target.value))} /></label>
           <label className="field">한 줄 안내 <span className="small muted" style={{ fontWeight: 400 }}>(준비물, 식사 제공 등)</span>
             <input value={d.note} onChange={(e) => set('note', e.target.value)} />
           </label>
@@ -252,8 +254,8 @@ export default function Post() {
           {pay.night > 0 && <div className="row small"><span>야간 가산 (22시~6시, 50%)</span><b>{won(pay.night)}</b></div>}
           {pay.overtime > 0 && <div className="row small"><span>연장 가산 (8시간 넘는 부분, 50%)</span><b>{won(pay.overtime)}</b></div>}
           {st?.fivePlus && pay.night + pay.overtime === 0 && <div className="small muted">5인 이상 가게예요. 밤이나 8시간 넘게 일하면 가산수당이 자동으로 붙어요.</div>}
-          <div className="row small"><span>하루일손 이용료 (10%, 최대 5,000원)</span><b>{won(q.fee)}</b></div>
-          <div className="row" style={{ borderTop: '1px dashed #c3c2e4', paddingTop: 8, marginTop: 4 }}><b>1명{mode !== 'once' && !editId ? '·1회' : ''} 기준 합계</b><b style={{ fontSize: 20, color: 'var(--owner)' }}>{won(q.wage + q.fee)}</b></div>
+          <div className="row small"><span>하루일손 이용료</span><b>{FEE_FREE ? '지금은 무료' : won(q.fee)}</b></div>
+          <div className="row" style={{ borderTop: '1px dashed #c3c2e4', paddingTop: 8, marginTop: 4 }}><b>1명{mode !== 'once' && !editId ? '·1회' : ''} 기준 합계</b><b style={{ fontSize: 20, color: 'var(--owner)' }}>{won(q.wage + (FEE_FREE ? 0 : q.fee))}</b></div>
         </div>
         <div className="card" style={{ gap: 10 }}>
           <div className="row"><b>이렇게 보여요</b><span className="small muted">올리기 전에 확인해 보세요</span></div>
@@ -262,7 +264,7 @@ export default function Post() {
             <div className="meta">
               <div className="title">{d.task}</div>
               <div className="store">{st?.name ?? '우리 가게'}{st?.category ? ` · ${st.category}` : ''}{d.site && d.workAddress ? ` · 현장: ${d.workAddress}` : ''}</div>
-              <div className="when"><Icon name="clock" size={16} />{mode === "once" || editId ? dayLabel(d.date) : whenLabel} {timeRange(d.start, d.end)}{min > 0 ? ` · ${hoursLabel(min)}` : ''}</div>
+              <div className="when">{mode === "once" || editId ? dayLabel(d.date) : whenLabel} {timeRange(d.start, d.end)}{min > 0 ? ` · ${hoursLabel(min)}` : ''}</div>
               <div className="bottom"><div><div className="small muted">시급 {won(d.wage)}</div><div className="money">{won(pay.total)}</div></div></div>
             </div>
           </div>

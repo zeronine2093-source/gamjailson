@@ -13,7 +13,7 @@ export default function Today() {
   const jobOf = (id: string) => jobs?.find((j) => j.id === id);
   const missions: [string, string, boolean, string?][] = [
     ['가게 정보 등록', '가입할 때 끝났어요', true],
-    ['사업자 확인', store?.bizStatus === 'verified' ? '확인 완료' : store?.bizStatus === 'rejected' ? '번호를 다시 확인해 주세요' : '하루일손이 확인 중이에요 (보통 1일)', store?.bizStatus === 'verified'],
+    ['사업자 확인', store?.bizStatus === 'verified' ? '확인 완료' : store?.bizStatus === 'rejected' ? '번호를 다시 확인해 주세요' : '하루일손이 확인 중이에요 (보통 1일)', store?.bizStatus === 'verified', store?.bizStatus === 'rejected' ? '/o/store' : undefined],
     ['첫 공고 올리기', '3분이면 돼요', (prog?.jobs ?? 0) > 0, '/o/post'],
     ['첫 일손 확정하기', '지원자 중에 골라 확정해요', (prog?.confirmed ?? 0) > 0, '/o/jobs'],
     ['출근 QR 붙이기', '인쇄해서 가게에 붙여요', localStorage.getItem('gamjailson-qr-printed') === '1', '/o/qr'],
