@@ -7,7 +7,10 @@ import { workPlace } from '../../domain/place';
 import { api, live, session } from '../../data';
 import { recordLines } from '../../domain/disclosure';
 import { OWNER_CANCEL_COPY, cancelKind, startOf } from '../../domain/cancel';
+import { today } from '../../data/seed';
 import { Back, Skeleton, dayLabel, timeRange, useData, useOnce } from '../../components/ui';
+
+const ON_LABEL: Record<string, string> = { checked_in: '출근하셨어요', checked_out: '퇴근하셨어요', completed: '일을 마쳤어요', no_show: '안 오셨어요 (노쇼)' };
 
 export default function Applicants() {
   const { id = '' } = useParams();
@@ -29,6 +32,7 @@ export default function Applicants() {
   const full = confirmed >= job.headcount;
   const closed = job.status === 'closed';
   const over = startOf(job.date, job.start) <= new Date();
+  const working = job.date === today() && confirmed > 0;
   const basic = list[0]?.record.plan === 'basic';
 
   return (
@@ -52,7 +56,7 @@ export default function Applicants() {
         {sorted!.map(({ application: a, senior, record, marketShifts, storeShifts }) => {
           const on = a.status !== 'applied';
           return (
-            <div key={a.id} className={`card${on ? ' on' : ''}`} style={full && !on ? { opacity: 0.55 } : undefined}>
+            <div key={a.id} className={`card${on ? ' on' : ''}`} style={full && !on ? { background: 'var(--bg)', boxShadow: 'none' } : undefined}>
               <div className="row" style={{ alignItems: 'baseline' }}>
                 <h2 style={{ fontSize: 23 }}>{senior.name} 님</h2>
                 <span className="small muted" style={{ fontWeight: 700 }}>{a.jobChangedAt && <span className="pill sun" style={{ marginRight: 6 }}>바뀐 조건 확인 중</span>}{senior.ageBand}</span>
@@ -69,7 +73,7 @@ export default function Applicants() {
               {on ? (
                 <>
                   <div className="row" style={{ background: 'var(--leaf-tint)', borderRadius: 12, padding: '8px 12px', color: 'var(--leaf)', fontWeight: 700 }}>
-                    <span>{a.status === 'no_show' ? '안 오셨어요 (노쇼)' : '확정했어요'}{senior.phone && <> · <a href={`tel:${senior.phone}`}>{senior.phone}</a></>}</span>
+                    <span>{ON_LABEL[a.status] ?? '확정했어요'}{senior.phone && <> · <a href={`tel:${senior.phone}`} style={{ whiteSpace: 'nowrap' }}>{senior.phone}</a></>}</span>
                     {a.status === 'confirmed' && asking !== a.id && <button className="link" type="button" onClick={() => setAsking(a.id)}>취소</button>}
                   </div>
                   {a.status === 'confirmed' && asking === a.id && (
@@ -93,10 +97,10 @@ export default function Applicants() {
                   </button>
                 )
               )}
+              {!on && full && !closed && !over && <div className="small" style={{ fontWeight: 700 }}>자리가 다 찼어요. 확정을 취소하거나 모집 인원을 늘리면 고를 수 있어요.</div>}
             </div>
           );
         })}
-        {err && <p role="alert" className="err">{err}</p>}
         {!closed && !over && confirmed === 0 && (closing ? (
           <div className="card" style={{ background: 'var(--sun-tint)', border: 'none' }}>
             <b>이 공고를 내릴까요?</b>
@@ -111,9 +115,12 @@ export default function Applicants() {
         <p className="small muted" style={{ margin: 0 }}>연락처는 확정한 분만 보여요. 평가는 누가 남겼는지 모르게 모아서 보여 드려요.</p>
         {basic && !isToss && (!live || session.preview) && <p className="small" style={{ margin: 0 }}><Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>플러스 구독</Link>하면 출근율·지각·업무별 평가도 볼 수 있어요.</p>}
       </div>
-      <div className="foot">
-        <Link className="big dusk" to="/o/today" style={{ minHeight: 60, fontSize: 24 }}>오늘 근무 보기</Link>
-      </div>
+      {(err || working) && (
+        <div className="foot">
+          {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
+          {working && <Link className="big dusk" to="/o/today" style={{ minHeight: 60, fontSize: 24 }}>오늘 근무 보기</Link>}
+        </div>
+      )}
     </div>
   );
 }

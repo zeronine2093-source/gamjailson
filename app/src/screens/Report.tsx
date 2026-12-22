@@ -64,7 +64,7 @@ export default function Report() {
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
       <div className={`top ${owner ? 'dusk' : 'sun'}`}>
-        <Back to={`/help?r=${role}`}>고객센터</Back>
+        {target === 'none' ? <Back to={`/help?r=${role}`}>고객센터</Back> : <Back to={home} anywhere>뒤로</Back>}
         <h1>{sent ? '잘 받았어요' : title}</h1>
       </div>
       <div className="body">

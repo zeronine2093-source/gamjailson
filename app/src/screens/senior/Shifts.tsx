@@ -2,13 +2,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { isToss } from '../../platform';
 import { mapUrl, workPlace } from '../../domain/place';
-import { toKorean } from '../../data/errors';
 import { timeRange } from '../../components/ui';
 import { kstDate } from '../../domain/kst';
 import { won, jobPay } from '../../domain/fees';
 import { api, session } from '../../data';
 import type { ApplicationStatus } from '../../domain/types';
-import { Skeleton, TabBar, dayLabel, seniorTabs, useData } from '../../components/ui';
+import { Skeleton, TabBar, dayLabel, seniorTabs, useData, useOnce } from '../../components/ui';
 import { Bell, PushCard } from '../../components/Notify';
 import { CANCEL_COPY, cancelKind, startOf, type CancelKind } from '../../domain/cancel';
 
@@ -27,25 +26,23 @@ export default function Shifts() {
   const history = useData(() => api.myHistory(session.seniorId), [tick]);
   const [all, setAll] = useState(false);
   const nav = useNavigate();
-  const [err, setErr] = useState('');
   /** '못 가게 됐어요'를 누른 신청 (확인 단계) */
   const [asking, setAsking] = useState<string>();
   const [done, setDone] = useState<CancelKind>();
-  async function accept(id: string, confirmed: boolean) {
-    try {
-      await api.ackJobChange(id);
-      if (confirmed) nav(`/s/work/${id}`);
-      else setTick(tick + 1);
-    } catch (e) { setErr(toKorean(e as Error)); }
-  }
-  async function cancel(id: string, gone = false) {
-    try {
-      const kind = await api.cancelApplication(id);
-      setAsking(undefined);
-      setDone(gone ? undefined : kind);
-      setTick(tick + 1);
-    } catch (e) { setErr(toKorean(e as Error)); }
-  }
+  const [busy, once] = useOnce();
+  // 실패하면 화면 아래 알림(ErrorToast)으로 보여요. 목록이 길어도 놓치지 않아요
+  const accept = (id: string, confirmed: boolean) => once(async () => {
+    await api.ackJobChange(id);
+    if (confirmed) nav(`/s/work/${id}`);
+    else setTick((n) => n + 1);
+  });
+  const cancel = (id: string, gone = false) => once(async () => {
+    const kind = await api.cancelApplication(id);
+    setAsking(undefined);
+    setDone(gone ? undefined : kind);
+    setTick((n) => n + 1);
+    if (!gone) window.scrollTo({ top: 0 }); // 취소됐다는 안내가 맨 위에 있어요
+  });
   // 어제 일이라도 아직 안 끝났으면 위에, 끝난 일은 아래 '지난 일'로
   const now = shifts?.filter((s) => s.view.job.date >= kstDate() || s.application.status === 'checked_in' || s.application.status === 'confirmed');
   return (
@@ -81,8 +78,8 @@ export default function Shifts() {
                   <div className="small">바뀐 조건: {dayLabel(job.date)} {timeRange(job.start, job.end)} · 시급 {won(job.hourlyWage)} · 이날 {won(jobPay(job))}</div>
                   {a.status === 'confirmed' && <div className="small muted">계속하시려면 바뀐 계약서에 다시 동의해 주세요. 못 하시면 불이익 없이 취소돼요.</div>}
                   <div className="grid2">
-                    <button className="ghost" type="button" style={{ borderColor: 'var(--main)', color: 'var(--main)' }} onClick={() => accept(a.id, a.status === 'confirmed')}>바뀐 조건으로 할게요</button>
-                    <button className="ghost" type="button" onClick={() => cancel(a.id)}>이번엔 못 해요</button>
+                    <button className="ghost" type="button" disabled={busy} style={{ borderColor: 'var(--main)', color: 'var(--main)' }} onClick={() => accept(a.id, a.status === 'confirmed')}>바뀐 조건으로 할게요</button>
+                    <button className="ghost" type="button" disabled={busy} onClick={() => cancel(a.id)}>이번엔 못 해요</button>
                   </div>
                 </div>
               )}
@@ -99,13 +96,13 @@ export default function Shifts() {
                     <div className="small">기록은 남지 않아요. 다만 취소한 공고에는 다시 신청할 수 없어요.</div>
                     <div className="grid2">
                       <button className="ghost" type="button" onClick={() => setAsking(undefined)}>그대로 둘게요</button>
-                      <button className="ghost" type="button" style={{ borderColor: 'var(--err)', color: 'var(--err)' }} onClick={() => cancel(a.id)}>취소할게요</button>
+                      <button className="ghost" type="button" disabled={busy} style={{ borderColor: 'var(--err)', color: 'var(--err)' }} onClick={() => cancel(a.id)}>취소할게요</button>
                     </div>
                   </div>
                 ) : (
                 <div className="row">
                   <span className="small muted">{gone ? '' : '사장님이 확정하면 알려 드려요.'}</span>
-                  <button className="link" type="button" onClick={() => { if (gone) void cancel(a.id, true); else { setAsking(a.id); setErr(''); } }}>{gone ? '목록에서 지우기' : '신청 취소'}</button>
+                  <button className="link" type="button" onClick={() => { if (gone) void cancel(a.id, true); else { setAsking(a.id); } }}>{gone ? '목록에서 지우기' : '신청 취소'}</button>
                 </div>
                 )
               )}
@@ -127,7 +124,7 @@ export default function Shifts() {
               {a.status === 'confirmed' && !a.jobChangedAt && (() => {
                 const start = startOf(job.date, job.start);
                 if (start <= new Date()) return null;
-                if (asking !== a.id) return <button className="link" type="button" onClick={() => { setAsking(a.id); setErr(''); }}>못 가게 됐어요</button>;
+                if (asking !== a.id) return <button className="link" type="button" onClick={() => { setAsking(a.id); }}>못 가게 됐어요</button>;
                 const c = CANCEL_COPY[cancelKind(start)];
                 return (
                   <div style={{ background: 'var(--sun-tint)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -135,7 +132,7 @@ export default function Shifts() {
                     <div className="small">{c.body}</div>
                     <div className="grid2">
                       <button className="ghost" type="button" onClick={() => setAsking(undefined)}>갈 수 있어요</button>
-                      <button className="ghost" type="button" style={{ borderColor: 'var(--err)', color: 'var(--err)' }} onClick={() => cancel(a.id)}>취소할게요</button>
+                      <button className="ghost" type="button" disabled={busy} style={{ borderColor: 'var(--err)', color: 'var(--err)' }} onClick={() => cancel(a.id)}>취소할게요</button>
                     </div>
                   </div>
                 );
@@ -164,7 +161,6 @@ export default function Shifts() {
             {!all && history.length > 5 && <button className="link" type="button" onClick={() => setAll(true)}>{history.length - 5}건 더 보기</button>}
           </div>
         )}
-        {err && <p role="alert" className="err">{err}</p>}
         {!!shifts?.length && <PushCard role="senior" compact />}
         <div className="card small" style={{ border: 'none' }}>
           일하는 전날 저녁과 1시간 전에 {isToss ? '하루일손 알림함에 알려 드려요' : '알림을 드려요'}. 못 가게 되면 미리 취소해 주세요. 24시간 전까지는 기록이 남지 않아요.

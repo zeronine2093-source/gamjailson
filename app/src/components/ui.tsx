@@ -82,11 +82,11 @@ const Chevron = () => (
   </svg>
 );
 
-export function Back({ to, children }: { to: string; children: ReactNode }) {
+export function Back({ to, anywhere, children }: { to: string; /** 어디서 왔든 바로 앞 화면으로 돌아가요 */ anywhere?: boolean; children: ReactNode }) {
   const nav = useNavigate();
   return (
     // 바로 앞 화면이 그 화면이면 진짜 뒤로 가요: 보던 자리로 돌아가고 기록도 쌓이지 않아요
-    <Link className="back" to={to} onClick={(e) => { if (cameFrom(to)) { e.preventDefault(); nav(-1); } }}>
+    <Link className="back" to={to} onClick={(e) => { if (cameFrom(to) || (anywhere && (window.history.state?.idx ?? 0) > 0)) { e.preventDefault(); nav(-1); } }}>
       <Chevron />
       {children}
     </Link>

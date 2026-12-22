@@ -70,7 +70,7 @@ export default function JobList() {
             {series.map((sr) => (
               <div key={sr.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div className="row">
-                <span><b>매주 {weekdaysLabel(sr.weekdays)} · {sr.task}</b><span className="small muted" style={{ display: 'block' }}>{timeRange(sr.start, sr.end)} · {sr.headcount}명 · {sr.until}까지</span></span>
+                <span><b>매주 {weekdaysLabel(sr.weekdays)} · {sr.task}</b><span className="small muted" style={{ display: 'block' }}>{timeRange(sr.start, sr.end)} · {sr.headcount}명 · {dayLabel(sr.until)}까지</span></span>
                 {stopping !== sr.id && <button className="link" type="button" onClick={() => setStopping(sr.id)}>멈추기</button>}
               </div>
               {stopping === sr.id && (
@@ -93,7 +93,18 @@ export default function JobList() {
             <Link to={`/o/jobs/${j.id}`} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="row"><h2 style={{ fontSize: 22 }}>{j.task} {j.headcount}명</h2><span className={`pill ${j.status === 'filled' ? 'green' : begun(j) ? 'gray' : 'orange'}`}>{j.status === 'filled' ? '확정 완료' : begun(j) ? '모집 끝' : '모집 중'}</span></div>
               <div>{dayLabel(j.date)} {timeRange(j.start, j.end)}</div>
-              {counts && <div className="small" style={{ fontWeight: 700, color: counts[j.id]?.applied ? 'var(--main)' : 'var(--soft)' }}>{counts[j.id]?.applied ? `지원자 ${counts[j.id].applied}명이 기다려요` : counts[j.id]?.confirmed ? '새 지원자가 없어요' : '아직 지원자가 없어요'}{counts[j.id]?.confirmed ? ` · 확정 ${counts[j.id].confirmed}/${j.headcount}명` : ''}</div>}
+              {counts && (() => {
+                const c = counts[j.id];
+                const waiting = !!c?.applied && j.status !== 'filled' && !begun(j); // 고를 수 있을 때만 재촉해요
+                return (
+                  <div className="small" style={{ fontWeight: 700, color: waiting ? 'var(--main)' : 'var(--soft)' }}>
+                    {[
+                      waiting ? `지원자 ${c.applied}명이 기다려요` : j.status !== 'filled' && !begun(j) && (c?.confirmed ? '새 지원자가 없어요' : '아직 지원자가 없어요'),
+                      c?.confirmed ? `확정 ${c.confirmed}/${j.headcount}명` : begun(j) && '확정한 분이 없어요',
+                    ].filter(Boolean).join(' · ')}
+                  </div>
+                );
+              })()}
               <div className="pills">
                 {j.seriesId && <span className="pill violet">매주 반복</span>}
                 {j.priorityUntil && j.priorityUntil > new Date().toISOString() && <span className="pill sky">단골 먼저 공개 중</span>}
