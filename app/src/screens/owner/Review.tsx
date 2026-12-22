@@ -56,6 +56,19 @@ export default function Review() {
     );
   }
 
+  if (a.status === 'no_show' || a.status === 'applied') {
+    return (
+      <div className="phone owner">
+        <div className="top dusk"><Back to="/o/today">오늘 근무</Back><h1 style={{ fontSize: 26 }}>{a.status === 'no_show' ? '안 오신 것으로 기록했어요' : '마무리할 근무가 아니에요'}</h1></div>
+        <div className="body">
+          <p style={{ margin: 0 }}>{a.status === 'no_show' ? '급여를 보내거나 평가할 일은 없어요. 잘못 누르셨다면 바로 알려 주세요.' : '확정한 분이 일한 뒤에 마무리할 수 있어요.'}</p>
+          {a.status === 'no_show' && <Link className="ghost" to={`/report?t=application&id=${a.id}&k=inquiry&r=owner`}>잘못 눌렀어요, 알리기</Link>}
+          <Link className="big dusk" to={`/o/jobs/${job.id}`}>공고로 가기</Link>
+        </div>
+      </div>
+    );
+  }
+
   const minutes = minutesBetween(job.start, job.end);
   const wage = jobPay(job);
   const fee = FEE_FREE ? 0 : platformFee(wage);
@@ -95,6 +108,7 @@ export default function Review() {
           <div className="card" style={{ border: 'none' }}>
             <div className="small muted">급여 보낼 계좌</div>
             <b>일하신 분께 계좌를 물어보고 보내 주세요</b>
+            {senior?.phone && <a className="ghost" href={`tel:${senior.phone}`}>{senior.name} 님께 전화하기</a>}
             <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 700, minHeight: 44, cursor: 'pointer' }}>
               <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--main)' }} />
               {payout.copy.ownerDoneAction}

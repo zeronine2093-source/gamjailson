@@ -102,7 +102,7 @@ export default function Post() {
   const errors = [
     editing && editBlockReason(editing, after, counts),
     d.site && !d.workAddress?.trim() && '일하는 곳 주소를 적어 주세요.',
-    mode === 'multi' && dates.length === 0 && '날짜를 하나 이상 골라 주세요.',
+    mode === 'multi' && dates.length === 0 && "날짜를 고르고 '날짜 추가'를 눌러 주세요.",
     mode === 'weekly' && weekdays.length === 0 && '반복할 요일을 골라 주세요.',
     ...postErrors({ dates: mode === 'multi' ? dates : mode === 'weekly' ? [] : [d.date], start: d.start, end: d.end, headcount: d.headcount, wage: d.wage }),
   ].filter(Boolean) as string[];
@@ -202,7 +202,7 @@ export default function Post() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div className="small muted">명절·김장·이사철처럼 바쁜 날을 미리 한 번에 올려요.</div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <input type="date" aria-label="추가할 날짜" value={pickDate} min={today()} onChange={(e) => setPickDate(e.target.value)} style={{ flex: 1 }} />
+                <span className="field" style={{ flex: 1, minWidth: 0 }}><input type="date" aria-label="추가할 날짜" value={pickDate} min={today()} onChange={(e) => setPickDate(e.target.value)} /></span>
                 <button type="button" className="ghost" style={{ width: 'auto', padding: '0 16px', borderColor: 'var(--owner)', color: 'var(--owner)' }} onClick={() => pickDate && !dates.includes(pickDate) && setDates([...dates, pickDate].sort())}>날짜 추가</button>
               </div>
               <div className="pills">{dates.map((x) => <button key={x} type="button" className="pill orange tap" aria-label={`${dayLabel(x)} 빼기`} style={{ border: 'none', cursor: 'pointer' }} onClick={() => setDates(dates.filter((y) => y !== x))}>{dayLabel(x)} ✕</button>)}</div>
@@ -233,7 +233,7 @@ export default function Post() {
           </div>
           <div className="grid2">
             {mode === 'once' && <label className="field">날짜<input type="date" value={d.date} min={today()} onChange={(e) => set('date', e.target.value)} /></label>}
-            <label className="field">몇 명<input type="number" min={1} max={MAX_HEADCOUNT} inputMode="numeric" value={d.headcount || ''} onChange={(e) => set('headcount', Number(e.target.value))} /></label>
+            <label className="field" style={mode === 'once' ? undefined : { gridColumn: '1 / -1' }}>몇 명<input type="number" min={1} max={MAX_HEADCOUNT} inputMode="numeric" value={d.headcount || ''} onChange={(e) => set('headcount', Number(e.target.value))} /></label>
             <label className="field">시작<input type="time" value={d.start} onChange={(e) => set('start', e.target.value)} /></label>
             <label className="field">끝<input type="time" value={d.end} onChange={(e) => set('end', e.target.value)} /></label>
           </div>
@@ -298,7 +298,7 @@ export default function Post() {
         {errors.map((m) => <p key={m} className="err" style={{ margin: 0 }}>{m}</p>)}
         {saveErr && <p role="alert" className="err" style={{ margin: 0 }}>{saveErr}</p>}
         <button className="big dusk" type="submit" disabled={busy || errors.length > 0}>
-          {busy ? '올리는 중…' : editId ? (core && counts.active > 0 ? '고치고 지원자에게 알리기' : '고친 내용 저장') : session.guest ? '로그인하고 공고 올리기' : mode === 'weekly' ? '매주 반복 공고 올리기' : mode === 'multi' ? `${dates.length}일 한 번에 올리기` : '공고 올리기'}
+          {busy ? '올리는 중…' : editId ? (core && counts.active > 0 ? '고치고 지원자에게 알리기' : '고친 내용 저장') : session.guest ? '로그인하고 공고 올리기' : mode === 'weekly' ? '매주 반복 공고 올리기' : mode === 'multi' && dates.length > 1 ? `${dates.length}일 한 번에 올리기` : '공고 올리기'}
         </button>
         {session.guest && <p className="small muted center" style={{ margin: 0, display: 'flex', gap: 6, justifyContent: 'center' }}><Icon name="shield" size={16} />쓰신 내용은 로그인 뒤에도 그대로 남아 있어요</p>}
       </form>
