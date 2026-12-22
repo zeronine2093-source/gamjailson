@@ -5,7 +5,7 @@ import type { Application } from '../../domain/types';
 import { toKorean } from '../../data/errors';
 import { chainCandidates, overlaps } from '../../domain/chain';
 import { marketName } from '../../domain/markets';
-import { kstDate } from '../../domain/kst';
+import { kstDate, kstTime } from '../../domain/kst';
 import { startOf } from '../../domain/cancel';
 import { breakMinutes } from '../../domain/documents';
 import { savedPosition } from '../../data/position';
@@ -35,6 +35,11 @@ function JobDetail({ id }: { id: string }) {
   const [result, setResult] = useState<Application | null>(null);
   const sameDay = useData(() => (v ? api.listJobs(session.seniorId, v.job.date, v.job.date) : Promise.resolve([])), [v?.job.id]);
   const mine = useData(() => (session.guest || session.role === 'owner' ? Promise.resolve([]) : api.myShifts(session.seniorId)), []);
+  // 끝까지 적고 나서야 '안 된다'고 하지 않게, 신청 버튼 앞에서 미리 알려요
+  const plain = session.guest || session.role === 'owner';
+  const gone = useData(() => (plain || !v ? Promise.resolve(false) : api.wasCancelled(session.seniorId, id)), [v?.job.id]);
+  const pen = useData(() => (plain ? Promise.resolve(undefined) : api.myPenalty(session.seniorId)), []);
+  const blocked = pen?.suspendedUntil ?? pen?.blockedUntil;
   const isOwner = live && !session.preview && session.role === 'owner';
   if (v === undefined) return <Loading />;
   if (v === null) return (
@@ -231,6 +236,16 @@ function JobDetail({ id }: { id: string }) {
             <div className="center" role="status" style={{ fontWeight: 800, fontSize: 19 }}>{shut}</div>
             <Link className="big" to="/s/jobs">다른 일 찾아보기</Link>
           </>
+        ) : gone ? (
+          <>
+            <div className="center" role="status" style={{ fontWeight: 700 }}>신청이 취소된 공고라 다시 신청할 수 없어요</div>
+            <Link className="big" to="/s/jobs">다른 일 찾아보기</Link>
+          </>
+        ) : blocked ? (
+          <>
+            <div className="center" role="status" style={{ fontWeight: 700 }}>{kstTime(blocked)}까지 신청할 수 없어요</div>
+            <Link className="big" to="/help?r=senior">이유 보기 · 문의하기</Link>
+          </>
         ) : clash && clashFixed ? (
           <>
             <div className="center" role="status" style={{ fontWeight: 700 }}>같은 시간에 확정된 일이 있어요 ({clash.view.store.name} {timeRange(clash.view.job.start, clash.view.job.end)})</div>
@@ -241,7 +256,7 @@ function JobDetail({ id }: { id: string }) {
             {session.guest ? '로그인하고 신청하기' : '이 일 할게요'}
           </button>
         )}
-        {!isOwner && !shut && !applied && !clashFixed && <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>}
+        {!isOwner && !shut && !applied && !clashFixed && !gone && !blocked && <p className="small muted center" style={{ margin: 0 }}>{auto ? `${auto}되는 가게예요` : '사장님이 골라서 확정하면 알려 드려요'}</p>}
       </div>
     </div>
   );

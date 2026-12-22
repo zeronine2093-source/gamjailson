@@ -125,6 +125,8 @@ export interface Api {
   ackJobChange(applicationId: string): Promise<void>;
   /** 신청 취소. 확정된 일도 취소할 수 있고, 어떻게 기록됐는지 돌려줘요 (src/domain/cancel.ts) */
   cancelApplication(applicationId: string): Promise<CancelKind>;
+  /** 신청했다가 취소된 공고인지 (다시 신청할 수 없어요) */
+  wasCancelled(seniorId: string, jobId: string): Promise<boolean>;
   /** 내 노쇼·늦은 취소 경고와 신청 제한 */
   myPenalty(seniorId: string): Promise<PenaltyView>;
   // 사장님

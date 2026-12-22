@@ -210,6 +210,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     async apply(seniorId, jobId, message) {
       const existing = state.applications.find((a) => a.jobId === jobId && a.seniorId === seniorId && a.status !== 'cancelled');
       if (existing) return existing;
+      if (state.applications.some((a) => a.jobId === jobId && a.seniorId === seniorId)) throw new Error('취소한 공고는 다시 신청할 수 없어요');
       if (job(jobId)?.status === 'closed') throw new Error('마감된 공고예요');
       const pen = penaltyOf(seniorId);
       if (pen.blockedUntil) throw new Error(`최근 30일에 노쇼가 쌓여서 ${kstTime(pen.blockedUntil)} 까지 신청할 수 없어요. 사정이 있었다면 고객센터에 알려 주세요`);
@@ -289,6 +290,9 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       if (j.status !== 'closed') j.status = counts.confirmed >= j.headcount ? 'filled' : 'open';
       save();
       return { ...j };
+    },
+    async wasCancelled(seniorId, jobId) {
+      return state.applications.some((a) => a.jobId === jobId && a.seniorId === seniorId && a.status === 'cancelled') && !state.applications.some((a) => a.jobId === jobId && a.seniorId === seniorId && a.status !== 'cancelled');
     },
     async myShifts(seniorId) {
       return state.applications

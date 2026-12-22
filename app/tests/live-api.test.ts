@@ -52,7 +52,7 @@ for (const port of ['3022', '3023']) describe.skipIf(!process.env.LIVE_API)('DB 
   step('겹치는 일', async () => {
     const j2 = await o.createJob(store, { task: '청소·정리', date: addDays(today, 1), start: '13:00', end: '15:00', headcount: 1, hourlyWage: 11000, note: '', todos: [], priorityHours: 0 });
     const a2 = await s.apply(U('b'), j2.id); if (post) await expect(o.confirm(a2.id)).rejects.toThrow(/다른 일이 확정/);
-    await s.cancelApplication(a2.id); await o.closeJob(j2.id); expect((await o.ownerJobs(store)).find((x) => x.id === j2.id).status).toBe('closed');
+    expect(await s.wasCancelled(U('b'), j2.id)).toBe(false); await s.cancelApplication(a2.id); expect(await s.wasCancelled(U('b'), j2.id)).toBe(true); await o.closeJob(j2.id); expect((await o.ownerJobs(store)).find((x) => x.id === j2.id).status).toBe('closed');
   });
   step('정보 고치기', async () => {
     const p = await s.myProfile(U('b')); expect(p.name).toBe('박일손');
