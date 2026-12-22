@@ -77,6 +77,7 @@ export async function loadSession(): Promise<'none' | 'onboard' | 'consent' | 'r
     if (error) {
       if (error.name !== 'AuthSessionMissingError' && error.status !== 401 && error.status !== 403) throw error;
       await supabase.auth.signOut({ scope: 'local' });
+      for (const k of Object.keys(localStorage)) if (k.startsWith('gamjailson')) localStorage.removeItem(k);
       user = null;
     }
   }

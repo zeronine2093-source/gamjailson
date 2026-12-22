@@ -1,3 +1,4 @@
+import { isToss } from '../../platform';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
@@ -79,7 +80,7 @@ export default function Review() {
         {payout.method === 'direct' && !finished && (
           <div className="card" style={{ border: 'none' }}>
             <div className="small muted">급여 보낼 계좌</div>
-            <b>일하신 분께 계좌를 물어보고 보내 주세요 (앱 계좌 등록은 준비 중)</b>
+            <b>일하신 분께 계좌를 물어보고 보내 주세요 {isToss ? '' : '(앱 계좌 등록은 준비 중)'}</b>
             <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 700, minHeight: 44, cursor: 'pointer' }}>
               <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--leaf)' }} />
               {payout.copy.ownerDoneAction}

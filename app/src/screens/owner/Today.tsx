@@ -1,3 +1,4 @@
+import { isToss } from '../../platform';
 import { Link } from 'react-router-dom';
 import { api, session } from '../../data';
 import { today } from '../../data/seed';
@@ -70,7 +71,7 @@ export default function Today() {
         <Link to="/o/jobs" className="owner-cta">지난 공고 그대로 다시 올리기<Icon name="chev" size={22} /></Link>
         <div className="card">
           <h2 style={{ fontSize: 20 }}>가게 출근용 QR</h2>
-          <div className="small muted">인쇄해서 주방 입구에 붙여 두세요. 위치가 안 잡힐 때 일하시는 분이 휴대폰 카메라로 찍으면 출근돼요. 최저임금 안내도 같이 들어가요.</div>
+          <div className="small muted">인쇄해서 주방 입구에 붙여 두세요. 위치가 안 잡힐 때 일하시는 분이 {isToss ? '하루일손에서' : '휴대폰 카메라로'} 찍으면 출근돼요. 최저임금 안내도 같이 들어가요.</div>
           <Link className="ghost" to="/o/qr" style={{ borderColor: 'var(--owner)', color: 'var(--owner)' }}>출근 QR 인쇄하기</Link>
         </div>
       </div>

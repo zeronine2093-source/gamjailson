@@ -37,7 +37,7 @@ psql -q -d gt -f supabase/tests/cancel_report.sql
 
 ## 토스 로그인(0022) 시험
 
-새 DB에 `local-auth-stub.sql`과 migrations를 넣은 뒤 단독으로 실행해요. 회원이 토스 연결 표를 못 보는지, 토스에서 연결을 끊으면 그 사람만 로그아웃되는지 확인하고, 마지막에 `모두 통과`가 나와야 해요.
+새 DB에 `local-auth-stub.sql`과 migrations를 넣은 뒤 단독으로 실행해요. 회원이 토스 연결 표를 못 보는지, 토스에서 연결을 끊으면 그 사람만 로그아웃·탈퇴되는지, 끝나지 않은 근무가 있으면 끝난 뒤에 지워지는지 확인하고, 마지막에 `모두 통과`가 나와야 해요.
 
 ```sh
 psql -q -d gt -f supabase/tests/toss-login.sql

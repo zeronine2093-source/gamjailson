@@ -1,3 +1,4 @@
+import { isToss } from '../../platform';
 import { Link } from 'react-router-dom';
 import { api, session } from '../../data';
 import { PLAN_LABEL } from '../../domain/disclosure';
@@ -114,15 +115,15 @@ export default function JobList() {
             <input type="checkbox" checked={!!store?.fivePlus} onChange={toggleFive} />
           </label>
         </div>
-        <div className="card" style={{ border: '2px dashed var(--line)' }}>
+        {!isToss && <div className="card" style={{ border: '2px dashed var(--line)' }}>
           <b>지금 요금제: {plan ? PLAN_LABEL[plan] : '…'}</b>
           <div className="small muted">플러스는 지원자의 출근율·지각·업무별 평가까지 보여요. (요금은 사전 신청 응답을 보고 정해요)</div>
           <button className="ghost" type="button" onClick={() => api.setOwnerPlan(session.storeId, plan === 'plus' ? 'basic' : 'plus')}>
             {plan === 'plus' ? '기본으로 바꿔 보기 (시험용)' : '플러스로 바꿔 보기 (시험용)'}
           </button>
-        </div>
+        </div>}
         <CoupangBanner where="owner-jobs" />
-        <Link to="/s/jobs" className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>일하는 분 화면으로 바꿔 보기 (시험용)</Link>
+        {!isToss && <Link to="/s/jobs" className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>일하는 분 화면으로 바꿔 보기 (시험용)</Link>}
       </div>
       <TabBar items={ownerTabs} />
     </div>
