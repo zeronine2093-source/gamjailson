@@ -34,7 +34,7 @@ export function detectDropoffs(apps: Application[], jobs: Job[], now = new Date(
   for (const p of pairs.values()) {
     const recent = p.dates.filter((d) => d >= since);
     if (recent.length < DROPOFF_MIN_SHIFTS) continue;
-    const lastDate = p.dates.sort().at(-1)!;
+    const lastDate = [...p.dates].sort()[p.dates.length - 1]!;
     const quietDays = Math.floor((now.getTime() - new Date(lastDate + 'T00:00:00').getTime()) / DAY);
     if (quietDays < DROPOFF_QUIET_DAYS) continue;
     const storeStillPosting = jobs.some((j) => j.storeId === p.storeId && j.date > lastDate);

@@ -29,6 +29,7 @@ export default function AdminReports() {
   const call = async (fn: string, args: Record<string, unknown> = {}) => {
     const { data, error } = await supabase!.rpc(fn, args);
     if (error) { setErr(toKorean(error)); throw error; }
+    setErr('');
     return data;
   };
   const load = () => {
@@ -49,8 +50,9 @@ export default function AdminReports() {
     load();
   }
   async function showStrikes(user: string) {
-    const list = (await call('admin_user_strikes', { p_user: user }).catch(() => [])) as Strike[];
-    setStrikes({ user, list });
+    // 못 읽었을 때 '기록이 없어요'로 보이면 안 돼요. 오류는 위에 보여요
+    const list = (await call('admin_user_strikes', { p_user: user }).catch(() => undefined)) as Strike[] | undefined;
+    setStrikes(list && { user, list });
   }
   async function excuse(app: string, user: string) {
     await call('admin_excuse', { p_app: app }).catch(() => {});

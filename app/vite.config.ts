@@ -31,6 +31,7 @@ export default defineConfig(({ mode }) => {
     base: toss ? '/' : './',
     define: { __TOSS__: JSON.stringify(toss) },
     plugins: [...(toss ? [tossBuild()] : []), react()],
-    ...(toss ? { build: { outDir: 'dist-toss' } } : {}),
+    // 오래된 휴대폰(아이폰 iOS 14, 안드로이드 크롬 87)에서도 열리게
+    build: { target: ['chrome87', 'safari14'], ...(toss ? { outDir: 'dist-toss' } : {}) },
   };
 });

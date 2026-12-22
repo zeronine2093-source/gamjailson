@@ -62,7 +62,7 @@ export default function Review() {
   const monthly = job.hourlyWage * 4 * 22; // 하루 4시간 × 22일 예시
   const convFee = conversionFee(monthly);
   const finished = a.status === 'completed';
-  const hire = hires?.filter((h) => h.seniorId === a.seniorId).at(-1);
+  const hire = hires?.filter((h) => h.seniorId === a.seniorId).pop();
   // 거절하신 뒤 30일이 지나면 다시 제안할 수 있어요
   const canPropose = !!hires && (!hire || (hire.status === 'declined' && Date.now() - new Date(hire.createdAt).getTime() > 30 * 86_400_000));
 
