@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { live, session, withdrawAccount } from '../data';
 import { toKorean } from '../data/errors';
 import { resetMock } from '../data/mockApi';
@@ -72,7 +72,7 @@ export default function Withdraw() {
           위 내용을 확인했고, 탈퇴할게요
         </label>
         {err && <p role="alert" className="err">{err}</p>}
-        <div className="small muted">문제가 있으면 <a href={REQUEST_FORM} target="_blank" rel="noopener">요청서</a>로 알려 주세요.</div>
+        <div className="small muted">문제가 있으면 {isToss ? <Link to={`/help?r=${owner ? 'owner' : 'senior'}`}>고객센터</Link> : <a href={REQUEST_FORM} target="_blank" rel="noopener">요청서</a>}로 알려 주세요.</div>
       </div>
       <div className="foot">
         <button className="big" type="button" disabled={!sure || busy} style={{ background: sure ? 'var(--err)' : undefined, boxShadow: 'none' }} onClick={go}>

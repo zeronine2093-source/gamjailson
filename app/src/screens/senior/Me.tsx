@@ -60,12 +60,12 @@ export default function Me() {
           <div style={{ fontWeight: 800, fontSize: 32, color: 'var(--leaf)', letterSpacing: '-.02em' }}>{earn ? won(earn.total) : '…'}</div>
         </div>
 
-        <div className="grid3">
-          {!isToss && <Link to="/verify?next=/s/me" className="stat" style={{ gap: 6, padding: '14px 8px', color: 'inherit', textDecoration: 'none' }}>
+        {!isToss && <div className="grid3">
+          <Link to="/verify?next=/s/me" className="stat" style={{ gap: 6, padding: '14px 8px', color: 'inherit', textDecoration: 'none' }}>
             <span style={{ color: idv ? 'var(--leaf)' : 'var(--faint)' }}><Icon name="shield" size={26} /></span>
             <b style={{ fontSize: 15 }}>본인인증</b>
             <span style={{ color: idv ? 'var(--leaf)' : 'var(--soft)' }}>{idv ? (idv.test ? '시험 완료' : '완료') : '하러 가기'}</span>
-          </Link>}
+          </Link>
           {([['계좌 등록', 'won'], ['보건증', 'star']] as const).map(([l, ic]) => (
             <div key={l} className="stat" style={{ gap: 6, padding: '14px 8px' }}>
               <span style={{ color: 'var(--faint)' }}><Icon name={ic} size={26} /></span>
@@ -73,7 +73,7 @@ export default function Me() {
               <span style={{ color: 'var(--soft)' }}>준비 중</span>
             </div>
           ))}
-        </div>
+        </div>}
 
         {rec && rec.byTask.length > 0 && (
           <div className="card">
@@ -98,7 +98,7 @@ export default function Me() {
 
         <CoupangBanner where="me" />
         <AccountCard />
-        {!(live && !session.preview) && (
+        {!isToss && !(live && !session.preview) && (
           <>
             <Link to="/o/jobs" className="small center" style={{ color: 'var(--owner)', fontWeight: 700 }}>사장님 화면으로 바꿔 보기 (시험용)</Link>
             <button className="link" type="button" onClick={() => { resetMock(); location.reload(); }}>예시 데이터 처음으로 되돌리기 (시험용)</button>

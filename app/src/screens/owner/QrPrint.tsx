@@ -54,7 +54,7 @@ export default function QrPrint() {
           {img ? <img className="ps-qr" src={img} alt="출근 QR" /> : <div className="ps-qr muted">만드는 중…</div>}
           <ol className="ps-how">
             <li>{isToss ? <>토스 하루일손의 오늘 일에서 <b>QR 찍고 출근하기</b>를 눌러 이 QR을 비춰요</> : <>휴대폰 <b>카메라</b>를 켜고 이 QR을 비춰요</>}</li>
-            <li>{isToss ? <>휴대폰 카메라로 비췄다면 뜨는 링크를 눌러요</> : <>뜨는 링크를 누르면 <b>출근 완료</b></>}</li>
+            {!isToss && <li>뜨는 링크를 누르면 <b>출근 완료</b></li>}
             <li>퇴근할 때는 앱에서 <b>퇴근하기</b>를 눌러요</li>
           </ol>
           <div className="ps-wage">

@@ -1,3 +1,4 @@
+import { isToss } from '../../platform';
 import { toKorean } from '../../data/errors';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -80,7 +81,7 @@ export default function Applicants() {
         })}
         {err && <p role="alert" className="err">{err}</p>}
         <p className="small muted" style={{ margin: 0 }}>연락처는 확정한 분만 보여요. 평가는 누가 남겼는지 모르게 모아서 보여 드려요.</p>
-        {basic && <p className="small" style={{ margin: 0 }}><Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>플러스 구독</Link>하면 출근율·지각·업무별 평가도 볼 수 있어요.</p>}
+        {basic && !isToss && <p className="small" style={{ margin: 0 }}><Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>플러스 구독</Link>하면 출근율·지각·업무별 평가도 볼 수 있어요.</p>}
       </div>
       <div className="foot">
         <Link className="big brown" to="/o/today" style={{ minHeight: 60, fontSize: 24 }}>오늘 근무 보기</Link>

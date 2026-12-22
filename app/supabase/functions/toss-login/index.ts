@@ -4,7 +4,7 @@
 //     토스 서버에 직접 확인(클라이언트 인증서 mTLS) → 회원 식별값(userKey)으로 우리 계정을 찾거나 만들고
 //     한 번만 쓸 수 있는 로그인 토큰(tokenHash)을 돌려줘요. 앱은 그걸로 supabase.auth.verifyOtp 를 불러요.
 // - POST /toss-login {"action":"withdraw"} + 로그인 토큰: 탈퇴하고 토스 로그인 연결도 끊어요.
-// - GET·POST /toss-login/unlink: 토스 앱에서 연결을 끊으면 토스가 불러요 (Basic 인증 필수). 우리 로그인을 모두 끊어요 (이미 열린 화면은 최대 1시간).
+// - GET·POST /toss-login/unlink: 토스 앱에서 연결을 끊으면 토스가 불러요 (Basic 인증 필수). 로그인을 끊고 탈퇴 처리해요 (0022 toss_unlink).
 //
 // 비밀값 (대시보드 Edge Functions → Secrets. 저장소에는 절대 넣지 않아요):
 //   TOSS_MTLS_CERT, TOSS_MTLS_KEY   콘솔에서 받은 <이름>_public.crt, <이름>_private.key 내용

@@ -1,3 +1,4 @@
+import { isToss } from '../platform';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, live } from '../data';
@@ -49,7 +50,7 @@ export function PushCard({ role, compact }: { role: Role; compact?: boolean }) {
   const [err, setErr] = useState('');
   const [sent, setSent] = useState('');
   useEffect(() => { pushState().then(setState); }, []);
-  if (!state) return null;
+  if (!state || isToss) return null; // 토스 푸시를 연결하기 전에는 앱 안 알림함만
   if (compact && (state === 'on' || support === 'preview' || support === 'unsupported' || support === 'native' || localStorage.getItem('gamjailson-push-later') === '1')) return null;
 
   const what = role === 'senior' ? '확정되면, 그리고 출근 1시간 전에' : '새 지원자가 오거나 일손이 출근·퇴근하면';
@@ -110,6 +111,7 @@ export function PushCard({ role, compact }: { role: Role; compact?: boolean }) {
 
 /** 카카오 알림톡·문자: 유료 계약 뒤에 켜요 (지금은 자리만) */
 export function PaidChannels() {
+  if (isToss) return null;
   const rows: [string, string][] = [
     ['카카오톡 알림톡', '카카오톡으로 확정·출근 안내를 받아요'],
     ['문자(SMS)', '스마트폰이 아니어도 문자로 받아요'],
