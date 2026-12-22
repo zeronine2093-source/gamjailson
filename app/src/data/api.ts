@@ -1,3 +1,4 @@
+import type { LatLng } from '../domain/geo';
 import type { HireProposal } from '../domain/conversion';
 import type { DailyContract, StatementRow } from '../domain/documents';
 import type { DisclosedRecord, OwnerPlan } from '../domain/disclosure';
@@ -116,7 +117,8 @@ export interface Api {
   /** 지원. 가게 설정에 따라 바로 확정될 수 있어요 (status 로 확인) */
   apply(seniorId: string, jobId: string, message?: string): Promise<Application>;
   myShifts(seniorId: string): Promise<MyShift[]>;
-  checkIn(applicationId: string, method: 'location' | 'qr'): Promise<Application>;
+  /** pos: 화면에서 방금 찾은 위치. 없으면 새로 찾아요 */
+  checkIn(applicationId: string, method: 'location' | 'qr', pos?: LatLng): Promise<Application>;
   undoCheckIn(applicationId: string): Promise<Application>;
   checkOut(applicationId: string): Promise<Application>;
   /** 바뀐 조건 확인했어요 */

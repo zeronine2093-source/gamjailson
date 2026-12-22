@@ -10,9 +10,9 @@ const RULES: Array<[RegExp, string]> = [
   [/23514|23502|check constraint|not-null|null value|invalid input/i, '입력한 내용을 다시 확인해 주세요.'],
   [/23503|foreign key/i, '연결된 정보를 찾을 수 없어요. 화면을 새로 고친 뒤 다시 해 주세요.'],
   [/PGRST301|jwt|session|refresh token|not authenticated|auth session missing/i, '로그인이 끝났어요. 다시 로그인해 주세요.'],
+  [/geolocation|position/i, '위치를 못 찾았어요. 위치 권한을 허용해 주세요.'],
   [/failed to fetch|network|load failed|timeout|timed out|abort|fetch/i, '인터넷 연결을 확인한 뒤 다시 해 주세요.'],
   [/rate limit|too many/i, '요청이 너무 많아요. 잠시 후 다시 해 주세요.'],
-  [/geolocation|position/i, '위치를 못 찾았어요. 위치 권한을 허용해 주세요.'],
 ];
 
 export const FALLBACK = '잠시 문제가 생겼어요. 잠시 후 다시 해 주세요.';

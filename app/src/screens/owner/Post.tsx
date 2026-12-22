@@ -1,5 +1,5 @@
 import { Brand } from '../../components/Brand';
-import { locate } from '../../data/position';
+import LocateButton from '../../components/LocateButton';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { siteFirstCategory } from '../../domain/place';
@@ -78,12 +78,6 @@ export default function Post() {
   useEffect(() => {
     if (st && d.site === undefined && !editId && !copyId) setD((x) => ({ ...x, site: siteFirstCategory(st.category) }));
   }, [st]); // eslint-disable-line react-hooks/exhaustive-deps
-  function saveHere() {
-    locate({ enableHighAccuracy: true, timeout: 10_000 }).then(
-      (p) => setD((x) => ({ ...x, workLat: p.lat, workLng: p.lng })),
-      () => setSaveErr('위치를 못 찾았어요. 위치 권한을 허용해 주세요.'),
-    );
-  }
   const min = minutesBetween(d.start, d.end);
   const payout = getPayout();
   const pay = payBreakdown(d.wage, d.start, d.end, !!st?.fivePlus);
@@ -185,7 +179,7 @@ export default function Post() {
           </div>
         </div>
         <div className="card" style={{ gap: 10 }}>
-          <b>어떤 일을 하나요? <span className="small muted" style={{ fontWeight: 400 }}>(최대 {MAX_TODOS}개)</span></b>
+          <b>할 일을 골라 주세요 <span className="small muted" style={{ fontWeight: 400 }}>(최대 {MAX_TODOS}개)</span></b>
           {options.map((t) => (
             <label key={t} className={`check-row${d.todos.includes(t) ? ' on owner-on' : ''}`} style={{ padding: 10, fontSize: 16 }}>
               <input type="checkbox" checked={d.todos.includes(t)} onChange={() => toggleTodo(t)} />
@@ -223,6 +217,13 @@ export default function Post() {
               <div className="small muted">앞으로 4주치 공고를 미리 올려 두고, 날이 지나면 앱이 계속 채워요.{weeklyPreview.length ? ` 지금 ${weeklyPreview.length}건이 올라가요.` : ''} 언제든 '내 공고'에서 멈출 수 있어요.</div>
             </div>
           )}
+          {mode === 'once' && !editId && (
+            <div className="seg3" role="group" aria-label="날짜 빨리 고르기" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
+              {([[0, '오늘'], [1, '내일'], [2, '모레']] as const).map(([n, t]) => (
+                <button key={n} type="button" aria-pressed={d.date === addDays(today(), n)} onClick={() => set('date', addDays(today(), n))}>{t}</button>
+              ))}
+            </div>
+          )}
           <div className="grid2">
             {mode === 'once' && <label className="field">날짜<input type="date" value={d.date} min={today()} onChange={(e) => set('date', e.target.value)} /></label>}
             <label className="field">몇 명<input type="number" min={1} max={MAX_HEADCOUNT} inputMode="numeric" value={d.headcount || ''} onChange={(e) => set('headcount', Number(e.target.value))} /></label>
@@ -241,9 +242,7 @@ export default function Post() {
           ) : (
             <>
               <label className="field">일하는 곳 주소<input value={d.workAddress ?? ''} maxLength={120} onChange={(e) => setD({ ...d, workAddress: e.target.value, workLat: undefined, workLng: undefined })} placeholder="예: 대구 수성구 범어동 ○○아파트" /></label>
-              <button type="button" className="ghost" style={d.workLat ? { borderColor: 'var(--owner)', background: 'var(--owner-tint)' } : undefined} onClick={saveHere}>
-                <Icon name="pin" />{d.workLat ? '현장 위치 저장됨' : '지금 현장에 있어요, 위치 저장'}
-              </button>
+              <LocateButton saved={!!d.workLat} label={d.workLat ? '현장 위치 저장됨' : '지금 현장에 있어요, 위치 저장'} onFound={(p) => setD((x) => ({ ...x, workLat: p.lat, workLng: p.lng }))} />
               <div className="small muted">{d.workLat ? '일하시는 분이 현장 200m 안에서 버튼만 누르면 출근돼요.' : '위치를 저장하지 않으면, 일하시는 분이 사장님 휴대폰에 띄운 출근 QR을 찍어서 출근해요.'} 이 주소는 공고에 보여요. 집 호수 같은 자세한 주소는 확정 뒤에 알려 주세요.</div>
             </>
           )}

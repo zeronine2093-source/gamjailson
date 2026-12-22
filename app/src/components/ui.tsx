@@ -139,6 +139,7 @@ export function timeRange(start: string, end: string) {
 export function hoursLabel(minutes: number) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
+  if (!h) return `${m}분`;
   return m ? `${h}시간 ${m}분` : `${h}시간`;
 }
 

@@ -5,7 +5,7 @@ import { kstMonth } from '../../domain/kst';
 import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import type { Rating } from '../../domain/types';
 import { getPayout } from '../../payment';
-import { Back, Loading, clock, useData } from '../../components/ui';
+import { Back, Loading, clock, hoursLabel, useData } from '../../components/ui';
 
 export const RATINGS: { id: Rating; label: string }[] = [
   { id: 'good', label: '좋았어요' },
@@ -40,7 +40,7 @@ export default function Done() {
           <b className="muted">받으실 돈</b>
           <div className="num" style={{ fontSize: 44, color: 'var(--leaf)' }}>{won(wage)}</div>
           <div className="small muted">
-            {Math.round(min / 6) / 10}시간 × 시급 {won(job.hourlyWage)}{pay.night + pay.overtime > 0 ? ` + 밤·연장 가산 ${won(pay.night + pay.overtime)}` : ''}
+            {hoursLabel(min)} × 시급 {won(job.hourlyWage)}{pay.night + pay.overtime > 0 ? ` + 밤·연장 가산 ${won(pay.night + pay.overtime)}` : ''}
             <br />
             {getPayout().copy.seniorPayLine}
           </div>
@@ -59,8 +59,9 @@ export default function Done() {
         </div>
         {earn && (
           <div className="card row" style={{ border: 'none', flexDirection: 'row' }}>
-            <div><b className="muted small">이번 달 번 돈</b><div className="small">{earn.count}번 일했어요</div></div>
-            <div className="num" style={{ fontSize: 28 }}>{won(earn.total)}</div>
+            <div><b className="muted small">이번 달 번 돈</b><div className="small">{earn.count}번 일했어요</div>
+              {a.status === 'checked_out' && <div className="small muted">이번 일은 사장님이 확인하면 더해져요</div>}</div>
+            <div className="num" style={{ fontSize: 28, whiteSpace: 'nowrap' }}>{won(earn.total)}</div>
           </div>
         )}
       </div>
