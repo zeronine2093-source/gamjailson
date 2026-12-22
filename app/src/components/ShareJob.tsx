@@ -2,10 +2,7 @@ import { useState } from 'react';
 import type { Job } from '../domain/types';
 import { jobPay, won } from '../domain/fees';
 import { isNative } from '../data/native';
-import { isToss } from '../platform';
 import { timeRange } from './ui';
-
-const HOME = 'https://zeronine2093-source.github.io/gamjailson/play/';
 
 /** 내일 읽어도 맞게 '오늘' 대신 날짜로 적어요 */
 const fullDate = (date: string) => {
@@ -19,11 +16,12 @@ export const shareText = (job: Job, storeName: string, address: string) =>
 /** 공고를 카톡·문자로 알리기. 토스 안에서는 바깥 주소를 보내면 안 돼서 보이지 않아요 */
 export default function ShareJob({ job, storeName, address, label, owner }: { job: Job; storeName: string; address: string; label: string; owner?: boolean }) {
   const [note, setNote] = useState('');
-  if (isToss) return null;
+  if (__TOSS__) return null;
   const c = owner ? 'var(--owner)' : 'var(--main)';
   async function send() {
     setNote('');
-    const url = `${isNative() || location.protocol !== 'https:' ? HOME : location.origin + location.pathname}#/s/jobs/${job.id}`;
+    // 앱(Capacitor)에서는 주소가 휴대폰 안 주소라서 공개 주소를 보내요
+    const url = `${isNative() || location.protocol !== 'https:' ? 'https://zeronine2093-source.github.io/gamjailson/play/' : location.origin + location.pathname}#/s/jobs/${job.id}`;
     const text = shareText(job, storeName, address);
     try {
       if (isNative()) await (await import('@capacitor/share')).Share.share({ text, url });

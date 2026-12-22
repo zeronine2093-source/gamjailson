@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-4qP-fle2.js","./index-DWSIS5il.js","./index-TXWDKisz.css"])))=>i.map(i=>d[i]);
+import{i as e,t}from"./index-DWSIS5il.js";var n=e(`Browser`,{web:()=>t(()=>import(`./web-4qP-fle2.js`).then(e=>new e.BrowserWeb),__vite__mapDeps([0,1,2]),import.meta.url)});export{n as Browser};
