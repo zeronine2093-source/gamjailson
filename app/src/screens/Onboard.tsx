@@ -5,7 +5,7 @@ import { formatBizNo, normalizeBizNo, validBizNo } from '../domain/bizno';
 import { useEffect, useState } from 'react';
 import { MARKETS } from '../domain/markets';
 import { session } from '../data';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { loadSession, peekNext, takeNext } from '../data';
 import { supabase } from '../data/supabase';
 import LocateButton from '../components/LocateButton';
@@ -28,6 +28,11 @@ const readDraft = (): Saved => {
 
 /** 카카오 로그인 후 처음 한 번: 어르신/사장님 정보 */
 export default function Onboard() {
+  if (session.joined && !session.preview) return <Navigate to={session.role === 'owner' ? '/o/today' : '/s/jobs'} replace />;
+  return <Join />;
+}
+
+function Join() {
   const nav = useNavigate();
   const next = peekNext();
   const [draft] = useState<Saved>(() => (session.preview ? {} : readDraft()));
