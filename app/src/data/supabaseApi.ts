@@ -121,6 +121,9 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       changed();
       return kind;
     },
+    async wasCancelled(_s, jobId) {
+      return (must(await db.from('applications').select('id').eq('job_id', jobId).eq('senior_id', await me()).eq('status', 'cancelled').limit(1)) as unknown[]).length > 0;
+    },
     async myPenalty() {
       const [r] = await rpc<{ strikes: number; no_shows: number; late_cancels: number; blocked_until: string | null; suspended_until: string | null }[]>('my_penalty');
       return { strikes: r?.strikes ?? 0, noShows: r?.no_shows ?? 0, lateCancels: r?.late_cancels ?? 0, blockedUntil: r?.blocked_until ?? undefined, suspendedUntil: r?.suspended_until ?? undefined };
