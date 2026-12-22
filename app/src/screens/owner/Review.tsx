@@ -130,6 +130,7 @@ export default function Review() {
           onClick={() => once(finish)}>
           {busy ? '저장하는 중…' : finished ? '평가 저장' : '확인 완료'}
         </button>
+        {(!rating || (!finished && payout.method === 'direct' && !paid)) && <p className="small muted center" role="status" style={{ margin: 0 }}>남은 것: {[!finished && payout.method === 'direct' && !paid && '급여 보냈어요 표시', !rating && '어떠셨는지 고르기'].filter(Boolean).join(', ')}</p>}
       </div>
     </div>
   );

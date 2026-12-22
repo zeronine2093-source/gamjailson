@@ -13,6 +13,8 @@ import { distanceText, mapUrl, workPlace } from '../../domain/place';
 import { api, live, needsLogin, session } from '../../data';
 import { jobPay, minutesBetween, payBreakdown, won } from '../../domain/fees';
 import { getPayout } from '../../payment';
+import ShareJob from '../../components/ShareJob';
+import { useSteps } from '../../components/useSteps';
 import { PushCard } from '../../components/Notify';
 import { Back, Icon, Loading, TaskIcon, dayLabel, hoursLabel, jobBadges, timeRange, useData } from '../../components/ui';
 
@@ -25,7 +27,7 @@ export default function Detail() {
 function JobDetail({ id }: { id: string }) {
   const nav = useNavigate();
   const v = useData(() => api.getJob(session.seniorId, id).then((x) => x ?? null), [id]);
-  const [step, setStep] = useState<'view' | 'check' | 'done'>('view');
+  const { step, go, back } = useSteps<'view' | 'check' | 'done'>('view');
   const [checks, setChecks] = useState([false, false, false]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,7 +66,7 @@ function JobDetail({ id }: { id: string }) {
       <h2 style={{ fontSize: 18 }}>같은 날 {mkt}에서 이어서 일하기</h2>
       <div className="small muted">끝나고 가까운 가게에서 한 번 더 일할 수 있어요.</div>
       {chain.map((c) => (
-        <a key={c.job.id} href={`#/s/jobs/${c.job.id}`} onClick={() => setStep('view')} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+        <a key={c.job.id} href={`#/s/jobs/${c.job.id}`} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
           <span><b>{timeRange(c.job.start, c.job.end)} · {c.job.task}</b><span className="small muted" style={{ display: 'block' }}>{c.store.name}</span></span>
           <b style={{ color: 'var(--leaf)' }}>{won(jobPay(c.job))}</b>
         </a>
@@ -78,7 +80,7 @@ function JobDetail({ id }: { id: string }) {
       nav('/');
       return;
     }
-    setStep('check');
+    go('check');
   }
 
   async function submit() {
@@ -86,7 +88,7 @@ function JobDetail({ id }: { id: string }) {
     setErr('');
     try {
       setResult(await api.apply(session.seniorId, job.id, msg.trim() || undefined));
-      setStep('done');
+      go('done', true);
     } catch (e) {
       setErr(toKorean(e as Error));
     } finally {
@@ -126,7 +128,7 @@ function JobDetail({ id }: { id: string }) {
     return (
       <div className="phone">
         <div className="top white" style={{ paddingTop: 14, gap: 8 }}>
-          <button className="link" type="button" onClick={() => setStep('view')} style={{ alignSelf: 'flex-start' }}>‹ 공고로 돌아가기</button>
+          <button className="link" type="button" onClick={() => back('view')} style={{ alignSelf: 'flex-start' }}>‹ 공고로 돌아가기</button>
           <h1 style={{ fontSize: 24 }}>신청 전에 확인해 주세요</h1>
           <div className="muted">{store.name} · {job.task}</div>
         </div>
@@ -216,6 +218,7 @@ function JobDetail({ id }: { id: string }) {
           <span style={{ color: 'var(--leaf)' }}><Icon name="shield" size={26} /></span>
           <div className="small">근로계약서는 앱이 자동으로 만들어요. 일한 기록도 차곡차곡 쌓여서 다음 일 구할 때 도움이 돼요.</div>
         </div>
+        {!shut && <ShareJob job={job} storeName={store.name} address={place.address} label="아는 분께 알려 주기" />}
         {!session.guest && <Link to={`/report?t=job&id=${job.id}&r=senior`} className="small center tap" style={{ justifyContent: 'center', color: 'var(--soft)', fontWeight: 700 }}>이 공고가 이상해요 · 신고하기</Link>}
       </div>
       <div className="foot">

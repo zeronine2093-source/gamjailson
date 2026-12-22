@@ -1,8 +1,9 @@
 import { isToss } from '../../platform';
 import { toKorean } from '../../data/errors';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import ShareJob from '../../components/ShareJob';
+import { workPlace } from '../../domain/place';
 import { api, live, session } from '../../data';
 import { recordLines } from '../../domain/disclosure';
 import { OWNER_CANCEL_COPY, cancelKind, startOf } from '../../domain/cancel';
@@ -17,6 +18,8 @@ export default function Applicants() {
   const [closing, setClosing] = useState(false);
   const [busy, once] = useOnce();
   const nav = useNavigate();
+  const posted = !!(useLocation().state as { posted?: boolean } | null)?.posted;
+  const store = useData(() => api.storeInfo(session.storeId), []);
   const job = jobs?.find((j) => j.id === id);
   // 확정한 분, 그다음 우리 가게·같은 시장에서 일해 본 분을 위로
   const sorted = list ? [...list].sort((a, b) => Number(b.application.status !== 'applied') - Number(a.application.status !== 'applied') || ((b.storeShifts ?? 0) * 100 + (b.marketShifts ?? 0)) - ((a.storeShifts ?? 0) * 100 + (a.marketShifts ?? 0))) : list;
@@ -38,7 +41,14 @@ export default function Applicants() {
           : !over && <Link to={`/o/jobs/${job.id}/edit`} className="pill tap" style={{ alignSelf: 'flex-start', background: 'rgba(255,255,255,.22)', color: '#fff', padding: '6px 14px' }}>공고 고치기</Link>}
       </div>
       <div className="body">
-        {list.length === 0 && <p className="muted">아직 지원한 분이 없어요. 지원이 오면 알림함에 알려 드려요.</p>}
+        {list.length === 0 && !closed && !over && (
+          <div className="card">
+            <h2 style={{ fontSize: 20 }}>{posted ? '공고를 올렸어요' : '아직 지원한 분이 없어요'}</h2>
+            <div className="small muted">지원이 오면 알림함에 알려 드려요.{isToss ? '' : ' 단골이나 동네 단톡방에 알리면 더 빨리 구할 수 있어요.'}</div>
+            {store && <ShareJob owner job={job} storeName={store.name} address={workPlace(job, store).address} label="카톡·문자로 공고 알리기" />}
+          </div>
+        )}
+        {list.length === 0 && (closed || over) && <p className="muted">지원한 분이 없었어요.</p>}
         {sorted!.map(({ application: a, senior, record, marketShifts, storeShifts }) => {
           const on = a.status !== 'applied';
           return (

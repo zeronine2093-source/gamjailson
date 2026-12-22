@@ -266,3 +266,5 @@ textarea{border-radius:14px!important;font-family:var(--sans)}
 
 /* 좁은 화면에서 그림이 줄어들어 글자와 겹치지 않게 */
 svg{flex:none}
+span:has(>svg:only-child){flex:none}
+.row>b:last-child{flex:0 0 auto;max-width:70%}
