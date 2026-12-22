@@ -115,7 +115,7 @@ export default function Shifts() {
                     {ownerPhone && <a className="ghost" href={`tel:${ownerPhone}`}>사장님 전화</a>}
                     <a className="ghost" href={mapUrl(workPlace(job, store), store.name)} target="_blank" rel="noreferrer">가는 길</a>
                   </div>
-                  {missed ? <div className="small" style={{ background: 'var(--sun-tint)', borderRadius: 14, padding: '10px 14px' }}><b>출근 기록이 없어요.</b> 일하셨다면 사장님께 전화하고, 아래 신고하기로 알려 주세요.</div>
+                  {a.jobChangedAt && a.status === 'confirmed' && !missed ? null : missed ? <div className="small" style={{ background: 'var(--sun-tint)', borderRadius: 14, padding: '10px 14px' }}><b>출근 기록이 없어요.</b> 일하셨다면 사장님께 전화하고, 아래 신고하기로 알려 주세요.</div>
                   : <Link className="big" to={`/s/work/${a.id}`} style={{ minHeight: 64, fontSize: 24 }}>
                     {a.status === 'checked_in' ? '일하는 중 · 퇴근하기' : !a.contractAgreedAt ? '근로계약서 동의하기' : startOf(job.date, job.start).getTime() - Date.now() > 30 * 60_000 ? '출근 준비 보기' : '도착했어요, 출근하기'}
                   </Link>}
