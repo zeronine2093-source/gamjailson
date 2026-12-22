@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, session } from '../../data';
 import { toKorean } from '../../data/errors';
@@ -9,9 +9,8 @@ export default function QrCheckin() {
   const { search } = useLocation();
   const [err, setErr] = useState('');
   const once = useRef(false);
-  useEffect(() => {
-    if (once.current) return;
-    once.current = true;
+  const go = useCallback(() => {
+    setErr('');
     const q = new URLSearchParams(search);
     const c = q.get('c') ?? '';
     const k = q.get('k') ?? '';
@@ -20,6 +19,11 @@ export default function QrCheckin() {
       .then((id) => nav(`/s/work/${id}`, { replace: true }))
       .catch((e: Error) => setErr(toKorean(e)));
   }, [search, nav]);
+  useEffect(() => {
+    if (once.current) return;
+    once.current = true;
+    go();
+  }, [go]);
   return (
     <div className="phone">
       <div className="body">
@@ -31,6 +35,7 @@ export default function QrCheckin() {
       </div>
       {err && (
         <div className="foot">
+          <button className="ghost" type="button" onClick={go}>다시 해 보기</button>
           <button className="big" type="button" onClick={() => nav('/s/shifts')}>내 일정 보기</button>
         </div>
       )}

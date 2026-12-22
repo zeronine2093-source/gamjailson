@@ -5,6 +5,7 @@ import { MIN_HOURLY_WAGE } from '../../domain/wage';
 import { won } from '../../domain/fees';
 import { Back, useData } from '../../components/ui';
 import { isToss } from '../../platform';
+import { isNative, shareImageFile } from '../../data/native';
 
 // 토스 안에서도 웹과 같은 QR을 만들어요 (한 장으로 카메라·토스 모두 출근)
 const publicUrl = isToss ? import.meta.env.VITE_PUBLIC_URL : `${location.origin}${location.pathname}`;
@@ -34,11 +35,21 @@ export default function QrPrint() {
     if (url) QRCode.toDataURL(url, { width: 640, margin: 1, errorCorrectionLevel: 'M' }).then(setImg);
   }, [url]);
 
-  async function print() {
+  /** 휴대폰에서는 바로 인쇄하기 어려워서 그림으로 저장해 컴퓨터나 인쇄 가게로 보낼 수 있어요 */
+  async function saveImage() {
     localStorage.setItem('gamjailson-qr-printed', '1');
-    if (__TOSS__) await (await import('../../data/toss')).saveFile('출근QR.png', 'image/png', img.split(',')[1]);
-    else window.print();
+    if (__TOSS__) return (await import('../../data/toss')).saveFile('출근QR.png', 'image/png', img.split(',')[1]);
+    if (isNative()) return shareImageFile('출근QR.png', img.split(',')[1]);
+    const a = document.createElement('a');
+    a.href = img;
+    a.download = '하루일손_출근QR.png';
+    a.click();
   }
+  function print() {
+    localStorage.setItem('gamjailson-qr-printed', '1');
+    window.print();
+  }
+  const imageOnly = isToss || isNative(); // 앱 안에서는 인쇄 창이 안 열려요
 
   return (
     <div className="phone owner qr-page">
@@ -63,7 +74,9 @@ export default function QrPrint() {
             <div className="ps-note">최저임금법 제11조에 따라 사업주는 최저임금을 근로자가 쉽게 볼 수 있는 곳에 게시해야 해요.</div>
           </div>
         </div>
-        <button className="big dusk no-print" type="button" onClick={print} disabled={!img}>{isToss ? 'QR 그림 저장하기' : '인쇄하기 (PDF로 저장도 돼요)'}</button>
+        <button className="big dusk no-print" type="button" onClick={imageOnly ? saveImage : print} disabled={!img}>{imageOnly ? 'QR 그림 저장하기' : '인쇄하기 (PDF로 저장도 돼요)'}</button>
+        {!imageOnly && <button className="ghost no-print" type="button" onClick={saveImage} disabled={!img}>QR 그림만 저장하기</button>}
+        <p className="small muted no-print" style={{ margin: 0 }}>프린터가 없으면 이 화면을 그대로 보여 주셔도 출근할 수 있어요.</p>
         <p className="small muted no-print" style={{ margin: 0 }}>QR은 우리 가게 전용이에요. 사진으로 찍어 다른 곳에 올리지 마세요.</p>
         <div className="card no-print" style={{ gap: 10 }}>
           <b>QR이 밖으로 퍼진 것 같나요?</b>

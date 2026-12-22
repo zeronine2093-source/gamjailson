@@ -30,7 +30,9 @@ export default function EditStore() {
       setErr('');
       try {
         await api.updateStore(session.storeId, { name: f!.name.trim(), category: f!.category, ...(locked ? { address: loaded!.address, lat: loaded!.lat ?? f!.lat, lng: loaded!.lng ?? f!.lng } : { address: f!.address.trim(), lat: f!.lat, lng: f!.lng }), bizNo: biz.trim() ? formatBizNo(biz) : undefined });
-        nav('/o/jobs', { replace: true });
+        // 들어온 화면(오늘·서류함·내 공고)으로 돌아가요
+        if ((window.history.state?.idx ?? 0) > 0) nav(-1);
+        else nav('/o/jobs', { replace: true });
       } catch (e) {
         setErr(toKorean(e));
       }
@@ -45,7 +47,7 @@ export default function EditStore() {
   return (
     <div className="phone owner">
       <div className="top dusk">
-        <Back to="/o/jobs">내 공고</Back>
+        <Back to="/o/jobs" anywhere>뒤로</Back>
         <h1 style={{ fontSize: 28 }}>가게 정보 고치기</h1>
       </div>
       <form className="body" onSubmit={(e) => { e.preventDefault(); if (ok) save(); }}>

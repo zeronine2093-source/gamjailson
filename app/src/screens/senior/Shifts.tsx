@@ -57,7 +57,7 @@ export default function Shifts() {
         )}
         {now?.length === 0 && (
           <p className="muted">
-            앞으로 할 일이 없어요. <Link to="/s/jobs" style={{ fontWeight: 700, color: 'var(--main)' }}>일 찾으러 가기</Link>
+            앞으로 할 일이 없어요. <Link to="/s/jobs" className="tap" style={{ fontWeight: 700, color: 'var(--main)' }}>일 찾으러 가기</Link>
           </p>
         )}
         {!shifts && <Skeleton rows={2} />}

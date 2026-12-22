@@ -34,7 +34,7 @@ export default function Alarms() {
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
       <div className={`top ${owner ? 'dusk' : 'sun'}`}>
-        <Back to={owner ? '/o/today' : '/s/jobs'}>{owner ? '오늘' : '일 찾기'}</Back>
+        <Back to={owner ? '/o/today' : '/s/jobs'} anywhere>뒤로</Back>
         <h1>알림</h1>
       </div>
       <div className="body">
