@@ -11,7 +11,7 @@ export const directPayout: PayoutProvider = {
   },
   copy: {
     ownerWageLine: '일하신 분 급여 (직접 지급)',
-    seniorPayLine: '사장님이 오늘 안에 계좌로 보내 드려요',
+    seniorPayLine: '사장님이 일한 날 안에 계좌로 보내 드려요',
     ownerDoneAction: '급여 보냈어요',
   },
   async settle(input: SettlementInput): Promise<Settlement> {

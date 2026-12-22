@@ -13,6 +13,7 @@ const mem = () => {
 describe('공고 입력 확인', () => {
   const now = new Date('2026-12-22T12:00:00+09:00');
   const ok = { dates: ['2026-12-22'], start: '13:00', end: '16:00', headcount: 1, wage: 11_000 };
+  it('날짜를 지우면 못 올려요', () => expect(postErrors({ ...ok, dates: [''] }, now)[0]).toMatch(/날짜/));
   it('맞게 적으면 통과', () => expect(postErrors(ok, now)).toEqual([]));
   it('오늘 이미 지난 시간', () => expect(postErrors({ ...ok, start: '11:00' }, now)[0]).toMatch(/지난 시간/));
   it('최저임금 미만과 0을 더 적은 시급', () => {
