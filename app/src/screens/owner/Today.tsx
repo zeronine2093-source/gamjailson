@@ -45,11 +45,10 @@ export default function Today() {
           const status = { confirmed: ['출근 전', 'orange'], checked_in: ['일하는 중', 'green'], checked_out: ['퇴근함 · 확인 필요', 'green'], completed: ['확인 완료', 'lgreen'], no_show: ['안 오심', 'orange'] }[a.status as string] ?? ['', ''];
           return (
             <div key={a.id} className={`card${a.status === 'checked_in' || a.status === 'checked_out' ? ' on' : ''}`}>
-              <div className="row"><h2 style={{ fontSize: 22 }}>{senior.name} 님 · {j?.task}</h2><span className={`pill ${status[1]}`}>{status[0]}</span></div>
+              <div className="row"><h2 style={{ fontSize: 22 }}>{senior.name} 님{j ? ` · ${j.task}` : ''}</h2><span className={`pill ${status[1]}`}>{status[0]}</span></div>
               <div>
-                {a.checkInAt ? `${clock(a.checkInAt)} 출근` : `${j?.start} 시작`}
-                {a.checkOutAt ? ` · ${clock(a.checkOutAt)} 퇴근` : ` · ${j?.end} 퇴근 예정`}
-                {a.checkInMethod === 'qr' ? ' (QR)' : ''}
+                {/* 공고가 아직 안 왔으면 시각을 비워 둬요 */}
+                {[a.checkInAt ? `${clock(a.checkInAt)} 출근${a.checkInMethod === 'qr' ? ' (QR)' : ''}` : j && `${j.start} 시작`, a.checkOutAt ? `${clock(a.checkOutAt)} 퇴근` : j && `${j.end} 퇴근 예정`].filter(Boolean).join(' · ')}
               </div>
               <div className="grid2">
                 {senior.phone && <a className="ghost" href={`tel:${senior.phone}`}>전화하기</a>}
@@ -75,7 +74,7 @@ export default function Today() {
             <div className="small">확인을 마쳐야 일하신 분 기록과 지급 서류에 들어가요.</div>
             {late.map(({ application: a, senior }) => (
               <Link key={a.id} to={`/o/review/${a.id}`} className="row tap" style={{ borderTop: '1px solid var(--line)', paddingTop: 8, textDecoration: 'none', color: 'inherit' }}>
-                <span><b>{senior.name} 님 · {jobOf(a.jobId)?.task}</b><span className="small muted" style={{ display: 'block' }}>{jobOf(a.jobId) ? dayLabel(jobOf(a.jobId)!.date) : ''} · {a.status === 'checked_out' ? '퇴근했어요' : a.status === 'checked_in' ? '퇴근을 안 눌렀어요' : '출근 기록이 없어요'}</span></span><Icon name="chev" />
+                <span><b>{senior.name} 님{jobOf(a.jobId) ? ` · ${jobOf(a.jobId)!.task}` : ''}</b><span className="small muted" style={{ display: 'block' }}>{jobOf(a.jobId) ? `${dayLabel(jobOf(a.jobId)!.date)} · ` : ''}{a.status === 'checked_out' ? '퇴근했어요' : a.status === 'checked_in' ? '퇴근을 안 눌렀어요' : '출근 기록이 없어요'}</span></span><Icon name="chev" />
               </Link>
             ))}
           </div>

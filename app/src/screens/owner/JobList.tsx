@@ -123,7 +123,7 @@ export default function JobList() {
           <div className="card" style={{ gap: 6 }}>
             <h2 style={{ fontSize: 20 }}>지난 공고</h2>
             {past.map((j) => (
-              <div key={j.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+              <div key={j.id} className="row fold" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
                 <Link to={`/o/jobs/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}><b>{j.task} {j.headcount}명</b><span className="small muted" style={{ display: 'block' }}>{dayLabel(j.date)} {timeRange(j.start, j.end)}{j.status === 'closed' && j.date >= t0 ? ' · 내린 공고' : ''}</span></Link>
                 <Link to={`/o/post?copy=${j.id}`} className="small tap" style={{ color: 'var(--owner)', fontWeight: 700, whiteSpace: 'nowrap' }}>다시 올리기</Link>
               </div>
@@ -131,7 +131,7 @@ export default function JobList() {
           </div>
         )}
         <div className="card" style={{ gap: 10 }}>
-          <div className="row"><h2 style={{ fontSize: 20 }}>확정 방식</h2><span className="pill sky">{cs ? confirmModeLabel(cs) : '…'}</span></div>
+          <div className="row fold"><h2 style={{ fontSize: 20 }}>확정 방식</h2><span className="pill sky">{cs ? confirmModeLabel(cs) : '…'}</span></div>
           <div className="small muted">기본은 사장님이 지원자를 보고 골라서 확정해요. 아래를 켜면 앱이 바로 확정해요.</div>
           <label className="switch-row">
             <span><b>선착순 바로 확정</b><span className="small muted" style={{ display: 'block' }}>먼저 지원한 분부터 모집 인원만큼 바로 확정</span></span>

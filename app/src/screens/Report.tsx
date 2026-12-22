@@ -13,7 +13,7 @@ export function Emergency() {
       <b>🚨 다치거나 위험하면 앱보다 먼저 전화하세요</b>
       {EMERGENCY.map((e) => (
         <a key={e.tel} href={`tel:${e.tel}`} className="row" style={{ minHeight: 48, padding: '6px 14px', borderRadius: 14, background: '#fff', textDecoration: 'none', color: 'inherit', gap: '0 10px', flexWrap: 'wrap' }}>
-          <b style={{ fontSize: 18, whiteSpace: 'nowrap' }}>📞 {e.label}</b>
+          <b style={{ fontSize: 18, flex: '1 0 auto', maxWidth: '100%' }}>📞 {e.label}</b>
           <span className="small muted" style={{ textAlign: 'right' }}>{e.note}</span>
         </a>
       ))}

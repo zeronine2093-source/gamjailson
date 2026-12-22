@@ -40,7 +40,7 @@ export default function Done() {
       <div className="body">
         <div className="card" style={{ border: 'none' }}>
           <b className="muted">받으실 돈</b>
-          <div className="num" style={{ fontSize: 44, color: 'var(--leaf)' }}>{won(wage)}</div>
+          <div className="num" style={{ fontSize: 38, color: 'var(--leaf)' }}>{won(wage)}</div>
           <div className="small muted">
             {hoursLabel(min)} × 시급 {won(job.hourlyWage)}{pay.night + pay.overtime > 0 ? ` + 밤·연장 가산 ${won(pay.night + pay.overtime)}` : ''}
             <br />
@@ -61,7 +61,7 @@ export default function Done() {
           {rating && <div className="small" style={{ color: 'var(--leaf)', fontWeight: 700 }}>고맙습니다! 사장님은 누가 남긴 평가인지 알 수 없어요.</div>}
         </div>
         {earn && (
-          <div className="card row" style={{ border: 'none', flexDirection: 'row' }}>
+          <div className="card row fold" style={{ border: 'none', flexDirection: 'row' }}>
             <div><b className="muted small">이번 달 번 돈</b><div className="small">{earn.count}번 일했어요</div>
               {a.status === 'checked_out' && <div className="small muted">이번 일은 사장님이 확인하면 더해져요</div>}</div>
             <div className="num" style={{ fontSize: 28, whiteSpace: 'nowrap' }}>{won(earn.total)}</div>
