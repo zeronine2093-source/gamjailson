@@ -13,7 +13,8 @@ export function postErrors(d: { dates: string[]; start: string; end: string; hea
   if (!d.start || !d.end) out.push('시작 시간과 끝나는 시간을 골라 주세요.');
   else if (min <= 0) out.push('끝나는 시간이 시작보다 늦어야 해요. 밤 12시를 넘기는 일은 날짜를 나눠서 올려 주세요.');
   else if (min < 30) out.push('30분 이상 일하는 공고만 올릴 수 있어요.');
-  if (d.start && d.dates.some((x) => startOf(x, d.start) <= now)) out.push('이미 지난 시간이에요. 날짜나 시작 시간을 바꿔 주세요.');
+  if (d.dates.some((x) => !x)) out.push('일하는 날짜를 골라 주세요.');
+  if (d.start && d.dates.some((x) => x && startOf(x, d.start) <= now)) out.push('이미 지난 시간이에요. 날짜나 시작 시간을 바꿔 주세요.');
   if (!(d.wage >= MIN_HOURLY_WAGE)) out.push(`시급은 최저임금(${won(MIN_HOURLY_WAGE)}) 이상이어야 해요.`);
   else if (d.wage > WAGE_TYPO) out.push(`시급이 ${won(d.wage)}이 맞나요? 0을 하나 더 적었는지 확인해 주세요. (최대 ${won(WAGE_TYPO)})`);
   if (!Number.isInteger(d.headcount) || d.headcount < 1 || d.headcount > MAX_HEADCOUNT) out.push(`인원은 1명부터 ${MAX_HEADCOUNT}명까지 적을 수 있어요.`);

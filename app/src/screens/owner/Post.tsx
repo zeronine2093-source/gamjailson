@@ -78,9 +78,10 @@ export default function Post() {
   useEffect(() => {
     if (st && d.site === undefined && !editId && !copyId) setD((x) => ({ ...x, site: siteFirstCategory(st.category) }));
   }, [st]); // eslint-disable-line react-hooks/exhaustive-deps
-  const min = minutesBetween(d.start, d.end);
+  const min = d.start && d.end ? minutesBetween(d.start, d.end) : 0;
   const payout = getPayout();
-  const pay = payBreakdown(d.wage, d.start, d.end, !!st?.fivePlus);
+  const timed = !!d.start && !!d.end; // 시간을 지운 동안 금액이 깨져 보이지 않게
+  const pay = payBreakdown(d.wage, timed ? d.start : '00:00', timed ? d.end : '00:00', !!st?.fivePlus);
   const q = payout.quote(pay.total);
   const options = todoOptions(d.task);
   const toggleTodo = (t: string) => set('todos', d.todos.includes(t) ? d.todos.filter((x) => x !== t) : d.todos.length < MAX_TODOS ? [...d.todos, t] : d.todos);
@@ -88,7 +89,7 @@ export default function Post() {
   const pickTime = (start: string, end: string) => setD({ ...d, start, end, date: !editId && startOf(d.date, start) <= new Date() ? firstDate(start) : d.date });
   const pickTask = (t: string) => setD({ ...d, task: t, todos: todoOptions(t).slice(0, 2) });
   // 템플릿으로 만든 공고 문장 (AI 아님)
-  const whenLabel = mode === 'weekly' ? (weekdays.length ? `매주 ${weekdaysLabel(weekdays)}` : '매주 (요일을 골라 주세요)') : mode === 'multi' ? (dates.length ? `${dates.map((x) => dayLabel(x)).join(', ')}` : '(날짜를 골라 주세요)') : dayLabel(d.date);
+  const whenLabel = mode === 'weekly' ? (weekdays.length ? `매주 ${weekdaysLabel(weekdays)}` : '매주 (요일을 골라 주세요)') : mode === 'multi' ? (dates.length ? `${dates.map((x) => dayLabel(x)).join(', ')}` : '(날짜를 골라 주세요)') : d.date ? dayLabel(d.date) : '(날짜를 골라 주세요)';
   const weeklyPreview = mode === 'weekly' ? seriesDates(weekdays, today(), until) : [];
   const sentence = `${whenLabel} ${timeRange(d.start, d.end)}, ${st?.name ?? '우리 가게'}에서 ${d.task} ${d.headcount}명 구해요. 시급 ${won(d.wage)}, 이날 ${won(pay.total)} 받아요.${d.todos.length ? ` 할 일은 ${d.todos.join(', ')}이에요.` : ''}${d.note ? ` ${d.note}` : ''}`;
   const counts = {
@@ -103,6 +104,7 @@ export default function Post() {
     editing && editBlockReason(editing, after, counts),
     d.site && !d.workAddress?.trim() && '일하는 곳 주소를 적어 주세요.',
     mode === 'multi' && dates.length === 0 && "날짜를 고르고 '날짜 추가'를 눌러 주세요.",
+    mode === 'weekly' && !until && '언제까지 반복할지 골라 주세요.',
     mode === 'weekly' && weekdays.length === 0 && '반복할 요일을 골라 주세요.',
     ...postErrors({ dates: mode === 'multi' ? dates : mode === 'weekly' ? [] : [d.date], start: d.start, end: d.end, headcount: d.headcount, wage: d.wage }),
   ].filter(Boolean) as string[];
@@ -276,7 +278,7 @@ export default function Post() {
             <div className="meta">
               <div className="title">{d.task}</div>
               <div className="store">{st?.name ?? '우리 가게'}{st?.category ? ` · ${st.category}` : ''}{d.site && d.workAddress ? ` · 현장: ${d.workAddress}` : ''}</div>
-              <div className="when">{mode === "once" || editId ? dayLabel(d.date) : whenLabel} {timeRange(d.start, d.end)}{min > 0 ? ` · ${hoursLabel(min)}` : ''}</div>
+              <div className="when">{whenLabel} {timeRange(d.start, d.end)}{min > 0 ? ` · ${hoursLabel(min)}` : ''}</div>
               <div className="bottom"><div><div className="small muted">시급 {won(d.wage)}</div><div className="money">{won(pay.total)}</div></div></div>
             </div>
           </div>
