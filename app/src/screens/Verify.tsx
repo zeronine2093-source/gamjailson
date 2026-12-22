@@ -84,7 +84,7 @@ export default function Verify() {
           </>
         ) : (
           <>
-            <h1 style={{ fontSize: 26 }}>가입 완료!<br />본인인증을 한 번만 해 주세요</h1>
+            <h1 style={{ fontSize: 26 }}>{next === '/s/me' ? <>본인인증을<br />한 번만 해 주세요</> : <>가입 완료!<br />본인인증을 한 번만 해 주세요</>}</h1>
             <div className="muted">다른 사람이 내 이름으로 가입하지 못하게 막는 데 써요.</div>
             <div className="card" style={{ gap: 10 }}>
               {['휴대폰으로 1분이면 끝나요', '만 18세 이상인지, 한 사람이 여러 번 가입하지 않았는지 확인해요', '인증한 정보는 다른 회원에게 보이지 않아요'].map((t) => (

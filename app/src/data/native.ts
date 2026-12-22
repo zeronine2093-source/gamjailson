@@ -10,5 +10,12 @@ export const NATIVE_LOGIN_URL = 'com.gamjailson.app://login';
 export async function shareTextFile(name: string, text: string) {
   const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
   const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
-  await Share.share({ title: name, files: [uri] });
+  await Share.share({ title: name, files: [uri] }).catch((e: Error) => { if (!/cancel/i.test(e.message)) throw e; }); // 그냥 닫은 것은 오류가 아니에요
+}
+
+/** 앱에서: 그림(base64)을 저장한 뒤 공유 창을 띄워요. 앱 안에서는 인쇄 창이 안 열려요 */
+export async function shareImageFile(name: string, base64: string) {
+  const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
+  const { uri } = await Filesystem.writeFile({ path: name, data: base64, directory: Directory.Cache });
+  await Share.share({ title: name, files: [uri] }).catch((e: Error) => { if (!/cancel/i.test(e.message)) throw e; });
 }
