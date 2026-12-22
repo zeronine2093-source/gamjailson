@@ -125,6 +125,7 @@ function SessionGate({ children }: { children: ReactElement }) {
   if (done) return children;
   return (
     <div className="phone">
+      {!err && <p className="opening" role="status">하루일손을 여는 중이에요…</p>}
       {err && (
         <div className="body" role="alert" style={{ justifyContent: 'center', gap: 16 }}>
           <h1 style={{ fontSize: 26 }}>내 정보를 못 불러왔어요</h1>

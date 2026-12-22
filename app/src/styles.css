@@ -25,7 +25,7 @@ h1,h2,h3{font-family:var(--sans);font-weight:800;margin:0;line-height:1.3;letter
 a{color:inherit}
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #1b4fd1;outline-offset:3px}
-.phone{max-width:480px;min-height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative;box-shadow:0 0 0 1px rgba(29,24,19,.04)}
+.phone{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative;box-shadow:0 0 0 1px rgba(29,24,19,.04)}
 .owner{font-size:17.5px}
 
 /* 머리 영역 */
@@ -260,3 +260,6 @@ textarea{border-radius:14px!important;font-family:var(--sans)}
   .ghost { flex-wrap: wrap; }
   .row > span { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* 첫 화면을 여는 동안 (index.html 의 안내와 같은 자리) */
+.opening{margin:0;padding:42vh 24px 0;text-align:center;font-weight:700;font-size:19px;line-height:1.5;color:var(--soft)}

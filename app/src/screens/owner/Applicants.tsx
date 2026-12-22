@@ -59,7 +59,7 @@ export default function Applicants() {
               {on ? (
                 <>
                   <div className="row" style={{ background: 'var(--leaf-tint)', borderRadius: 12, padding: '8px 12px', color: 'var(--leaf)', fontWeight: 700 }}>
-                    <span>{a.status === 'no_show' ? '안 오셨어요 (노쇼)' : '확정했어요'} · {senior.phone && <a href={`tel:${senior.phone}`}>{senior.phone}</a>}</span>
+                    <span>{a.status === 'no_show' ? '안 오셨어요 (노쇼)' : '확정했어요'}{senior.phone && <> · <a href={`tel:${senior.phone}`}>{senior.phone}</a></>}</span>
                     {a.status === 'confirmed' && asking !== a.id && <button className="link" type="button" onClick={() => setAsking(a.id)}>취소</button>}
                   </div>
                   {a.status === 'confirmed' && asking === a.id && (
@@ -69,7 +69,7 @@ export default function Applicants() {
                       <div className="grid2">
                         <button className="ghost" type="button" onClick={() => setAsking(undefined)}>그대로 둘게요</button>
                         <button className="ghost" type="button" style={{ borderColor: 'var(--owner)', color: 'var(--owner)' }}
-                          onClick={() => api.unconfirm(a.id).then(() => setAsking(undefined)).catch((e: Error) => setErr(toKorean(e)))}>취소할게요</button>
+                          disabled={busy} onClick={() => once(() => api.unconfirm(a.id).then(() => { setAsking(undefined); setErr(''); }, (e: Error) => setErr(toKorean(e))))}>취소할게요</button>
                       </div>
                     </div>
                   )}

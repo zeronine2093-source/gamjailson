@@ -31,7 +31,7 @@ export default function Today() {
         <div className="row" style={{ alignItems: 'flex-start' }}>
           <div>
           <div style={{ fontWeight: 500, color: '#d9d8f2' }}>{store?.name ? `${store.name} 사장님` : ''}</div>
-          <h1>{list?.length ? `오늘 일손 ${list.length}명이에요` : '오늘 확정된 일손이 없어요'}</h1>
+          <h1>{!list ? '오늘 일손을 확인하고 있어요' : list.length ? `오늘 일손 ${list.length}명이에요` : '오늘 확정된 일손이 없어요'}</h1>
           </div>
           <Bell role="owner" light />
         </div>
