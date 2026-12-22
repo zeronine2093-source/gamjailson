@@ -91,6 +91,6 @@ describe('서류 대행', () => {
   });
   it('4시간 근무 계약서엔 휴게 30분 표기', () => {
     const c = dailyContract({ id: 'j', storeId: 's', task: '설거지', date: '2027-01-05', start: '17:00', end: '21:00', headcount: 1, hourlyWage: 11500, note: '', status: 'open' }, { id: 's', name: '가게', category: '', address: '마포구', lat: 0, lng: 0 }, { name: '김○자' });
-    expect(c.rows.find((r) => r[0] === '근무 시간')![1]).toMatch(/휴게 30분/);
+    expect(c.rows.find((r) => r[0] === '근무 시간')![1]).toMatch(/휴게 30분 포함, 휴게 시간도 임금에 포함/);
   });
 });

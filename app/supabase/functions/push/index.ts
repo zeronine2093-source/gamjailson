@@ -71,6 +71,15 @@ export async function vapidAuth(endpoint: string, privateJwk: JsonWebKey, public
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${claims}`)));
   return `vapid t=${head}.${claims}.${b64urlBytes(sig)}, k=${publicKey}`;
 }
+/** 진짜 푸시 회사(구글·애플·모질라·마이크로소프트) 주소로만 보내요. 회원이 적어 낸 엉뚱한 주소로 서버가 요청하지 않게 */
+export function isPushHost(endpoint: string) {
+  try {
+    const u = new URL(endpoint);
+    return u.protocol === 'https:' && !u.port && /^(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
 // --- webpush end
 
 type Keys = { public_key: string; private_jwk: JsonWebKey };
@@ -102,10 +111,12 @@ async function send(id: string) {
   const { private_jwk, public_key } = await keys();
   let sent = 0;
   for (const s of subs) {
+    if (!isPushHost(s.endpoint)) continue;
     try {
       const body = await encryptPayload(enc.encode(JSON.stringify({ id: n.id, title: n.title, body: n.body, link: n.link, kind: n.kind })), s.p256dh, s.auth);
       const res = await fetch(s.endpoint, {
         method: 'POST',
+        redirect: 'manual',
         headers: {
           Authorization: await vapidAuth(s.endpoint, private_jwk, public_key, APP_URL),
           'Content-Encoding': 'aes128gcm',
