@@ -6,6 +6,7 @@ import { api } from '../../data';
 import { locateForCheckIn } from '../../data/position';
 import { isToss } from '../../platform';
 import { CHECKIN_RADIUS_M, distanceMeters } from '../../domain/geo';
+import { wa } from '../../domain/josa';
 import { startOf } from '../../domain/cancel';
 import { Back, Loading, dayLabel, clock, hoursLabel, timeRange, useData, useOnce } from '../../components/ui';
 import { ContractView } from '../../components/ContractView';
@@ -62,7 +63,7 @@ export default function Work() {
       }
       const d = distanceMeters(pos, { lat: place.lat!, lng: place.lng! });
       const where = place.site ? '현장' : '가게';
-      if (d > CHECKIN_RADIUS_M) setMsg(`${where}와 ${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm'} 떨어져 있어요. 도착하시면 다시 눌러 주시거나, 출근 QR을 찍어 주세요.`);
+      if (d > CHECKIN_RADIUS_M) setMsg(`${wa(where)} ${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm'} 떨어져 있어요. 도착하시면 다시 눌러 주시거나, 출근 QR을 찍어 주세요.`);
       else await api.checkIn(a.id, 'location', pos);
     } catch (e) {
       setMsg(toKorean(e));
