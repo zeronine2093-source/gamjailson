@@ -21,7 +21,7 @@ export function toKorean(err: Raw): string {
   const e = (typeof err === 'object' && err !== null ? err : { message: String(err ?? '') }) as { message?: string; code?: string };
   const msg = e.message ?? '';
   if (msg && HANGUL.test(msg)) return msg; // 우리가 만든 한국어 문구는 그대로
-  if (msg || e.code) console.warn('[감자일손 오류 원문]', e.code ?? '', msg);
+  if (msg || e.code) console.warn('[하루일손 오류 원문]', e.code ?? '', msg);
   const hay = `${e.code ?? ''} ${msg}`;
   for (const [re, ko] of RULES) if (re.test(hay)) return ko;
   return FALLBACK;

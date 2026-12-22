@@ -44,7 +44,7 @@ export default function Shifts() {
   }
   return (
     <div className="phone">
-      <div className="top yolk"><div className="row"><h1>내 일정</h1><Bell role="senior" /></div></div>
+      <div className="top sun"><div className="row"><h1>내 일정</h1><Bell role="senior" /></div></div>
       <div className="body">
         {!!shifts?.length && <PushCard role="senior" compact />}
         {done && (
@@ -55,7 +55,7 @@ export default function Shifts() {
         )}
         {shifts?.length === 0 && (
           <p className="muted">
-            아직 신청한 일이 없어요. <Link to="/s/jobs" style={{ fontWeight: 700, color: 'var(--leaf)' }}>일 찾으러 가기</Link>
+            아직 신청한 일이 없어요. <Link to="/s/jobs" style={{ fontWeight: 700, color: 'var(--main)' }}>일 찾으러 가기</Link>
           </p>
         )}
         {shifts?.map(({ application: a, view: { job, store, distanceLabel, ownerPhone } }) => {
@@ -67,12 +67,12 @@ export default function Shifts() {
               <h2>{dayLabel(job.date)} {job.start} · {job.task}</h2>
               <div>{store.name}{job.workAddress ? ` · 현장: ${job.workAddress}` : distanceLabel ? ` · ${distanceLabel}` : ''}</div>
               {a.jobChangedAt && (a.status === 'applied' || a.status === 'confirmed') && (
-                <div style={{ background: '#fff7df', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ background: 'var(--sun-tint)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <b>📢 사장님이 조건을 바꿨어요</b>
                   <div className="small">바뀐 조건: {dayLabel(job.date)} {timeRange(job.start, job.end)} · 시급 {won(job.hourlyWage)} · 이날 {won(jobPay(job))}</div>
                   {a.status === 'confirmed' && <div className="small muted">계속하시려면 바뀐 계약서에 다시 동의해 주세요. 못 하시면 불이익 없이 취소돼요.</div>}
                   <div className="grid2">
-                    <button className="ghost" type="button" style={{ borderColor: 'var(--leaf)', color: 'var(--leaf)' }} onClick={() => accept(a.id, a.status === 'confirmed')}>바뀐 조건으로 할게요</button>
+                    <button className="ghost" type="button" style={{ borderColor: 'var(--main)', color: 'var(--main)' }} onClick={() => accept(a.id, a.status === 'confirmed')}>바뀐 조건으로 할게요</button>
                     <button className="ghost" type="button" onClick={() => cancel(a.id)}>이번엔 못 해요</button>
                   </div>
                 </div>
@@ -103,12 +103,12 @@ export default function Shifts() {
                 if (asking !== a.id) return <button className="link" type="button" onClick={() => { setAsking(a.id); setErr(''); }}>못 가게 됐어요</button>;
                 const c = CANCEL_COPY[cancelKind(start)];
                 return (
-                  <div style={{ background: '#fff7df', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ background: 'var(--sun-tint)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <b>지금 취소하면 {c.title}</b>
                     <div className="small">{c.body}</div>
                     <div className="grid2">
                       <button className="ghost" type="button" onClick={() => setAsking(undefined)}>갈 수 있어요</button>
-                      <button className="ghost" type="button" style={{ borderColor: 'var(--rose, #c0392b)', color: 'var(--rose, #c0392b)' }} onClick={() => cancel(a.id)}>취소할게요</button>
+                      <button className="ghost" type="button" style={{ borderColor: 'var(--err)', color: 'var(--err)' }} onClick={() => cancel(a.id)}>취소할게요</button>
                     </div>
                   </div>
                 );

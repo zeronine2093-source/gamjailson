@@ -9,7 +9,7 @@ export type PayoutMethod = 'direct' | 'escrow';
 
 export interface Quote {
   wage: number; // 어르신이 받는 급여
-  fee: number; // 감자일손 이용료
+  fee: number; // 하루일손 이용료
   ownerChargedByApp: number; // 앱이 사장님 카드로 결제하는 금액
 }
 

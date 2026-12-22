@@ -1,3 +1,4 @@
+import { Brand, DayScene } from '../../components/Brand';
 import { toKorean } from '../../data/errors';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -52,7 +53,7 @@ export default function Start() {
             </ul>
             <div className="small muted">사장님과 서로 남긴 평가는 누가 남겼는지 모르게 모아서만 보여요.</div>
             <label style={{ display: 'flex', gap: 12, alignItems: 'center', fontWeight: 700, marginTop: 10, cursor: 'pointer' }}>
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 28, height: 28, accentColor: 'var(--leaf)' }} />
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 28, height: 28, accentColor: 'var(--main)' }} />
               위 내용을 읽었고 동의합니다
             </label>
           </div>
@@ -73,7 +74,7 @@ export default function Start() {
 }
 
 const PROPS: { kind: 'kitchen' | 'build' | 'shop'; text: string }[] = [
-  { kind: 'kitchen', text: '집 근처 가게의 짧은 일, 원하는 날만' },
+  { kind: 'kitchen', text: '하루 2~4시간도 좋아요. 원하는 날만 골라요' },
   { kind: 'shop', text: '일한 기록이 쌓여 다음 일이 쉬워져요' },
   { kind: 'build', text: '계약서·급여 기록은 앱이 알아서' },
 ];
@@ -81,9 +82,10 @@ const PROPS: { kind: 'kitchen' | 'build' | 'shop'; text: string }[] = [
 function Hero() {
   return (
     <div className="hero">
-      <div className="blob"><img src="./icon-512.png" alt="" /></div>
-      <span className="brand" style={{ fontSize: 30 }}>감자일손</span>
-      <h1 style={{ maxWidth: 230 }}>집 근처에서,<br />원하는 시간만큼</h1>
+      <Brand size={30} />
+      <h1>오늘 하루만 일하고,<br />오늘 하루만 부르고</h1>
+      <div className="muted">집 근처 가게의 하루 일자리를 이어 드려요.</div>
+      <DayScene />
       <div className="props">
         {PROPS.map((p) => (
           <div key={p.text} className="prop"><TaskIcon kind={p.kind} size={40} />{p.text}</div>
@@ -117,7 +119,7 @@ function TossStart() {
     }
   });
   return (
-    <div className="phone" style={{ background: 'var(--yolk)' }}>
+    <div className="phone" style={{ background: 'var(--paper)' }}>
       <Hero />
       <div className="sheet" style={{ marginTop: 'auto' }}>
         {next && <div className="pill lgreen" style={{ alignSelf: 'center', fontSize: 15 }}>로그인하면 바로 이어서 할 수 있어요</div>}
@@ -135,7 +137,7 @@ function KakaoStart() {
   const inApp = inAppBrowser();
   const next = peekNext();
   return (
-    <div className="phone" style={{ background: 'var(--yolk)' }}>
+    <div className="phone" style={{ background: 'var(--paper)' }}>
       <Hero />
       <div className="sheet" style={{ marginTop: 'auto' }}>
         {next && <div className="pill lgreen" style={{ alignSelf: 'center', fontSize: 15 }}>{next.startsWith('/o') ? '로그인하면 쓰던 공고를 이어서 올려요' : '로그인하면 바로 이어서 할 수 있어요'}</div>}
@@ -146,7 +148,7 @@ function KakaoStart() {
         {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
         <p className="muted center small" style={{ margin: 0 }}>처음이시면 이름·동네만 적으면 돼요 (1분)</p>
         {inApp && (
-          <div className="card" style={{ gap: 8, boxShadow: 'none', background: 'var(--leaf-tint)' }}>
+          <div className="card" style={{ gap: 8, boxShadow: 'none', background: 'var(--main-tint)' }}>
             <b>카톡 안에서 열면 로그인이 자주 풀려요</b>
             <div className="small">{inApp === 'kakao' ? '아래 버튼으로 크롬·사파리에서 열면 한 번만 로그인하면 돼요.' : '오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.'}</div>
             {inApp === 'kakao' && <a className="ghost" href={`kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`}>크롬·사파리로 열기</a>}

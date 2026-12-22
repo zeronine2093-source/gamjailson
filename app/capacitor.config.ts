@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // appId 는 스토어에 한 번 올리면 바꿀 수 없어요.
 const config: CapacitorConfig = {
   appId: 'com.gamjailson.app',
-  appName: '감자일손',
+  appName: '하루일손',
   webDir: 'dist',
   backgroundColor: '#FFE8A3',
   android: {

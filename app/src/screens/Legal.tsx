@@ -8,7 +8,7 @@ import { EFFECTIVE, IS_DRAFT, LEGAL, LEGAL_ORDER, type LegalDoc, type LegalKey }
 export function LegalBody({ doc }: { doc: LegalDoc }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, lineHeight: 1.6 }}>
-      <div className="pill" style={{ background: 'var(--yolk-tint)', fontSize: 14 }}>{IS_DRAFT && '시범 운영용 초안 · '}시행 {EFFECTIVE}</div>
+      <div className="pill" style={{ background: 'var(--sun-tint)', fontSize: 14 }}>{IS_DRAFT && '시범 운영용 초안 · '}시행 {EFFECTIVE}</div>
       {doc.sections.map((s) => (
         <section key={s.h} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <h2 style={{ fontSize: 18, margin: 0 }}>{s.h}</h2>
@@ -89,7 +89,7 @@ export default function Legal() {
         </div>
         <div className="scroll-x" style={{ margin: 0, padding: '0 12px 10px' }}>
           {LEGAL_ORDER.map((x) => (
-            <Link key={x} to={`/legal/${x}`} replace className="pill" style={{ textDecoration: 'none', fontSize: 15, background: x === k ? 'var(--brown)' : 'var(--bg)', color: x === k ? '#fff' : 'inherit' }}>{LEGAL[x].short}</Link>
+            <Link key={x} to={`/legal/${x}`} replace className="pill" style={{ textDecoration: 'none', fontSize: 15, background: x === k ? 'var(--dusk-ink)' : 'var(--bg)', color: x === k ? '#fff' : 'inherit' }}>{LEGAL[x].short}</Link>
           ))}
         </div>
       </div>
@@ -109,7 +109,7 @@ export const CONSENTS: { id: string; label: string; doc?: LegalKey }[] = [
   { id: 'location', label: '위치기반서비스 이용약관에 동의해요', doc: 'location' },
 ];
 
-export function ConsentList({ checked, onChange, accent = 'var(--leaf)' }: { checked: string[]; onChange: (v: string[]) => void; accent?: string }) {
+export function ConsentList({ checked, onChange, accent = 'var(--main)' }: { checked: string[]; onChange: (v: string[]) => void; accent?: string }) {
   const [open, setOpen] = useState<LegalKey>();
   const all = CONSENTS.every((c) => checked.includes(c.id));
   const box = { width: 26, height: 26, accentColor: accent, flex: 'none' } as const;

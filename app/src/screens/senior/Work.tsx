@@ -92,7 +92,7 @@ export default function Work() {
           {isToss && <button className="ghost" type="button" style={{ width: '100%' }} onClick={scan}>📷 {place.site ? '사장님 휴대폰' : '가게'} QR 찍고 출근하기</button>}
           {!isToss && <div className="card" style={{ width: '100%', flexDirection: 'row', gap: 12, alignItems: 'center', textAlign: 'left', boxShadow: 'none' }}>
             <span style={{ fontSize: 30 }}>📷</span>
-            <div className="small">{canGps ? '위치가 안 잡히면 ' : ''}<b>휴대폰 카메라</b>로 {place.site ? '사장님 휴대폰 화면의' : '가게에 붙은'} <b>감자일손 출근 QR</b>을 비추고, 뜨는 링크를 눌러 주세요.</div>
+            <div className="small">{canGps ? '위치가 안 잡히면 ' : ''}<b>휴대폰 카메라</b>로 {place.site ? '사장님 휴대폰 화면의' : '가게에 붙은'} <b>하루일손 출근 QR</b>을 비추고, 뜨는 링크를 눌러 주세요.</div>
           </div>}
         </div>
       )}
@@ -105,7 +105,7 @@ export default function Work() {
             <div className="num" style={{ fontSize: 52, color: 'var(--leaf)' }}>{hoursLabel(worked)}</div>
             <div className="small muted">{job.end}에 퇴근 시간 알림을 드려요</div>
           </div>
-          <button className="big brown" type="button" onClick={async () => { await api.checkOut(a.id); nav(`/s/done/${a.id}`); }} style={{ minHeight: 72, fontSize: 28 }}>
+          <button className="big dusk" type="button" onClick={async () => { await api.checkOut(a.id); nav(`/s/done/${a.id}`); }} style={{ minHeight: 72, fontSize: 28 }}>
             일 끝났어요, 퇴근하기
           </button>
           <button className="link" type="button" onClick={() => api.undoCheckIn(a.id)}>잘못 눌렀어요</button>

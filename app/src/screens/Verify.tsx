@@ -61,8 +61,8 @@ export default function Verify() {
     }
   };
 
-  const accent = owner ? 'var(--owner)' : 'var(--leaf)';
-  const tint = owner ? 'var(--owner-tint)' : 'var(--leaf-tint)';
+  const accent = owner ? 'var(--owner)' : 'var(--main)';
+  const tint = owner ? 'var(--owner-tint)' : 'var(--main-tint)';
 
   return (
     <div className={`phone${owner ? ' owner' : ''}`} style={{ background: 'var(--paper)' }}>
@@ -76,7 +76,7 @@ export default function Verify() {
             <h1 style={{ fontSize: 26 }}>본인인증이<br />끝났어요</h1>
             <div className="muted">이제 근로계약서에 인증한 이름이 들어가요.</div>
             {done.test && (
-              <div className="card" style={{ background: 'var(--yolk-tint)', borderColor: '#f3e3a8', boxShadow: 'none' }}>
+              <div className="card" style={{ background: 'var(--sun-tint)', borderColor: '#f6e3a6', boxShadow: 'none' }}>
                 <b>지금은 시험 인증이에요</b>
                 <div className="small muted">시범 운영 중이라 요금 없는 시험 방식으로 확인했어요. 정식 오픈 때 한 번 더 부탁드릴게요.</div>
               </div>
@@ -98,7 +98,7 @@ export default function Verify() {
               </div>
             )}
             {notOpen && (
-              <div className="card" style={{ background: 'var(--yolk-tint)', borderColor: '#f3e3a8', boxShadow: 'none' }}>
+              <div className="card" style={{ background: 'var(--sun-tint)', borderColor: '#f6e3a6', boxShadow: 'none' }}>
                 <b>본인인증은 정식 오픈 때 열려요</b>
                 <div className="small muted">지금은 시범 운영 중이라 바로 시작하셔도 돼요. 열리면 알려 드릴게요.</div>
               </div>
@@ -108,10 +108,10 @@ export default function Verify() {
       </div>
       <div className="foot">
         {done || notOpen ? (
-          <button className={`big${owner ? ' brown' : ''}`} type="button" onClick={go}>시작하기</button>
+          <button className={`big${owner ? ' dusk' : ''}`} type="button" onClick={go}>시작하기</button>
         ) : (
           <>
-            <button className={`big${owner ? ' brown' : ''}`} type="button" onClick={start} disabled={busy}>
+            <button className={`big${owner ? ' dusk' : ''}`} type="button" onClick={start} disabled={busy}>
               {busy ? '확인하는 중…' : error ? '다시 인증하기' : '휴대폰 본인인증 하기'}
             </button>
             <button className="link" type="button" onClick={go}>나중에 하기</button>

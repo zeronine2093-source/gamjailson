@@ -24,7 +24,7 @@ export default function Applicants() {
 
   return (
     <div className="phone owner">
-      <div className="top brown">
+      <div className="top dusk">
         <Back to="/o/jobs">내 공고</Back>
         <h1 style={{ fontSize: 26 }}>{dayLabel(job.date)} {job.task}</h1>
         <div style={{ opacity: 0.92 }}>{timeRange(job.start, job.end)} · {job.headcount}명 구함 · 지원 {list.length}명</div>
@@ -38,7 +38,7 @@ export default function Applicants() {
             <div key={a.id} className={`card${on ? ' on' : ''}`} style={full && !on ? { opacity: 0.55 } : undefined}>
               <div className="row" style={{ alignItems: 'baseline' }}>
                 <h2 style={{ fontSize: 23 }}>{senior.name} 님</h2>
-                <span className="small muted" style={{ fontWeight: 700 }}>{a.jobChangedAt && <span className="pill yolk" style={{ marginRight: 6 }}>바뀐 조건 확인 중</span>}{senior.ageBand}</span>
+                <span className="small muted" style={{ fontWeight: 700 }}>{a.jobChangedAt && <span className="pill sun" style={{ marginRight: 6 }}>바뀐 조건 확인 중</span>}{senior.ageBand}</span>
               </div>
               {((storeShifts ?? 0) > 0 || (marketShifts ?? 0) > 0) && (
                 <div className="pills">
@@ -47,7 +47,7 @@ export default function Applicants() {
                 </div>
               )}
               <div className="small">{senior.experience}</div>
-              {a.message && <div className="small" style={{ background: '#fff7df', borderRadius: 10, padding: '8px 10px', fontWeight: 600 }}>💬 “{a.message}”</div>}
+              {a.message && <div className="small" style={{ background: 'var(--sun-tint)', borderRadius: 10, padding: '8px 10px', fontWeight: 600 }}>💬 “{a.message}”</div>}
               {recordLines(record).map((l) => <div key={l} className="small muted">{l}</div>)}
               {on ? (
                 <>
@@ -56,7 +56,7 @@ export default function Applicants() {
                     {a.status === 'confirmed' && asking !== a.id && <button className="link" type="button" onClick={() => setAsking(a.id)}>취소</button>}
                   </div>
                   {a.status === 'confirmed' && asking === a.id && (
-                    <div style={{ background: '#fff7df', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ background: 'var(--sun-tint)', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <b>확정을 취소할까요?</b>
                       <div className="small">{OWNER_CANCEL_COPY[cancelKind(startOf(job.date, job.start))]}</div>
                       <div className="grid2">
@@ -84,7 +84,7 @@ export default function Applicants() {
         {basic && !isToss && <p className="small" style={{ margin: 0 }}><Link to="/o/jobs" style={{ color: 'var(--owner)', fontWeight: 700 }}>플러스 구독</Link>하면 출근율·지각·업무별 평가도 볼 수 있어요.</p>}
       </div>
       <div className="foot">
-        <Link className="big brown" to="/o/today" style={{ minHeight: 60, fontSize: 24 }}>오늘 근무 보기</Link>
+        <Link className="big dusk" to="/o/today" style={{ minHeight: 60, fontSize: 24 }}>오늘 근무 보기</Link>
       </div>
     </div>
   );

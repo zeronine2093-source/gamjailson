@@ -1,3 +1,4 @@
+import { Brand } from '../../components/Brand';
 import { locate } from '../../data/position';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -134,14 +135,14 @@ export default function Post() {
   return (
     <div className="phone owner">
       {editId ? (
-        <div className="top brown">
+        <div className="top dusk">
           <button className="link" type="button" onClick={() => nav(`/o/jobs/${editId}`)} style={{ alignSelf: 'flex-start', color: '#fff' }}>‹ 지원자 보기</button>
           <h1 style={{ fontSize: 26 }}>공고 고치기</h1>
           <div className="sub">{counts.active > 0 ? `지원자 ${counts.active}명이 있어요` : '아직 지원자가 없어서 마음껏 고칠 수 있어요'}</div>
         </div>
       ) : (
-      <div className="top brown">
-        <span className="brand" style={{ fontSize: 22 }}><img src="./icon-192.png" alt="" width="28" height="28" style={{ borderRadius: 8 }} />감자일손 사장님</span>
+      <div className="top dusk">
+        <Brand size={21} light after="사장님" />
         <h1 style={{ fontSize: 26 }}>오늘 필요한 일손,<br />3분이면 구해요</h1>
         <div className="sub">근로계약서·지급명세 자료는 앱이 알아서 만들어요.</div>
       </div>
@@ -246,13 +247,13 @@ export default function Post() {
             <input value={d.note} onChange={(e) => set('note', e.target.value)} />
           </label>
         </div>
-        <div className="card" style={{ background: 'var(--owner-tint)', borderColor: '#f3d6bd', boxShadow: 'none' }}>
+        <div className="card" style={{ background: 'var(--owner-tint)', borderColor: '#d9d8f0', boxShadow: 'none' }}>
           <div className="row small"><span>{payout.copy.ownerWageLine} {min > 0 ? `(${hoursLabel(min)})` : ''}</span><b>{won(pay.base)}</b></div>
           {pay.night > 0 && <div className="row small"><span>야간 가산 (22시~6시, 50%)</span><b>{won(pay.night)}</b></div>}
           {pay.overtime > 0 && <div className="row small"><span>연장 가산 (8시간 넘는 부분, 50%)</span><b>{won(pay.overtime)}</b></div>}
           {st?.fivePlus && pay.night + pay.overtime === 0 && <div className="small muted">5인 이상 가게예요. 밤이나 8시간 넘게 일하면 가산수당이 자동으로 붙어요.</div>}
-          <div className="row small"><span>감자일손 이용료 (10%, 최대 5,000원)</span><b>{won(q.fee)}</b></div>
-          <div className="row" style={{ borderTop: '1px dashed #e6c3a3', paddingTop: 8, marginTop: 4 }}><b>1명{mode !== 'once' && !editId ? '·1회' : ''} 기준 합계</b><b style={{ fontSize: 20, color: 'var(--owner)' }}>{won(q.wage + q.fee)}</b></div>
+          <div className="row small"><span>하루일손 이용료 (10%, 최대 5,000원)</span><b>{won(q.fee)}</b></div>
+          <div className="row" style={{ borderTop: '1px dashed #c3c2e4', paddingTop: 8, marginTop: 4 }}><b>1명{mode !== 'once' && !editId ? '·1회' : ''} 기준 합계</b><b style={{ fontSize: 20, color: 'var(--owner)' }}>{won(q.wage + q.fee)}</b></div>
         </div>
         <div className="card" style={{ gap: 10 }}>
           <div className="row"><b>이렇게 보여요</b><span className="small muted">올리기 전에 확인해 보세요</span></div>
@@ -274,7 +275,7 @@ export default function Post() {
           </label>
         )}
         {editId && counts.active > 0 && (
-          <div className="card" style={{ gap: 6, background: core ? '#fff7df' : undefined, boxShadow: 'none' }}>
+          <div className="card" style={{ gap: 6, background: core ? 'var(--sun-tint)' : undefined, boxShadow: 'none' }}>
             <b>{core ? '지원자에게 다시 확인을 받아요' : '고칠 때 알아 두세요'}</b>
             <div className="small">날짜·시간·시급·업무를 바꾸면 지원자 {counts.active}명에게 바뀐 내용을 알리고 다시 확인을 받아요. 확정된 분은 바뀐 계약서에 다시 동의해야 출근할 수 있고, 원하면 불이익 없이 취소할 수 있어요.</div>
             <div className="small muted">지원자가 있으면 시급은 올리기만 할 수 있어요. 안내 문구·할 일·모집 인원 늘리기는 바로 바뀌어요.</div>
@@ -282,7 +283,7 @@ export default function Post() {
         )}
         {errors.map((m) => <p key={m} className="err" style={{ margin: 0 }}>{m}</p>)}
         {saveErr && <p role="alert" className="err" style={{ margin: 0 }}>{saveErr}</p>}
-        <button className="big brown" type="submit" disabled={busy || errors.length > 0}>
+        <button className="big dusk" type="submit" disabled={busy || errors.length > 0}>
           {busy ? '올리는 중…' : editId ? (core && counts.active > 0 ? '고치고 지원자에게 알리기' : '고친 내용 저장') : session.guest ? '로그인하고 공고 올리기' : mode === 'weekly' ? '매주 반복 공고 올리기' : mode === 'multi' ? `${dates.length}일 한 번에 올리기` : '공고 올리기'}
         </button>
         {session.guest && <p className="small muted center" style={{ margin: 0, display: 'flex', gap: 6, justifyContent: 'center' }}><Icon name="shield" size={16} />쓰신 내용은 로그인 뒤에도 그대로 남아 있어요</p>}

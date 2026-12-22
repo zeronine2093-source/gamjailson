@@ -1,3 +1,4 @@
+import { Brand, DayBar, DayScene } from '../../components/Brand';
 import { isToss } from '../../platform';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -32,10 +33,11 @@ function JobCard({ v, me }: { v: JobView; me: LatLng | null }) {
     <Link to={`/s/jobs/${job.id}`} className="card job">
       <TaskIcon task={job.task} />
       <div className="meta">
-        {(workedHere || job.workAddress || mkt || badges.length > 0) && <div className="pills">{workedHere && <span className="pill green">일해 본 가게</span>}{job.workAddress && <span className="pill violet">현장 근무</span>}{mkt && <span className="pill yolk">{mkt}</span>}{badges.slice(0, workedHere || job.workAddress || mkt ? 1 : 2).map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
+        {(workedHere || job.workAddress || mkt || badges.length > 0) && <div className="pills">{workedHere && <span className="pill green">일해 본 가게</span>}{job.workAddress && <span className="pill violet">현장 근무</span>}{mkt && <span className="pill sun">{mkt}</span>}{badges.slice(0, workedHere || job.workAddress || mkt ? 1 : 2).map((b) => <span key={b.text} className={`pill ${b.cls}`}>{b.text}</span>)}</div>}
         <div className="title">{job.task}</div>
         <div className="store">{store.name}{dist ? ` · ${dist}` : job.workAddress ? ` · ${job.workAddress.split(' ').slice(0, 3).join(' ')}` : ''}{store.bizStatus === 'verified' && <span style={{ color: 'var(--leaf)', fontWeight: 700 }}> · <Icon name="shield" size={15} /> 확인된 가게</span>}</div>
         <div className="when">{dayLabel(job.date)} {timeRange(job.start, job.end)} <span className="muted" style={{ fontWeight: 500 }}>({hoursLabel(min)})</span></div>
+        <DayBar start={job.start} end={job.end} />
         <div className="money">{won(jobPay(job))} <span className="small muted" style={{ fontWeight: 500 }}>시급 {won(job.hourlyWage)}</span></div>
       </div>
     </Link>
@@ -65,14 +67,14 @@ export default function Jobs() {
 
   return (
     <div className="phone">
-      <div className="top yolk" style={{ paddingBottom: 20 }}>
+      <div className="top sun" style={{ paddingBottom: 20 }}>
         <div className="row">
-          <span className="brand"><img src="./icon-192.png" alt="" width="32" height="32" style={{ borderRadius: 9 }} />감자일손</span>
+          <Brand />
           {live && session.guest ? (
             <Link to="/" className="pill tap" style={{ background: 'var(--ink)', color: '#fff', textDecoration: 'none', padding: '8px 14px', fontSize: 15 }}>로그인</Link>
           ) : (
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button type="button" className="pill tap" onClick={locate} style={{ background: me ? 'var(--leaf)' : 'rgba(255,255,255,.7)', color: me ? '#fff' : 'var(--ink)', padding: '6px 12px', border: 0, fontFamily: 'inherit', cursor: 'pointer' }}><Icon name="pin" size={14} />{me ? '가까운 순' : '내 주변 보기'}</button>
+            <button type="button" className="pill tap" onClick={locate} style={{ background: me ? 'var(--main)' : 'rgba(255,255,255,.7)', color: me ? '#fff' : 'var(--ink)', padding: '6px 12px', border: 0, fontFamily: 'inherit', cursor: 'pointer' }}><Icon name="pin" size={14} />{me ? '가까운 순' : '내 주변 보기'}</button>
             <Bell role="senior" />
             </span>
           )}
@@ -110,7 +112,7 @@ export default function Jobs() {
         </div>
 
         {live && session.guest && (
-          <Link to="/" className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, background: 'var(--leaf-tint)', boxShadow: 'none' }}>
+          <Link to="/" className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, background: 'var(--main-tint)', boxShadow: 'none' }}>
             <Icon name="star" size={24} />
             <div style={{ flex: 1 }}><b>관심 있는 일을 먼저 보고 싶다면</b><div className="small muted">{isToss ? '토스로' : '카카오로'} 1분 가입하면 맞춤으로 보여 드려요</div></div>
             <Icon name="chev" />
@@ -118,7 +120,7 @@ export default function Jobs() {
         )}
         {shown?.length === 0 && (
           <div className="empty">
-            <img src="./icon-192.png" alt="" width="84" height="84" style={{ borderRadius: 24, opacity: 0.9 }} />
+            <DayScene small />
             <b style={{ color: 'var(--ink)' }}>조건에 맞는 일이 아직 없어요</b>
             <span className="small">다른 날짜나 업무를 골라 보세요. 새 공고가 올라오면 알려 드릴게요.</span>
           </div>

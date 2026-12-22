@@ -18,26 +18,26 @@ export default function Help() {
 
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
-      <div className={`top ${owner ? 'brown' : 'yolk'}`}>
+      <div className={`top ${owner ? 'dusk' : 'sun'}`}>
         <Back to={owner ? '/o/docs' : '/s/me'}>{owner ? '서류함' : '내 정보'}</Back>
         <h1>고객센터</h1>
       </div>
       <div className="body">
         <Emergency />
 
-        <Link className={`big${owner ? ' brown' : ''}`} to={`/report?t=none&k=inquiry&r=${role}`} style={{ minHeight: 60, fontSize: 22 }}>문의하기</Link>
+        <Link className={`big${owner ? ' dusk' : ''}`} to={`/report?t=none&k=inquiry&r=${role}`} style={{ minHeight: 60, fontSize: 22 }}>문의하기</Link>
         <div className="small muted" style={{ marginTop: -6 }}>
           가게·공고·함께 일한 분을 신고하려면 그 화면의 '신고하기'를 눌러 주세요. 운영자가 확인하고 알림으로 답해 드려요.
         </div>
-        <a className="ghost" href={`tel:${CONTACT_PHONE.replace(/-/g, '')}`} style={{ textAlign: 'center' }}>📞 감자일손 전화 문의 {CONTACT_PHONE}</a>
+        <a className="ghost" href={`tel:${CONTACT_PHONE.replace(/-/g, '')}`} style={{ textAlign: 'center' }}>📞 하루일손 전화 문의 {CONTACT_PHONE}</a>
 
         {pen && (pen.noShows > 0 || pen.lateCancels > 0 || pen.blockedUntil || pen.suspendedUntil) && (
-          <div className="card" style={{ background: '#fff7df', border: 'none' }}>
+          <div className="card" style={{ background: 'var(--sun-tint)', border: 'none' }}>
             <b>최근 30일 내 기록</b>
             <div>노쇼 {pen.noShows}번 · 늦은 취소 {pen.lateCancels}번</div>
             {pen.blockedUntil && <div className="err" style={{ margin: 0 }}>{new Date(pen.blockedUntil).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}까지 신청할 수 없어요.</div>}
             {pen.suspendedUntil && <div className="err" style={{ margin: 0 }}>운영자가 {new Date(pen.suspendedUntil).toLocaleDateString('ko-KR')}까지 이용을 멈췄어요.</div>}
-            <Link to={`/report?t=none&k=inquiry&r=senior&why=${encodeURIComponent('노쇼 기록 사정 설명')}`} style={{ color: 'var(--leaf)', fontWeight: 700 }}>사정이 있었다면 알려 주세요</Link>
+            <Link to={`/report?t=none&k=inquiry&r=senior&why=${encodeURIComponent('노쇼 기록 사정 설명')}`} style={{ color: 'var(--main)', fontWeight: 700 }}>사정이 있었다면 알려 주세요</Link>
           </div>
         )}
 

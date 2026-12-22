@@ -33,11 +33,11 @@ export default function Review() {
     const at = new Date(start.getTime() + NO_SHOW_AFTER_MIN * 60_000).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
     return (
       <div className="phone owner">
-        <div className="top brown"><Back to="/o/today">오늘 근무</Back><h1 style={{ fontSize: 26 }}>{senior?.name} 님이 안 오셨나요?</h1></div>
+        <div className="top dusk"><Back to="/o/today">오늘 근무</Back><h1 style={{ fontSize: 26 }}>{senior?.name} 님이 안 오셨나요?</h1></div>
         <div className="body">
           <p style={{ margin: 0 }}>먼저 전화해 보시고, 연락이 안 되면 아래를 눌러 주세요. 노쇼 기록은 집계로만 남아요.</p>
           {senior?.phone && <a className="ghost" href={`tel:${senior.phone}`}>{senior.name} 님께 전화하기</a>}
-          <button className="big brown" type="button" disabled={!ready} onClick={async () => { await api.markNoShow(a.id); nav('/o/today'); }}>안 오셨어요 (노쇼)</button>
+          <button className="big dusk" type="button" disabled={!ready} onClick={async () => { await api.markNoShow(a.id); nav('/o/today'); }}>안 오셨어요 (노쇼)</button>
           {!ready && <p className="small muted" style={{ margin: 0 }}>근무 시작 30분 뒤({at})부터 누를 수 있어요. 길이 막히거나 늦을 수 있으니 조금만 기다려 주세요.</p>}
           <Link to={`/report?t=application&id=${a.id}&r=owner`} className="small tap" style={{ color: 'var(--soft)', fontWeight: 700 }}>다른 문제가 있었나요? 신고하기</Link>
         </div>
@@ -61,7 +61,7 @@ export default function Review() {
 
   return (
     <div className="phone owner">
-      <div className="top brown">
+      <div className="top dusk">
         <Back to="/o/today">오늘 근무</Back>
         <h1 style={{ fontSize: 27 }}>{senior?.name} 님 근무 마무리</h1>
       </div>
@@ -72,7 +72,7 @@ export default function Review() {
           <span className="muted">이용료 (카드 결제)</span><b>{won(fee)}</b>
         </div>
         {a.status === 'checked_in' && (
-          <div className="card" role="status" style={{ background: '#fff7df', boxShadow: 'none' }}>
+          <div className="card" role="status" style={{ background: 'var(--sun-tint)', boxShadow: 'none' }}>
             <b>아직 퇴근을 누르지 않으셨어요</b>
             <div className="small">일이 정말 끝났는지 확인한 뒤 마무리해 주세요. 마무리하면 되돌릴 수 없어요.</div>
           </div>
@@ -82,7 +82,7 @@ export default function Review() {
             <div className="small muted">급여 보낼 계좌</div>
             <b>일하신 분께 계좌를 물어보고 보내 주세요 {isToss ? '' : '(앱 계좌 등록은 준비 중)'}</b>
             <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 700, minHeight: 44, cursor: 'pointer' }}>
-              <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--leaf)' }} />
+              <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} style={{ width: 26, height: 26, accentColor: 'var(--main)' }} />
               {payout.copy.ownerDoneAction}
             </label>
           </div>
@@ -111,7 +111,7 @@ export default function Review() {
         </div>
       </div>
       <div className="foot">
-        <button className="big brown" type="button" disabled={busy || !rating || (!finished && payout.method === 'direct' && !paid)} style={{ minHeight: 60, fontSize: 24 }}
+        <button className="big dusk" type="button" disabled={busy || !rating || (!finished && payout.method === 'direct' && !paid)} style={{ minHeight: 60, fontSize: 24 }}
           onClick={() => once(finish)}>
           {busy ? '저장하는 중…' : finished ? '평가 저장' : '확인 완료'}
         </button>

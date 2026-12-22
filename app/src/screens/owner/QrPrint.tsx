@@ -42,14 +42,14 @@ export default function QrPrint() {
 
   return (
     <div className="phone owner qr-page">
-      <div className="top brown no-print">
+      <div className="top dusk no-print">
         <Back to="/o/today">오늘 근무</Back>
         <h1 style={{ fontSize: 26 }}>출근 QR 인쇄</h1>
         <div className="sub">A4 한 장으로 나와요. 가게 입구나 주방 벽에 붙여 두세요. 현장 일이면 이 화면을 일하시는 분께 보여 주면 돼요.</div>
       </div>
       <div className="body">
         <div className="print-sheet">
-          <div className="ps-brand"><img src="./icon-192.png" alt="" width="40" height="40" />감자일손 출근 QR</div>
+          <div className="ps-brand">하루일손 출근 QR</div>
           <div className="ps-store">{store?.name ?? '…'}</div>
           {img ? <img className="ps-qr" src={img} alt="출근 QR" /> : <div className="ps-qr muted">만드는 중…</div>}
           <ol className="ps-how">
@@ -63,7 +63,7 @@ export default function QrPrint() {
             <div className="ps-note">최저임금법 제11조에 따라 사업주는 최저임금을 근로자가 쉽게 볼 수 있는 곳에 게시해야 해요.</div>
           </div>
         </div>
-        <button className="big brown no-print" type="button" onClick={print} disabled={!img}>{isToss ? 'QR 그림 저장하기' : '인쇄하기 (PDF로 저장도 돼요)'}</button>
+        <button className="big dusk no-print" type="button" onClick={print} disabled={!img}>{isToss ? 'QR 그림 저장하기' : '인쇄하기 (PDF로 저장도 돼요)'}</button>
         <p className="small muted no-print" style={{ margin: 0 }}>QR은 우리 가게 전용이에요. 사진으로 찍어 다른 곳에 올리지 마세요.</p>
         <div className="card no-print" style={{ gap: 10 }}>
           <b>QR이 밖으로 퍼진 것 같나요?</b>
@@ -74,7 +74,7 @@ export default function QrPrint() {
           ) : (
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="ghost" type="button" onClick={() => setAsking(false)} disabled={busy} style={{ flex: 1 }}>그만두기</button>
-              <button className="big brown" type="button" onClick={rotate} disabled={busy} style={{ flex: 1, minHeight: 52, fontSize: 18 }}>{busy ? '만드는 중…' : '네, 새로 만들어요'}</button>
+              <button className="big dusk" type="button" onClick={rotate} disabled={busy} style={{ flex: 1, minHeight: 52, fontSize: 18 }}>{busy ? '만드는 중…' : '네, 새로 만들어요'}</button>
             </div>
           )}
         </div>

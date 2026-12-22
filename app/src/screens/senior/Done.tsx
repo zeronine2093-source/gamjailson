@@ -29,7 +29,7 @@ export default function Done() {
 
   return (
     <div className="phone">
-      <div className="top yolk" style={{ paddingTop: 44 }}>
+      <div className="top sun" style={{ paddingTop: 44 }}>
         <h1 style={{ fontSize: 34 }}>오늘도 수고하셨어요</h1>
         <div>{store.name} · {clock(a.checkInAt)} ~ {clock(a.checkOutAt)}</div>
       </div>

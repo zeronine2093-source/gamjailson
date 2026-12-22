@@ -60,7 +60,7 @@ export function PushCard({ role, compact }: { role: Role; compact?: boolean }) {
     try {
       const s = await enablePush();
       setState(s);
-      if (s === 'denied') setErr('알림이 막혀 있어요. 휴대폰 설정 → 앱(크롬) → 알림에서 감자일손을 허용해 주세요.');
+      if (s === 'denied') setErr('알림이 막혀 있어요. 휴대폰 설정 → 앱(크롬) → 알림에서 하루일손을 허용해 주세요.');
     } catch (e) {
       setErr(toKorean(e as Error));
     } finally {
@@ -85,13 +85,13 @@ export function PushCard({ role, compact }: { role: Role; compact?: boolean }) {
       {sent && <div className="small" style={{ fontWeight: 700 }}>{sent}</div>}
     </>
   );
-  else if (support === 'ios-install') action = <div className="small">아이폰은 <b>홈 화면에 추가한 감자일손</b>에서만 알림을 받을 수 있어요. 사파리 아래 <b>공유 버튼 → 홈 화면에 추가</b>를 누른 뒤, 홈 화면의 감자일손을 열어 여기서 켜 주세요.</div>;
+  else if (support === 'ios-install') action = <div className="small">아이폰은 <b>홈 화면에 추가한 하루일손</b>에서만 알림을 받을 수 있어요. 사파리 아래 <b>공유 버튼 → 홈 화면에 추가</b>를 누른 뒤, 홈 화면의 하루일손을 열어 여기서 켜 주세요.</div>;
   else if (support === 'inapp') action = <div className="small">카카오톡 안에서는 알림을 받을 수 없어요. 오른쪽 위 <b>⋮ → 다른 브라우저로 열기</b>로 크롬·사파리에서 열어 주세요.</div>;
   else if (support === 'unsupported') action = <div className="small muted">이 브라우저는 휴대폰 알림을 지원하지 않아요. 크롬이나 사파리를 써 주세요. 알림은 앱 안 알림함에서도 볼 수 있어요.</div>;
   else if (support === 'native') action = <div className="small muted">앱 알림은 곧 켤 수 있어요. 그동안 알림은 앱 안 알림함에서 볼 수 있어요.</div>;
   else if (support === 'preview') action = <div className="small muted">예시 화면에서는 휴대폰 알림을 켤 수 없어요.</div>;
   else if (state === 'denied') action = <div className="small">알림이 막혀 있어요. 휴대폰 <b>설정 → 앱 → 크롬 → 알림</b>에서 허용한 뒤 다시 눌러 주세요.<button className="ghost" type="button" style={{ marginTop: 8, width: '100%' }} onClick={turnOn}>다시 해 보기</button></div>;
-  else action = <button className={`big ${role === 'owner' ? 'brown' : ''}`} type="button" disabled={busy} onClick={turnOn}>{busy ? '켜는 중…' : '휴대폰 알림 켜기'}</button>;
+  else action = <button className={`big ${role === 'owner' ? 'dusk' : ''}`} type="button" disabled={busy} onClick={turnOn}>{busy ? '켜는 중…' : '휴대폰 알림 켜기'}</button>;
 
   return (
     <div className="card push-card" style={{ gap: 10 }}>

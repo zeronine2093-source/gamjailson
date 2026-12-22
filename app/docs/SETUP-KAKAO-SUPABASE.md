@@ -9,7 +9,7 @@
 3. Project Settings → API 에서 **Project URL** 과 **anon(publishable) key** 확인
 
 ## 2. 카카오 개발자 앱
-1. https://developers.kakao.com → 내 애플리케이션 → 애플리케이션 추가 (이름: 감자일손)
+1. https://developers.kakao.com → 내 애플리케이션 → 애플리케이션 추가 (이름: 하루일손)
 2. 앱 키 → **REST API 키** 확인 (= Supabase의 Client ID)
 3. 카카오 로그인 → 활성화 ON, **Redirect URI** 에 `https://<프로젝트>.supabase.co/auth/v1/callback`
 4. 카카오 로그인 → 동의항목 → 닉네임 "필수 동의"

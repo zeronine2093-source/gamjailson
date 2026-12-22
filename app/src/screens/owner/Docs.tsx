@@ -29,7 +29,7 @@ export default function Docs() {
 
   return (
     <div className="phone owner">
-      <div className="top brown">
+      <div className="top dusk">
         <div style={{ fontWeight: 700, opacity: 0.9 }}>망원 국수집</div>
         <h1 style={{ fontSize: 30 }}>서류함</h1>
       </div>
