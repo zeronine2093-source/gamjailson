@@ -137,8 +137,8 @@ export default function Jobs() {
         {shown?.length === 0 && (
           <div className="empty">
             <DayScene small />
-            <b style={{ color: 'var(--ink)' }}>조건에 맞는 일이 아직 없어요</b>
-            <span className="small">다른 날짜나 업무를 골라 보세요.</span>
+            <b style={{ color: 'var(--ink)' }}>{open?.length === 0 ? '지금은 올라온 일이 없어요' : '조건에 맞는 일이 아직 없어요'}</b>
+            <span className="small">{open?.length === 0 ? '사장님이 공고를 올리면 바로 여기에 보여요. 나중에 다시 들러 주세요.' : '다른 날짜나 업무를 골라 보세요.'}</span>
             {!!open?.length && <button type="button" className="ghost" onClick={() => { pickCity('all'); setDay('all'); setKind('all'); }}>모든 일 {open.length}건 보기</button>}
           </div>
         )}
