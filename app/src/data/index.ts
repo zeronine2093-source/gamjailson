@@ -26,6 +26,8 @@ export const session = {
   preview: false,
   /** 로그인 안 하고 둘러보는 손님 */
   guest: live,
+  /** 가입을 끝까지 마쳤어요. 뒤로 가기로 가입 화면에 다시 들어가지 않게 해요 */
+  joined: false,
 };
 
 const NEXT_KEY = 'gamjailson-next';
@@ -101,7 +103,13 @@ export async function loadSession(): Promise<'none' | 'onboard' | 'consent' | 'r
     const st = stRes.data as { id: string } | null;
     if (!st) return 'onboard';
     session.storeId = st.id;
+  } else {
+    // 이름까지만 저장되고 끊긴 분은 가입을 이어서 마치게 해요 (안 그러면 신청할 때 막혀요)
+    const snRes = await supabase.from('seniors').select('id').eq('id', user.id).maybeSingle();
+    if (snRes.error) throw snRes.error;
+    if (!snRes.data) return 'onboard';
   }
+  session.joined = true;
   // 약관이 새로 나왔거나 약관 도입 전에 가입한 분은 한 번 동의받아요
   if (prof.terms_version !== TERMS_VERSION) return 'consent';
   return 'ready';
