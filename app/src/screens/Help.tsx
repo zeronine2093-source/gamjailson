@@ -1,3 +1,4 @@
+import { kstTime } from '../domain/kst';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, session } from '../data';
 import { Back, useData } from '../components/ui';
@@ -35,8 +36,8 @@ export default function Help() {
           <div className="card" style={{ background: 'var(--sun-tint)', border: 'none' }}>
             <b>최근 30일 내 기록</b>
             <div>노쇼 {pen.noShows}번 · 늦은 취소 {pen.lateCancels}번</div>
-            {pen.blockedUntil && <div className="err" style={{ margin: 0 }}>{new Date(pen.blockedUntil).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}까지 신청할 수 없어요.</div>}
-            {pen.suspendedUntil && <div className="err" style={{ margin: 0 }}>운영자가 {new Date(pen.suspendedUntil).toLocaleDateString('ko-KR')}까지 이용을 멈췄어요.</div>}
+            {pen.blockedUntil && <div className="err" style={{ margin: 0 }}>{kstTime(pen.blockedUntil)}까지 신청할 수 없어요.</div>}
+            {pen.suspendedUntil && <div className="err" style={{ margin: 0 }}>운영자가 {kstTime(pen.suspendedUntil, { dateStyle: 'medium' })}까지 이용을 멈췄어요.</div>}
             <Link to={`/report?t=none&k=inquiry&r=senior&why=${encodeURIComponent('노쇼 기록 사정 설명')}`} style={{ color: 'var(--main)', fontWeight: 700 }}>사정이 있었다면 알려 주세요</Link>
           </div>
         )}
@@ -47,7 +48,7 @@ export default function Help() {
           <div key={r.id} className="card">
             <div className="row">
               <span className={`pill ${r.status === 'done' ? 'lgreen' : 'orange'}`}>{REPORT_STATUS_LABEL[r.status]}</span>
-              <span className="small faint">{new Date(r.createdAt).toLocaleDateString('ko-KR')}</span>
+              <span className="small faint">{kstTime(r.createdAt, { dateStyle: 'medium' })}</span>
             </div>
             <b>{r.kind === 'report' ? '신고' : '문의'} · {r.reason}</b>
             {r.targetLabel && <div className="small muted">{r.targetLabel}</div>}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMockApi } from '../src/data/mockApi';
+import { statementCsv } from '../src/domain/documents';
 import { kstMonth } from '../src/domain/kst';
 import { postErrors } from '../src/domain/postRules';
 import { cityOf, inCity } from '../src/domain/region';
@@ -68,6 +69,18 @@ describe('공고 내리기·내 정보·계약서·채용 제안', () => {
     await api.confirm('app-b');
     expect((await api.storeContracts('store-1', kstMonth())).map((c) => c.applicationId)).toContain('app-b');
     expect((await api.myHistory('sen-1')).length).toBe(12);
+  });
+  it('동의한 계약서는 가게 이름을 바꿔도 그대로', async () => {
+    const api = createMockApi(mem());
+    await api.confirm('app-b');
+    await api.agreeContract('app-b');
+    const st = await api.storeInfo('store-1');
+    await api.updateStore('store-1', { ...st, name: '바뀐 가게' });
+    expect((await api.contract('app-b')).rows[0][1]).toMatch(/망원 국수집/);
+  });
+  it('엑셀 자료에 수식이 들어가지 않음', () => {
+    const row = { workDays: 1, totalWage: 1, incomeTax: 0, localTax: 0 };
+    expect(statementCsv('2026-12', [{ ...row, seniorName: '=HYPERLINK("x","y")' }]).split('\n')[1]).toBe(`2026-12,"'=HYPERLINK(""x"",""y"")",1,1,0,0`);
   });
   it('채용 제안은 한 번만 답할 수 있음', async () => {
     const api = createMockApi(mem());

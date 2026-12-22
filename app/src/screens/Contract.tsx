@@ -1,4 +1,5 @@
 import { useParams, useSearchParams } from 'react-router-dom';
+import { kstTime } from '../domain/kst';
 import { api } from '../data';
 import { ContractView } from '../components/ContractView';
 import { Back, Loading, useData } from '../components/ui';
@@ -9,7 +10,7 @@ export default function Contract() {
   const owner = useSearchParams()[0].get('r') === 'owner';
   const c = useData(() => api.contract(id), [id]);
   const s = useData(() => api.getApplication(id), [id]);
-  if (!c || !s) return <Loading owner={owner} />;
+  if (!c || !s) return <Loading owner={owner} back={owner ? ['/o/docs', '서류함'] : ['/s/shifts', '내 일정']} />;
   const at = s.application.contractAgreedAt;
   return (
     <div className={`phone${owner ? ' owner' : ''}`}>
@@ -21,7 +22,7 @@ export default function Contract() {
         <ContractView c={c} />
         <div className="card" role="status" style={{ background: at ? 'var(--leaf-tint)' : 'var(--sun-tint)', border: 'none' }}>
           <b>{at ? '일하는 분이 앱에서 동의했어요' : '아직 일하는 분이 동의하지 않았어요'}</b>
-          <div className="small">{at ? new Date(at).toLocaleString('ko-KR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Seoul' }) : '동의해야 출근할 수 있어요.'}</div>
+          <div className="small">{at ? kstTime(at, { dateStyle: 'long', timeStyle: 'short' }) : '동의해야 출근할 수 있어요.'}</div>
         </div>
       </div>
     </div>

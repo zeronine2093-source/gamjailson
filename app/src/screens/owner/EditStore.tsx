@@ -36,7 +36,7 @@ export default function EditStore() {
     void once(async () => {
       setErr('');
       try {
-        await api.updateStore(session.storeId, { name: f!.name.trim(), category: f!.category, address: f!.address.trim(), lat: f!.lat, lng: f!.lng, bizNo: biz.trim() ? formatBizNo(biz) : undefined });
+        await api.updateStore(session.storeId, { name: f!.name.trim(), category: f!.category, ...(locked ? { address: loaded!.address, lat: loaded!.lat, lng: loaded!.lng } : { address: f!.address.trim(), lat: f!.lat, lng: f!.lng }), bizNo: biz.trim() ? formatBizNo(biz) : undefined });
         nav('/o/jobs', { replace: true });
       } catch (e) {
         setErr(toKorean(e));
@@ -63,7 +63,7 @@ export default function EditStore() {
           {locked ? (
             <>
               <b>가게 주소</b>
-              <div>{f.address}</div>
+              <div>{loaded.address}</div>
               <div className="small muted">확정된 근무가 남아 있어서 지금은 주소와 위치를 바꿀 수 없어요. 그 근무가 끝나거나 취소되면 바꿀 수 있어요.</div>
             </>
           ) : (
@@ -82,8 +82,8 @@ export default function EditStore() {
           <label className="field">사업자등록번호 <span className="small muted" style={{ fontWeight: 400 }}>(바뀌었거나 잘못 적었을 때만)</span>
             <input value={biz} onChange={(e) => setBiz(e.target.value)} inputMode="numeric" placeholder="000-00-00000" />
           </label>
-          {bizBad && normalizeBizNo(biz).length >= 10 && <p className="err small" style={{ margin: 0 }}>사업자등록번호가 맞지 않아요. 다시 확인해 주세요.</p>}
-          <div className="small muted">비워 두면 등록한 번호가 그대로예요. 새로 적으면 사업자 확인을 다시 받아요.</div>
+          {bizBad && <p className="err small" style={{ margin: 0 }}>{normalizeBizNo(biz).length < 10 ? '숫자 10자리를 모두 적어 주세요.' : '사업자등록번호가 맞지 않아요. 다시 확인해 주세요.'}</p>}
+          <div className="small muted">비워 두면 등록한 번호가 그대로예요. 다른 번호로 바꾸거나 가게 이름을 바꾸면 사업자 확인을 다시 받을 수 있어요. 번호가 맞는데 확인이 안 됐다면 고객센터로 알려 주세요.</div>
         </div>
         {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
         <button className="big dusk" type="submit" disabled={!ok || busy}>{busy ? '저장하는 중…' : '저장'}</button>

@@ -1,8 +1,9 @@
+import { kstDate, kstTime } from '../domain/kst';
 import { shouldAutoConfirm } from '../domain/confirm';
 import { OWNER_CANCEL_SHOW_DAYS, canMarkNoShow, cancelKind, penalty, startOf, type CancelKind, type StrikeEvent } from '../domain/cancel';
 import type { MyReport } from '../domain/report';
 import { editBlockReason, isCoreChange } from '../domain/jobEdit';
-import { dailyContract, monthlyStatement } from '../domain/documents';
+import { contractFrom, dailyContract, monthlyStatement, snapshotOf } from '../domain/documents';
 import { jobPay } from '../domain/fees';
 import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
@@ -179,6 +180,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       const h = state.hires?.find((x) => x.id === pid && x.status === 'proposed');
       if (!h) throw new Error('받은 제안을 찾을 수 없어요');
       h.status = accept ? 'accepted' : 'declined';
+      note('owner', 'hire_answer', accept ? '정식 채용 제안에 좋다고 답했어요' : '정식 채용 제안에 답이 왔어요', accept ? '전화로 일하는 날과 급여를 정해 주세요.' : '이번에는 어렵다고 하셨어요.', '/o/today');
       save();
     },
     async storeContracts(storeId, month) {
@@ -212,7 +214,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       if (existing) return existing;
       if (job(jobId)?.status === 'closed') throw new Error('마감된 공고예요');
       const pen = penaltyOf(seniorId);
-      if (pen.blockedUntil) throw new Error(`최근 30일에 노쇼가 쌓여서 ${pen.blockedUntil.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} 까지 신청할 수 없어요. 사정이 있었다면 고객센터에 알려 주세요`);
+      if (pen.blockedUntil) throw new Error(`최근 30일에 노쇼가 쌓여서 ${kstTime(pen.blockedUntil)} 까지 신청할 수 없어요. 사정이 있었다면 고객센터에 알려 주세요`);
       const a: Application = { id: id('app'), jobId, seniorId, status: 'applied', message };
       state.applications.push(a);
       const j = job(jobId)!;
@@ -292,7 +294,7 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     },
     async myShifts(seniorId) {
       return state.applications
-        .filter((a) => a.seniorId === seniorId && a.status !== 'cancelled' && job(a.jobId)!.date >= today())
+        .filter((a) => a.seniorId === seniorId && a.status !== 'cancelled' && job(a.jobId)!.date >= kstDate(new Date(Date.now() - 86_400_000)))
         .map((a) => ({ application: a, view: view(job(a.jobId)!, a) }));
     },
     async checkIn(aid, method) {
@@ -414,17 +416,17 @@ export function createMockApi(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
       return h;
     },
     async hireProposals(storeId) {
-      return (state.hires ?? []).filter((h) => h.storeId === storeId);
+      return (state.hires ?? []).filter((h) => h.storeId === storeId).map((h) => ({ ...h, applicationId: state.applications.find((a) => a.seniorId === h.seniorId && a.status === 'completed' && job(a.jobId)?.storeId === storeId)?.id }));
     },
     async contract(aid) {
       const a = app(aid);
       const j = job(a.jobId)!;
       const s = state.seniors.find((x) => x.id === a.seniorId)!;
-      return dailyContract(j, store(j.storeId), s);
+      return a.contractSnapshot ? contractFrom(a.contractSnapshot) : dailyContract(j, store(j.storeId), s);
     },
     async agreeContract(aid) {
       if (!CONTACT_VISIBLE.includes(app(aid).status)) throw new Error('확정된 일만 계약할 수 있어요');
-      return setStatus(aid, app(aid).status, { contractAgreedAt: new Date().toISOString() });
+      return setStatus(aid, app(aid).status, { contractAgreedAt: new Date().toISOString(), contractSnapshot: snapshotOf(job(app(aid).jobId)!, store(job(app(aid).jobId)!.storeId), state.seniors.find((s) => s.id === app(aid).seniorId)!.name) });
     },
     async wageStatement(storeId, month) {
       const shifts = state.applications

@@ -50,3 +50,11 @@ psql -q -d gt -f supabase/tests/toss-login.sql
 ```sh
 psql -q -d gt -f supabase/tests/review-fixes.sql
 ```
+
+## 공고 내리기·계약서 보관(0023) 시험
+
+새 DB에 `local-auth-stub.sql`과 migrations를 넣은 뒤 단독으로 실행해요. 확정한 분이 있는 공고 내리기, 운영자가 내린 공고 다시 열기, 가게·현장 위치 몰래 옮기기, 이상한 이름·번호가 막히는지, 계약서가 동의한 때 그대로 남는지 확인하고, 마지막에 `모두 통과`가 나와야 해요.
+
+```sh
+psql -q -d gt -f supabase/tests/takedown.sql
+```

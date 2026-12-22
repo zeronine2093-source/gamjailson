@@ -37,16 +37,16 @@ export default function Shifts() {
       else setTick(tick + 1);
     } catch (e) { setErr(toKorean(e as Error)); }
   }
-  async function cancel(id: string) {
+  async function cancel(id: string, gone = false) {
     try {
       const kind = await api.cancelApplication(id);
       setAsking(undefined);
-      setDone(kind);
+      setDone(gone ? undefined : kind);
       setTick(tick + 1);
     } catch (e) { setErr(toKorean(e as Error)); }
   }
   // 어제 일이라도 아직 안 끝났으면 위에, 끝난 일은 아래 '지난 일'로
-  const now = shifts?.filter((s) => s.view.job.date >= kstDate() || s.application.status === 'checked_in');
+  const now = shifts?.filter((s) => s.view.job.date >= kstDate() || s.application.status === 'checked_in' || s.application.status === 'confirmed');
   return (
     <div className="phone">
       <div className="top sun"><div className="row"><h1>내 일정</h1><Bell role="senior" /></div></div>
@@ -67,6 +67,7 @@ export default function Shifts() {
         {now?.map(({ application: a, view: { job, store, distanceLabel, ownerPhone } }) => {
           const b = badge[a.status];
           const gone = a.status === 'applied' && (job.status === 'closed' || startOf(job.date, job.start) <= new Date());
+          const missed = a.status === 'confirmed' && startOf(job.date, job.end) <= new Date(); // 끝날 때까지 출근을 안 눌렀어요
           const active = a.status === 'confirmed' || a.status === 'checked_in';
           return (
             <div key={a.id} className={`card${active ? ' on' : ''}`}>
@@ -90,7 +91,7 @@ export default function Shifts() {
               {a.status === 'applied' && (
                 <div className="row">
                   <span className="small muted">{gone ? '' : '사장님이 확정하면 알려 드려요.'}</span>
-                  <button className="link" type="button" onClick={() => cancel(a.id)}>{gone ? '목록에서 지우기' : '신청 취소'}</button>
+                  <button className="link" type="button" onClick={() => cancel(a.id, gone)}>{gone ? '목록에서 지우기' : '신청 취소'}</button>
                 </div>
               )}
               {a.status === 'no_show' && (
@@ -102,9 +103,10 @@ export default function Shifts() {
                     {ownerPhone && <a className="ghost" href={`tel:${ownerPhone}`}>사장님 전화</a>}
                     <a className="ghost" href={mapUrl(workPlace(job, store), store.name)} target="_blank" rel="noreferrer">가는 길</a>
                   </div>
-                  <Link className="big" to={`/s/work/${a.id}`} style={{ minHeight: 64, fontSize: 24 }}>
+                  {missed ? <div className="small" style={{ background: 'var(--sun-tint)', borderRadius: 14, padding: '10px 14px' }}><b>출근 기록이 없어요.</b> 일하셨다면 사장님께 전화하고, 아래 신고하기로 알려 주세요.</div>
+                  : <Link className="big" to={`/s/work/${a.id}`} style={{ minHeight: 64, fontSize: 24 }}>
                     {a.status === 'confirmed' ? '도착했어요, 출근하기' : '일하는 중 · 퇴근하기'}
-                  </Link>
+                  </Link>}
                 </>
               )}
               {a.status === 'confirmed' && !a.jobChangedAt && (() => {

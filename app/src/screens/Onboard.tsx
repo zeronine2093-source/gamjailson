@@ -152,7 +152,7 @@ export default function Onboard() {
 
         {step === 3 && role === 'senior' && (
           <>
-            <Title t={<>어떤 일에<br />관심이 있으세요?</>} sub="고른 일에 표시를 해서 먼저 보여 드려요. (최대 3개)" />
+            <Title t={<>어떤 일에<br />관심이 있으세요?</>} sub="고른 일은 목록에 '관심 업무'라고 표시해 드려요. (최대 3개)" />
             <div className="grid2">
               {WANTS.map((t) => (
                 <button key={t} type="button" onClick={() => pick(t)} style={tile(tasks.includes(t))} aria-pressed={tasks.includes(t)}>

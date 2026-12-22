@@ -10,6 +10,8 @@ export default function Today() {
   const jobs = useData(() => api.ownerJobs(session.storeId), []);
   const store = useData(() => api.storeInfo(session.storeId), []);
   const prog = useData(() => api.ownerProgress(session.storeId), []);
+  const hires = useData(() => api.hireProposals(session.storeId), []);
+  const yes = hires?.filter((h) => h.status === 'accepted' && h.applicationId && Date.now() - new Date(h.createdAt).getTime() < 30 * 86_400_000);
   const jobOf = (id: string) => jobs?.find((j) => j.id === id);
   const missions: [string, string, boolean, string?][] = [
     ['가게 정보 등록', '가입할 때 끝났어요', true],
@@ -34,6 +36,11 @@ export default function Today() {
       </div>
       <div className="body">
         {(prog?.jobs ?? 0) > 0 && <PushCard role="owner" compact />}
+        {yes?.map((h) => (
+          <Link key={h.id} to={`/o/review/${h.applicationId}`} className="card on row" style={{ flexDirection: 'row', textDecoration: 'none' }}>
+            <span><b>정식 채용 제안에 좋다고 하신 분이 있어요</b><span className="small muted" style={{ display: 'block' }}>전화로 일하는 날과 급여를 정해 주세요</span></span><Icon name="chev" />
+          </Link>
+        ))}
         {showMissions && (
           <div className="card" style={{ gap: 4 }}>
             <div className="row"><h2 style={{ fontSize: 20 }}>시작 미션</h2><span className="pill orange">{doneCount}/{missions.length}</span></div>
@@ -59,7 +66,7 @@ export default function Today() {
               <div className="grid2">
                 {senior.phone && <a className="ghost" href={`tel:${senior.phone}`}>전화하기</a>}
                 {a.status !== 'completed' && a.status !== 'no_show' && (
-                  <Link className="ghost" to={`/o/review/${a.id}`} style={{ background: 'var(--owner)', color: '#fff', borderColor: 'var(--owner)' }}>
+                  <Link className="ghost" to={`/o/review/${a.id}`} style={a.status === 'confirmed' ? undefined : { background: 'var(--owner)', color: '#fff', borderColor: 'var(--owner)' }}>
                     {a.status === 'confirmed' ? '안 오셨어요' : a.status === 'checked_in' ? '근무 마무리' : '퇴근 확인'}
                   </Link>
                 )}

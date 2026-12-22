@@ -1,3 +1,4 @@
+import { kstClock } from '../../domain/kst';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, session } from '../../data';
@@ -29,7 +30,7 @@ export default function Review() {
   if (a.status === 'confirmed') {
     const start = startOf(job.date, job.start);
     const ready = canMarkNoShow(start);
-    const at = new Date(start.getTime() + NO_SHOW_AFTER_MIN * 60_000).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+    const at = kstClock(new Date(start.getTime() + NO_SHOW_AFTER_MIN * 60_000));
     return (
       <div className="phone owner">
         <div className="top dusk"><Back to="/o/today">오늘 근무</Back><h1 style={{ fontSize: 26 }}>{senior?.name} 님이 안 오셨나요?</h1></div>
@@ -51,6 +52,8 @@ export default function Review() {
   const convFee = conversionFee(monthly);
   const finished = a.status === 'completed';
   const hire = hires?.filter((h) => h.seniorId === a.seniorId).at(-1);
+  // 거절하신 뒤 30일이 지나면 다시 제안할 수 있어요
+  const canPropose = !!hires && (!hire || (hire.status === 'declined' && Date.now() - new Date(hire.createdAt).getTime() > 30 * 86_400_000));
 
   async function finish() {
     if (!finished) await api.complete(a.id);
@@ -107,8 +110,8 @@ export default function Review() {
           <div className="small muted">전환 수수료: {convFee === undefined ? '지금은 받지 않아요' : won(convFee)}</div>
           {hire && <div className="small" role="status" style={{ fontWeight: 700, color: hire.status === 'accepted' ? 'var(--leaf)' : undefined }}>{{ proposed: '제안을 보냈어요. 답을 기다리고 있어요.', accepted: '일하신 분이 좋다고 했어요! 전화로 일하는 날과 급여를 정해 주세요.', declined: '이번에는 어렵다고 하셨어요.' }[hire.status]}</div>}
           {hire?.status === 'accepted' && senior?.phone && <a className="ghost" href={`tel:${senior.phone}`}>{senior.name} 님께 전화하기</a>}
-          {!hire && <button className="ghost" type="button" disabled={busy || !finished} onClick={() => once(async () => { await api.proposeHire(session.storeId, a.seniorId, monthly); })}>정식 채용 제안하기</button>}
-          {!hire && !finished && <div className="small muted">근무 확인을 마치면 제안할 수 있어요.</div>}
+          {canPropose && <button className="ghost" type="button" disabled={busy || !finished} onClick={() => once(async () => { await api.proposeHire(session.storeId, a.seniorId, monthly); })}>정식 채용 제안하기</button>}
+          {canPropose && !finished && <div className="small muted">근무 확인을 마치면 제안할 수 있어요.</div>}
         </div>
       </div>
       <div className="foot">

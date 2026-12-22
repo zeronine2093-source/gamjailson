@@ -3,9 +3,9 @@ import { AppError } from './errors';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { HireProposal } from '../domain/conversion';
 import { disclose, type OwnerPlan } from '../domain/disclosure';
-import { dailyContract } from '../domain/documents';
+import { contractFrom, dailyContract } from '../domain/documents';
 import { storeRecordLine, summarize, type SeniorRecord } from '../domain/reputation';
-import type { Application, ApplicationStatus, Job, JobSeries, Rating, Store } from '../domain/types';
+import type { Application, ApplicationStatus, ContractSnapshot, Job, JobSeries, Rating, Store } from '../domain/types';
 import { getPayout } from '../payment';
 import type { CancelKind } from '../domain/cancel';
 import type { MyReport } from '../domain/report';
@@ -68,7 +68,7 @@ export function createSupabaseApi(db: SupabaseClient): Api {
 
   async function getAppRow(id: string): Promise<Application> {
     const r = must(await db.from('applications').select('*').eq('id', id).single()) as Record<string, string>;
-    return { id: r.id, jobId: r.job_id, seniorId: r.senior_id, status: r.status as ApplicationStatus, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined, message: r.message ?? undefined, jobChangedAt: r.job_changed_at ?? undefined };
+    return { id: r.id, jobId: r.job_id, seniorId: r.senior_id, status: r.status as ApplicationStatus, checkInAt: r.check_in_at ?? undefined, checkOutAt: r.check_out_at ?? undefined, checkInMethod: (r.check_in_method as 'qr') ?? undefined, contractAgreedAt: r.contract_agreed_at ?? undefined, message: r.message ?? undefined, jobChangedAt: r.job_changed_at ?? undefined, contractSnapshot: (r.contract_snapshot as unknown as ContractSnapshot | null) ?? undefined };
   }
 
   async function shiftOf(a: Application, ownerPhone?: string): Promise<MyShift> {
@@ -273,7 +273,10 @@ export function createSupabaseApi(db: SupabaseClient): Api {
     },
     async hireProposals(storeId) {
       const rows = must(await db.from('hire_proposals').select('*').eq('store_id', storeId).order('created_at')) as Record<string, string & number>[];
-      return rows.map((r) => ({ id: r.id, storeId, seniorId: r.senior_id, monthlyWage: r.monthly_wage, status: r.status as HireProposal['status'], createdAt: r.created_at }));
+      if (!rows.length) return [];
+      const apps = must(await db.from('applications').select('id,senior_id,jobs!inner(store_id)').eq('jobs.store_id', storeId).eq('status', 'completed').in('senior_id', rows.map((r) => r.senior_id))) as unknown as { id: string; senior_id: string }[];
+      const appOf = new Map(apps.map((a) => [a.senior_id, a.id]));
+      return rows.map((r) => ({ id: r.id, storeId, seniorId: r.senior_id, monthlyWage: r.monthly_wage, status: r.status as HireProposal['status'], createdAt: r.created_at, applicationId: appOf.get(r.senior_id) }));
     },
     async myHireProposals(uid) {
       const rows = must(await db.from('hire_proposals').select('*, stores(name)').eq('senior_id', uid).order('created_at', { ascending: false })) as { id: string; store_id: string; senior_id: string; monthly_wage: number; status: HireProposal['status']; created_at: string; stores: { name: string } | null }[];
@@ -294,7 +297,9 @@ export function createSupabaseApi(db: SupabaseClient): Api {
       return rows.map((r) => toRecord(r, r.jobs, r.jobs.stores?.name ?? '가게')).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 50);
     },
     async contract(id) {
-      const s = await shiftOf(await getAppRow(id));
+      const a = await getAppRow(id);
+      if (a.contractAgreedAt && a.contractSnapshot) return contractFrom(a.contractSnapshot);
+      const s = await shiftOf(a);
       const name = ((await db.from('profiles').select('name').eq('id', s.application.seniorId).maybeSingle()).data as { name: string } | null)?.name
         // 사장님은 일하는 분의 가입 정보를 직접 못 읽어요: 지원자 목록에 보이는 이름을 써요
         ?? (await rpc<{ application_id: string; name: string }[]>('applicants_for_job', { p_job: s.application.jobId })).find((r) => r.application_id === id)?.name ?? '';

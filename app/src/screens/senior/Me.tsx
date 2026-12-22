@@ -1,7 +1,7 @@
 import { isToss } from '../../platform';
 import { Link } from 'react-router-dom';
 import { api, live, session } from '../../data';
-import { kstMonth } from '../../domain/kst';
+import { kstMonth, kstTime } from '../../domain/kst';
 import { resetMock } from '../../data/mockApi';
 import { won } from '../../domain/fees';
 import AccountCard from '../../components/AccountCard';
@@ -18,7 +18,7 @@ export default function Me() {
   const profile = useData(() => api.myProfile(session.seniorId), []);
   const [busy, once] = useOnce();
   const idv = useData(() => myIdentity().catch(() => null), []);
-  const until = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const until = kstTime;
 
   const stats: [string, string][] = [
     ['일한 횟수', rec ? `${rec.worked}번` : '…'],
