@@ -52,7 +52,7 @@ function JobDetail({ id }: { id: string }) {
   const clash = mine?.find((s) => s.view.job.id !== job.id && ['applied', 'confirmed', 'checked_in'].includes(s.application.status) && s.view.job.status !== 'closed' && overlaps(s.view.job, job));
   const clashFixed = !!clash && clash.application.status !== 'applied';
   const breakMin = breakMinutes(min);
-  const shut = startOf(job.date, job.start) <= new Date() ? (job.date < kstDate() ? '이미 지난 일이에요' : '이미 시작한 일이에요') : job.status === 'closed' ? '사장님이 내린 공고예요' : job.status === 'filled' ? '모집이 끝났어요' : '';
+  const shut = startOf(job.date, job.start) <= new Date() ? (job.date < kstDate() ? '이미 지난 일이에요' : '이미 시작한 일이에요') : job.status === 'closed' ? '내려간 공고예요' : job.status === 'filled' ? '모집이 끝났어요' : '';
   const badges = jobBadges(job);
   const place = workPlace(job, store);
   const pay = payBreakdown(job.hourlyWage, job.start, job.end, job.fivePlus);
@@ -62,7 +62,7 @@ function JobDetail({ id }: { id: string }) {
   const chainCard = chain.length > 0 && (
     <div className="card" style={{ gap: 8, textAlign: 'left', width: '100%' }}>
       <h2 style={{ fontSize: 18 }}>같은 날 {mkt}에서 이어서 일하기</h2>
-      <div className="small muted">끝나고 가까운 가게에서 한 탕 더 할 수 있어요.</div>
+      <div className="small muted">끝나고 가까운 가게에서 한 번 더 일할 수 있어요.</div>
       {chain.map((c) => (
         <a key={c.job.id} href={`#/s/jobs/${c.job.id}`} onClick={() => setStep('view')} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
           <span><b>{timeRange(c.job.start, c.job.end)} · {c.job.task}</b><span className="small muted" style={{ display: 'block' }}>{c.store.name}</span></span>
