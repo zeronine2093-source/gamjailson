@@ -55,7 +55,7 @@ export function dailyContract(job: ContractJob, store: Pick<Store, 'name' | 'add
       ['사업주', `${store.name} (${store.address})`],
       ['근로자', senior.name],
       ['근무일', job.date],
-      ['근무 시간', `${job.start} ~ ${job.end}${breakMin ? ` (휴게 ${breakMin}분 포함)` : ''}`],
+      ['근무 시간', `${job.start} ~ ${job.end}${breakMin ? ` (휴게 ${breakMin}분 포함, 휴게 시간도 임금에 포함)` : ''}`],
       ['하는 일', job.task],
       ['일하는 곳', (job.workAddress || store.address)],
       ['임금', `시급 ${job.hourlyWage.toLocaleString('ko-KR')}원, 이날 합계 ${wage.toLocaleString('ko-KR')}원${job.fivePlus ? ' (5인 이상 사업장: 야간·연장 50% 가산 포함)' : ''}`],

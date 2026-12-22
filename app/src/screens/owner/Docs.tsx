@@ -67,6 +67,7 @@ function MonthDocs({ month }: { month: string }) {
           {rows && <div className="small">인건비 합계 <b>{won(total)}</b> · 일당 15만 원 이하는 원천세가 없어요.</div>}
           <button className="ghost" type="button" onClick={download} disabled={!rows?.length}>엑셀(CSV)로 내려받기</button>
           <div className="small muted">다음 달 말일까지 홈택스에 내면 돼요. 인건비 비용 처리 근거가 돼요. (세무사 확인 전 참고용)</div>
+          <div className="small muted">하루만 불러도 고용·산재보험 신고(근로내용확인신고)를 따로 해야 할 수 있어요. 보통 다음 달 15일까지예요. 2027년부터 고용보험 기준이 바뀌니 <a href="tel:15880075" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>근로복지공단 1588-0075</a>에 확인해 주세요. 이 신고는 하루일손이 대신 해 드리지 않아요.</div>
         </div>
       </>
   );
