@@ -103,6 +103,7 @@ export default function Report() {
             <button className={`big${owner ? ' dusk' : ''}`} type="button" disabled={busy || !reason} onClick={send} style={{ minHeight: 60, fontSize: 22 }}>
               {busy ? '보내는 중…' : kind === 'report' ? '신고 보내기' : '보내기'}
             </button>
+            {!reason && <p className="small muted center" style={{ margin: 0 }}>위에서 {kind === 'report' ? '어떤 일인지' : '무엇이 궁금한지'} 하나를 골라 주세요</p>}
             <p className="small muted" style={{ margin: 0 }}>
               {kind === 'report' ? '신고한 분이 누구인지는 상대에게 보이지 않아요. 거짓 신고가 반복되면 이용이 제한될 수 있어요.' : '운영자가 확인하고 알림으로 답해 드려요.'}
             </p>

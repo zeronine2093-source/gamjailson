@@ -33,6 +33,7 @@ export default function Consent() {
       </div>
       <div className="foot">
         <button className={`big${owner ? ' dusk' : ''}`} type="button" disabled={!allConsented(checked)} onClick={go}>동의하고 계속하기</button>
+        {!allConsented(checked) && <p className="small muted center" style={{ margin: 0 }}>위 약관에 모두 동의하면 계속할 수 있어요</p>}
       </div>
     </div>
   );

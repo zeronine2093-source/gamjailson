@@ -127,7 +127,7 @@ export default function Post() {
     } else {
       const j = await api.createJob(session.storeId, base);
       sessionStorage.removeItem(DRAFT_KEY);
-      nav(`/o/jobs/${j.id}`);
+      nav(`/o/jobs/${j.id}`, { state: { posted: true } });
     }
   }
 

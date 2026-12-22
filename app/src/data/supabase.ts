@@ -48,4 +48,6 @@ export async function listenNativeLogin() {
 
 export async function signOut() {
   await supabase?.auth.signOut();
+  // 같은 휴대폰·컴퓨터를 다음 사람이 쓸 때 쓰던 내용이 보이지 않게
+  for (const k of Object.keys(sessionStorage)) if (k.startsWith('gamjailson')) sessionStorage.removeItem(k);
 }

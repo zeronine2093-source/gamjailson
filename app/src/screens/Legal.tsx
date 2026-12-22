@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '../components/ui';
 import { useTossBack } from '../components/useTossBack';
 import { EFFECTIVE, IS_DRAFT, LEGAL, LEGAL_ORDER, type LegalDoc, type LegalKey } from '../legal/docs';
@@ -110,7 +110,11 @@ export const CONSENTS: { id: string; label: string; doc?: LegalKey }[] = [
 ];
 
 export function ConsentList({ checked, onChange, accent = 'var(--main)' }: { checked: string[]; onChange: (v: string[]) => void; accent?: string }) {
-  const [open, setOpen] = useState<LegalKey>();
+  // 약관 창도 기록에 남겨서, 휴대폰 뒤로 가기를 누르면 가입 단계가 아니라 약관 창만 닫혀요
+  const nav = useNavigate();
+  const loc = useLocation();
+  const open = (loc.state as { sheet?: LegalKey } | null)?.sheet;
+  const show = (k: LegalKey) => nav(loc.pathname + loc.search, { state: { ...(loc.state as object | null), sheet: k } });
   const all = CONSENTS.every((c) => checked.includes(c.id));
   const box = { width: 26, height: 26, accentColor: accent, flex: 'none' } as const;
   return (
@@ -125,10 +129,10 @@ export function ConsentList({ checked, onChange, accent = 'var(--main)' }: { che
             <input type="checkbox" checked={checked.includes(c.id)} onChange={(e) => onChange(e.target.checked ? [...checked, c.id] : checked.filter((x) => x !== c.id))} style={box} />
             <span><span style={{ color: accent, fontWeight: 700 }}>[필수]</span> {c.label}</span>
           </label>
-          {c.doc && <button type="button" className="link" aria-label={`${c.label.replace('에 동의해요', '')} 보기`} style={{ minHeight: 44, minWidth: 44, padding: '0 6px' }} onClick={() => setOpen(c.doc)}>보기</button>}
+          {c.doc && <button type="button" className="link" aria-label={`${c.label.replace('에 동의해요', '')} 보기`} style={{ minHeight: 44, minWidth: 44, padding: '0 6px' }} onClick={() => show(c.doc!)}>보기</button>}
         </div>
       ))}
-      {open && <LegalSheet k={open} onClose={() => setOpen(undefined)} />}
+      {open && <LegalSheet k={open} onClose={() => nav(-1)} />}
     </div>
   );
 }

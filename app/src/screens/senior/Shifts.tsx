@@ -71,7 +71,7 @@ export default function Shifts() {
           const active = a.status === 'confirmed' || a.status === 'checked_in';
           return (
             <div key={a.id} className={`card${active ? ' on' : ''}`}>
-              {b && <span className={`pill ${gone ? 'gray' : b.cls}`}>{gone ? '확정되지 않았어요' : b.text}</span>}
+              {b && <span className={`pill ${gone || (a.status === 'applied' && job.status === 'filled') ? 'gray' : b.cls}`}>{gone ? '확정되지 않았어요' : a.status === 'applied' && job.status === 'filled' ? '자리가 다 찼어요' : b.text}</span>}
               <h2>{dayLabel(job.date)} {job.start} · {job.task}</h2>
               <div className="small">{timeRange(job.start, job.end)}{a.status !== 'no_show' && <> · 받을 돈 <b style={{ color: 'var(--leaf)' }}>{won(jobPay(job))}</b></>}</div>
               <div>{store.name}{job.workAddress ? ` · 현장: ${job.workAddress}` : distanceLabel ? ` · ${distanceLabel}` : ''}</div>
@@ -85,6 +85,9 @@ export default function Shifts() {
                     <button className="ghost" type="button" onClick={() => cancel(a.id)}>이번엔 못 해요</button>
                   </div>
                 </div>
+              )}
+              {a.status === 'applied' && !gone && job.status === 'filled' && (
+                <div className="small">사장님이 다른 분을 확정해서 지금은 자리가 없어요. 빈자리가 나면 확정될 수 있지만, <Link to="/s/jobs" style={{ color: 'var(--main)', fontWeight: 700 }}>다른 일도 찾아보세요</Link></div>
               )}
               {a.status === 'applied' && (job.status === 'closed' || startOf(job.date, job.start) <= new Date()) && (
                 <div className="small" style={{ fontWeight: 700 }}>{job.status === 'closed' ? '사장님이 공고를 내렸어요.' : '확정되지 않은 채 시작 시간이 지났어요.'} <Link to="/s/jobs" style={{ color: 'var(--main)' }}>다른 일 찾기</Link></div>

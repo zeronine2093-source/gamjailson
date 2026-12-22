@@ -11,27 +11,39 @@ import { supabase } from '../data/supabase';
 import LocateButton from '../components/LocateButton';
 import { isToss } from '../platform';
 import { useTossBack } from '../components/useTossBack';
+import { useSteps } from '../components/useSteps';
 import { DISCLOSURE } from '../domain/disclosure';
 import { Icon, TaskIcon, useOnce } from '../components/ui';
 import { ConsentList, allConsented } from './Legal';
 import { TERMS_VERSION } from '../legal/docs';
 
+const DRAFT_KEY = 'gamjailson-join-draft';
+type Pos = { lat: number; lng: number };
+const EMPTY = { name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '', five: '', market: '' };
+type Saved = { role?: 'senior' | 'owner'; f?: typeof EMPTY; pos?: Pos; later?: boolean; agree?: boolean; consents?: string[]; tasks?: string[]; step?: number };
+/** 사업자번호를 찾으러 다른 앱에 다녀오거나 새로고침해도 쓰던 내용이 남아요 (이 창을 닫으면 지워져요) */
+const readDraft = (): Saved => {
+  try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') as Saved; } catch { return {}; }
+};
+
 /** 카카오 로그인 후 처음 한 번: 어르신/사장님 정보 */
 export default function Onboard() {
   const nav = useNavigate();
   const next = peekNext();
+  const [draft] = useState<Saved>(() => (session.preview ? {} : readDraft()));
   // 공고 올리다 왔으면 사장님, 지원하다 왔으면 일하는 분으로 미리 골라 둬요
-  const [role, setRole] = useState<'senior' | 'owner' | undefined>(next?.startsWith('/o') ? 'owner' : next?.startsWith('/s') ? 'senior' : undefined);
-  const [f, setF] = useState({ name: '', phone: '', age: '', city: '서울', gu: '', exp: '', store: '', cat: '', addr: '', biz: '', five: '', market: '' });
-  const [pos, setPos] = useState<{ lat: number; lng: number }>();
+  const [role, setRole] = useState<'senior' | 'owner' | undefined>(draft.role ?? (next?.startsWith('/o') ? 'owner' : next?.startsWith('/s') ? 'senior' : undefined));
+  const [f, setF] = useState({ ...EMPTY, ...draft.f });
+  const [pos, setPos] = useState<Pos | undefined>(draft.pos);
   /** 지금 가게가 아니라서 위치는 나중에 저장 (그전에는 QR 로만 출근) */
-  const [later, setLater] = useState(false);
-  const [agree, setAgree] = useState(false);
-  const [consents, setConsents] = useState<string[]>([]);
+  const [later, setLater] = useState(!!draft.later);
+  const [agree, setAgree] = useState(!!draft.agree);
+  const [consents, setConsents] = useState<string[]>(draft.consents ?? []);
   const [err, setErr] = useState('');
   const [busy, once] = useOnce();
-  const [step, setStep] = useState(role ? 1 : 0);
-  const [tasks, setTasks] = useState<string[]>([]);
+  const [first] = useState(draft.step ?? (role ? 1 : 0));
+  const { step: wanted, go, back } = useSteps<number>(first);
+  const [tasks, setTasks] = useState<string[]>(draft.tasks ?? []);
   // 토스: 토스에서 동의한 이름·전화번호를 미리 채우고, 위쪽 뒤로 가기는 앞 단계로
   useEffect(() => {
     if (!__TOSS__) return;
@@ -40,9 +52,28 @@ export default function Onboard() {
       setF((x) => ({ ...x, name: x.name || p.name, phone: x.phone || p.phone }));
     });
   }, []);
-  useTossBack(step > 0, () => setStep((n) => Math.max(0, n - 1)));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const phoneOk = isPhone(f.phone);
+
+  const steps = 4; // 역할 고르기 다음 단계 수
+  /** 단계마다 아직 남은 것. 비어 있으면 다음으로 갈 수 있어요 */
+  const left = [
+    [!role && '어떻게 쓰실지 골라 주세요'],
+    [!f.name.trim() && '성함', !phoneOk && '휴대폰 번호'],
+    role === 'owner' ? [!f.store.trim() && '가게 이름', !f.cat && '업종'] : [!f.age && '나이', !f.gu && '사시는 구·군'],
+    role === 'owner'
+      ? [!f.addr.trim() && '가게 주소', !validBizNo(f.biz) && '사업자등록번호', !f.five && '직원 수', !pos && !later && '가게 위치']
+      : [!tasks.length && '관심 있는 일'],
+    [role === 'senior' && !agree && '기록 공개 동의', !allConsented(consents) && '약관 동의'],
+  ].map((x) => x.filter(Boolean) as string[]);
+  // 앞 단계를 안 채웠으면 (새로고침 등) 거기부터 보여 줘요
+  const gap = left.findIndex((x) => x.length > 0);
+  const step = Math.min(wanted, gap < 0 ? steps : gap);
+  const goBack = () => { setErr(''); back(Math.max(0, step - 1)); };
+  useTossBack(step > 0, goBack);
+  useEffect(() => {
+    if (!session.preview) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ role, f, pos, later, agree, consents, tasks, step } satisfies Saved));
+  }, [role, f, pos, later, agree, consents, tasks, step]);
 
   async function save() {
     setErr('');
@@ -68,24 +99,17 @@ export default function Onboard() {
         if (s.error) throw s.error;
       }
       await loadSession();
+      sessionStorage.removeItem(DRAFT_KEY);
       const back = takeNext();
       const dest = back && back.startsWith(role === 'senior' ? '/s' : '/o') ? back : role === 'senior' ? '/s/jobs' : '/o/post';
       nav(isToss ? dest : `/verify?next=${encodeURIComponent(dest)}`, { replace: true }); // 포트원 본인인증은 토스 안에서 쓰지 않아요
     } catch (e) {
       // 서버가 아직 위치 없는 가게를 받지 못하면 (DB 0023 적용 전) 무엇이 필요한지 알려 줘요
-      if (role === 'owner' && !pos && (e as { code?: string }).code === '23502') { setLater(false); setStep(3); setErr('지금은 가게 위치가 있어야 가입할 수 있어요. 가게에 계실 때 위치 저장을 눌러 주세요.'); return; }
+      if (role === 'owner' && !pos && (e as { code?: string }).code === '23502') { setLater(false); back(3); setErr('지금은 가게 위치가 있어야 가입할 수 있어요. 가게에 계실 때 위치 저장을 눌러 주세요.'); return; }
       setErr(toKorean(e));
     }
   }
 
-  const steps = 4; // 역할 고르기 다음 단계 수
-  const okStep = [
-    !!role,
-    !!f.name.trim() && phoneOk,
-    role === 'owner' ? !!(f.store && f.cat) : !!(f.age && f.gu),
-    role === 'owner' ? !!(f.addr && validBizNo(f.biz) && f.five && (pos || later)) : tasks.length > 0,
-    (role === 'owner' || agree) && allConsented(consents),
-  ][step];
   const last = step === steps;
   const accent = role === 'owner' ? 'var(--owner)' : 'var(--main)';
   const tint = role === 'owner' ? 'var(--owner-tint)' : 'var(--main-tint)';
@@ -102,7 +126,7 @@ export default function Onboard() {
     <div className={`phone${role === 'owner' ? ' owner' : ''}`} style={{ background: 'var(--paper)' }}>
       <div style={{ position: 'sticky', top: 0, background: 'var(--paper)', zIndex: 5 }}>
         <div className="row" style={{ padding: '10px 12px 6px' }}>
-          <button type="button" className="back" onClick={() => setStep(Math.max(0, step - 1))} style={{ visibility: step > 0 ? 'visible' : 'hidden', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="이전">
+          <button type="button" className="back" onClick={goBack} style={{ visibility: step > 0 ? 'visible' : 'hidden', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="이전">
             <span style={{ display: 'inline-flex', transform: 'scaleX(-1)' }}><Icon name="chev" size={24} /></span>
           </button>
           <b>회원가입</b>
@@ -118,7 +142,7 @@ export default function Onboard() {
           <>
             <Title t={<>반가워요!<br />어떻게 쓰실 건가요?</>} sub="고른 뒤에도 하려던 일로 바로 돌아가 드릴게요." />
             {([['senior', '일하고 싶어요', '집 근처 짧은 일을 찾아요', 'kitchen'], ['owner', '일손이 필요해요', '가게에서 쓸 단기 일손을 구해요', 'shop']] as const).map(([r, t, d, k]) => (
-              <button key={r} type="button" className="card" onClick={() => { setRole(r); setStep(1); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, cursor: 'pointer', textAlign: 'left', font: 'inherit', padding: '18px 16px', border: role === r ? `2px solid ${r === 'owner' ? 'var(--owner)' : 'var(--main)'}` : undefined }}>
+              <button key={r} type="button" className="card" onClick={() => { setRole(r); go(1); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, cursor: 'pointer', textAlign: 'left', font: 'inherit', padding: '18px 16px', border: role === r ? `2px solid ${r === 'owner' ? 'var(--owner)' : 'var(--main)'}` : undefined }}>
                 <TaskIcon kind={k} size={60} />
                 <div style={{ flex: 1 }}><b style={{ fontSize: 19 }}>{t}</b><div className="small muted">{d}</div></div>
                 <Icon name="chev" size={22} />
@@ -245,9 +269,10 @@ export default function Onboard() {
       </div>
       {step > 0 && (
         <div className="foot">
-          <button className={`big${role === 'owner' ? ' dusk' : ''}`} type="button" disabled={!okStep || busy} onClick={() => (last ? once(save) : setStep(step + 1))}>
+          <button className={`big${role === 'owner' ? ' dusk' : ''}`} type="button" disabled={left[step].length > 0 || busy} onClick={() => { setErr(''); if (last) void once(save); else go(step + 1); }}>
             {busy ? '저장하는 중…' : last ? '가입 완료' : '다음'}
           </button>
+          {left[step].length > 0 && <p className="small muted center" role="status" style={{ margin: 0 }}>남은 것: {left[step].join(', ')}</p>}
         </div>
       )}
     </div>
