@@ -10,7 +10,13 @@ if (!existsSync('haruilson.ait') || !existsSync('dist-toss')) {
 }
 const all = files('dist-toss');
 const text = all.filter((f) => /\.(js|html)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
-if (/\[(상호·대표자|사업장 주소|책임자 이름)\]/.test(text)) bad.push('약관에 사업자 정보가 비어 있어요: src/legal/docs.ts 의 BUSINESS');
+// 빈칸용 글자는 값을 채워도 코드에 남아서, 채운 값이 빌드에 실제로 들어갔는지 봐요
+const biz = readFileSync('src/legal/docs.ts', 'utf8').match(/const BUSINESS = \{([^}]*)\}/)?.[1] ?? '';
+const filled = ['name', 'owner', 'address'].every((k) => {
+  const v = biz.match(new RegExp(`${k}: '([^']+)'`))?.[1];
+  return v && text.includes(v);
+});
+if (!filled) bad.push('약관에 사업자 정보가 비어 있어요: src/legal/docs.ts 의 BUSINESS');
 if (text.includes('감자일손')) bad.push('감자일손 이름이 남아 있어요');
 if (/kauth\.kakao|coupang|docs\.google\.com\/forms/.test(text)) bad.push('토스에서 쓰면 안 되는 주소(카카오·쿠팡·구글 설문)가 들어 있어요');
 const mb = all.reduce((n, f) => n + statSync(f).size, 0) / 1024 / 1024;

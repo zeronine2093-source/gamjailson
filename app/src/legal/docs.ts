@@ -7,13 +7,15 @@
 
 import { isToss } from '../platform';
 
-export const TERMS_VERSION = '2026-12-14';
-export const EFFECTIVE = '2026년 12월 14일';
-/** 개인정보 삭제·문의 요청서 (전용 이메일이 생기기 전까지) */
+export const TERMS_VERSION = '2026-12-23';
+export const EFFECTIVE = '2026년 12월 23일';
+/** 개인정보 삭제·문의 요청서 */
 export const REQUEST_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScrKsB7FR6lsjfS-SVMNYZrXx5jsX2BXP_qHdzVdlRqDuR1xA/viewform';
 
 /** 대표 전화 (네이버 스마트플레이스 안심번호) */
 export const CONTACT_PHONE = '0507-1359-2093';
+/** 문의 이메일. 바꾸면 토스 콘솔의 고객문의 이메일도 같이 바꿔요 */
+export const CONTACT_EMAIL = 'zeronine2093@gmail.com';
 
 export type LegalKey = 'terms' | 'privacy' | 'location';
 
@@ -35,7 +37,7 @@ const REQUEST = isToss ? '앱 안 고객센터' : '개인정보처리방침의 �
 const LOGIN = isToss ? '토스' : '카카오';
 
 /** 사업자등록증에 적힌 그대로 채워요. officer(책임자)를 비우면 대표자가 맡아요 */
-const BUSINESS = { name: '', owner: '', address: '', officer: '' };
+const BUSINESS = { name: '제로나인', owner: '이영규', address: '충청북도 청주시 흥덕구 봉명동 230 202호', officer: '' };
 /** 사업자 정보가 비어 있으면 아직 초안이에요 (토스 검토 요청 전에는 꼭 채워요: npm run check:toss) */
 export const IS_DRAFT = !(BUSINESS.name && BUSINESS.owner && BUSINESS.address);
 const OPERATOR = IS_DRAFT ? '[상호·대표자]' : `${BUSINESS.name}(대표 ${BUSINESS.owner})`;
@@ -160,7 +162,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
       { h: '8. 만 14세 미만', p: ['하루일손은 만 18세 이상만 가입할 수 있어서 만 14세 미만 아동의 정보는 받지 않아요.'] },
       { h: '9. 개인정보 보호책임자와 문의', p: [
         `개인정보 보호책임자: ${OFFICER}`,
-        `전화: ${CONTACT_PHONE} · ${isToss ? '' : '이메일은 생기면 기재해요. 아래 요청서로도 받아요.'}`,
+        `전화: ${CONTACT_PHONE} · 이메일: ${CONTACT_EMAIL}`,
         isToss ? '앱 안 고객센터에서도 받아요.' : `요청서: ${REQUEST_FORM}`,
         '개인정보 침해 신고·상담: 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972)',
       ] },
@@ -189,7 +191,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
       { h: '제5조 (위치정보 보관)', p: ['회사는 위치기반서비스 이용·제공 사실 확인자료를 위치정보법 제16조에 따라 6개월 이상 보관해요. 출근 위치 좌표 자체는 저장하지 않아요.'] },
       { h: '제6조 (만 14세 미만)', p: ['만 18세 이상만 가입할 수 있어서 만 14세 미만 아동에게는 서비스하지 않아요.'] },
       { h: '제7조 (사업자 정보와 위치정보관리책임자)', p: [
-        `사업자: ${OPERATOR} · 주소: ${ADDRESS} · 전화: ${CONTACT_PHONE}`,
+        `사업자: ${OPERATOR} · 주소: ${ADDRESS} · 전화: ${CONTACT_PHONE} · 이메일: ${CONTACT_EMAIL}`,
         `위치정보관리책임자: ${OFFICER} · 문의: ${CONTACT_PHONE} 또는 ${REQUEST}`,
       ] },
       { h: '부칙', p: [`이 약관은 ${EFFECTIVE}부터 시행해요.${DRAFT_NOTE}`] },
