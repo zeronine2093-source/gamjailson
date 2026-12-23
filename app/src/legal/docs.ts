@@ -15,7 +15,7 @@ export const REQUEST_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScrKsB7FR6
 /** 대표 전화 (네이버 스마트플레이스 안심번호) */
 export const CONTACT_PHONE = '0507-1359-2093';
 /** 문의 이메일. 바꾸면 토스 콘솔의 고객문의 이메일도 같이 바꿔요 */
-export const CONTACT_EMAIL = 'zeronine2093@gmail.com';
+export const CONTACT_EMAIL = 'haruilson.help@zeroninelab.com';
 
 export type LegalKey = 'terms' | 'privacy' | 'location';
 
